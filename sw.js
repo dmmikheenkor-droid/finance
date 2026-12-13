@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v1';
+const CACHE = 'finance-pwa-v2';
 
 const ASSETS = [
   './',
