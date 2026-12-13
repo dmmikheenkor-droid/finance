@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOEX ISS — проверка</title>
+  <style>
+    body { font: 15px -apple-system, sans-serif; padding: 16px; }
+    button { padding: 12px 16px; font-size: 16px; border-radius: 10px;
+             border: 1px solid #ccc; background: #f4f4f8; }
+    pre { background: #f4f4f8; padding: 12px; border-radius: 8px;
+          white-space: pre-wrap; font-size: 12px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h1>MOEX ISS test</h1>
+  <p>Проверяет, отвечает ли Московская биржа напрямую из браузера.</p>
+  <button id="t">Проверить</button>
+  <pre id="r">—</pre>
+  <script>
+    document.getElementById('t').onclick = async () => {
+      const out = document.getElementById('r');
+      out.textContent = 'Загрузка…';
+      const url = 'https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/SBER.json?iss.meta=off';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        out.textContent = 'OK ✓\n' + JSON.stringify(json, null, 2).slice(0, 2000);
+      } catch (e) {
+        out.textContent = 'Ошибка: ' + e.message +
+          '\n\nВозможно, нужен прокси (CORS / нет доступа).';
+      }
+    };
+  </script>
+</body>
+</html>

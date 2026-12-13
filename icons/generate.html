@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Иконки — генератор</title>
+  <style>
+    body { font: 15px -apple-system, sans-serif; padding: 16px; max-width: 640px; }
+    button { display: block; width: 100%; margin: 10px 0; padding: 14px;
+             font-size: 16px; border-radius: 10px;
+             border: 1px solid #ccc; background: #f4f4f8; }
+    .note { color: #666; font-size: 13px; margin-top: 16px; }
+    img { display: block; margin: 10px auto; border-radius: 24px; }
+  </style>
+</head>
+<body>
+  <h1>Генератор иконок</h1>
+  <p>Нажми на каждую кнопку — Safari предложит сохранить PNG в «Файлы».</p>
+  <img id="preview" src="icon.svg" width="180" height="180" alt="иконка">
+
+  <button data-size="180" data-name="icon-180.png">Сохранить icon-180.png</button>
+  <button data-size="192" data-name="icon-192.png">Сохранить icon-192.png</button>
+  <button data-size="512" data-name="icon-512.png">Сохранить icon-512.png</button>
+  <button data-size="512" data-name="icon-maskable-512.png" data-maskable="1">Сохранить icon-maskable-512.png</button>
+
+  <p class="note">
+    После сохранения — загрузи эти 4 файла в папку <code>icons/</code> на GitHub
+    (Add file → Upload files → Commit). Потом удали эту страницу через
+    GitHub (Delete file) — она больше не нужна.
+  </p>
+
+  <script>
+    const svgSrc = 'icon.svg';
+
+    async function loadImage() {
+      const res = await fetch(svgSrc);
+      const text = await res.text();
+      const blob = new Blob([text], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.src = url;
+      await new Promise((r) => { img.onload = r; });
+      return img;
+    }
+
+    async function render(size, maskable) {
+      const img = await loadImage();
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      if (maskable) {
+        // фон на всю площадь + иконка в безопасной зоне 80%
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fillRect(0, 0, size, size);
+        const inner = size * 0.8;
+        const off = (size - inner) / 2;
+        ctx.drawImage(img, off, off, inner, inner);
+      } else {
+        ctx.drawImage(img, 0, 0, size, size);
+      }
+
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), 'image/png');
+      });
+    }
+
+    document.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const size = +btn.dataset.size;
+        const name = btn.dataset.name;
+        const maskable = !!btn.dataset.maskable;
+        const blob = await render(size, maskable);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      });
+    });
+  </script>
+</body>
+</html>
