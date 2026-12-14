@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v11';
+const CACHE = 'finance-pwa-v12';
 
 const ASSETS = [
   './',
@@ -10,7 +10,7 @@ const ASSETS = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(ASSETS))
+      .then((c) => Promise.allSettled(ASSETS.map((u) => c.add(u))))
       .then(() => self.skipWaiting())
   );
 });
@@ -23,6 +23,10 @@ self.addEventListener('activate', (e) => {
       ))
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (e) => {
@@ -40,6 +44,12 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(request).then((m) => m || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(request, { ignoreSearch: true })
+          .then((m) => m
+            || caches.match('./index.html', { ignoreSearch: true })
+            .then((m2) => m2 || caches.match('./', { ignoreSearch: true }))
+          )
+      )
   );
 });
