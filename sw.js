@@ -1,17 +1,24 @@
-const CACHE = 'finance-pwa-v13';
+const CACHE = 'finance-pwa-v14';
+const SCOPE = self.registration.scope;
 
 const ASSETS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icons/icon.svg'
+  new URL('./', SCOPE).href,
+  new URL('./index.html', SCOPE).href,
+  new URL('./manifest.webmanifest', SCOPE).href,
+  new URL('./icons/icon.svg', SCOPE).href
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE)
-      .then((c) => Promise.allSettled(ASSETS.map((u) => c.add(u))))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE).then(async (cache) => {
+      for (const url of ASSETS) {
+        try {
+          const res = await fetch(url, { cache: 'reload' });
+          if (res && res.ok) await cache.put(url, res.clone());
+        } catch (err) {}
+      }
+      await self.skipWaiting();
+    })
   );
 });
 
@@ -36,20 +43,31 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
 
   e.respondWith(
-    fetch(request, { cache: 'no-store' })
-      .then((res) => {
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
+      if (cached) {
+        // Фоном обновляем кэш, если есть сеть
+        if (navigator.onLine) {
+          e.waitUntil(
+            fetch(new Request(request.url, { cache: 'no-store' }))
+              .then((res) => {
+                if (res && res.ok) {
+                  return caches.open(CACHE).then((c) => c.put(request, res.clone()));
+                }
+              }).catch(() => {})
+          );
+        }
+        return cached;
+      }
+      return fetch(request).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(request, copy));
         }
         return res;
-      })
-      .catch(() =>
-        caches.match(request, { ignoreSearch: true })
-          .then((m) => m
-            || caches.match('./index.html', { ignoreSearch: true })
-            .then((m2) => m2 || caches.match('./', { ignoreSearch: true }))
-          )
-      )
+      }).catch(() =>
+        caches.match(new URL('./index.html', SCOPE).href, { ignoreSearch: true })
+          .then((m) => m || caches.match(new URL('./', SCOPE).href, { ignoreSearch: true }))
+      );
+    })
   );
 });
