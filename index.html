@@ -919,6 +919,11 @@ const renderSettings=async()=>{
   ${persisted?'':'<button id="btn-persist" class="btn-sec" style="margin-top:8px">Запросить постоянное</button>'}</div>
   <div class="card"><h3>📶 Офлайн-кэш</h3><p id="offline-status" class="muted" style="font-size:12px">Проверка…</p><button id="btn-warm-cache" class="btn-sec" style="margin-top:8px">Обновить офлайн-кэш</button></div>
   <div class="card"><h3>💼 Счета</h3>${accHtml}<button id="add-acc-btn" class="btn-sec" style="margin-top:12px;width:100%">+ Добавить счёт</button></div>
+  <div class="card"><h3>📥 Импорт отчёта Альфа</h3>
+  <p class="muted" style="font-size:12px">Выберите счёт и XLSX-файл отчёта брокера.</p>
+  <select id="imp-acc" style="margin-top:8px">${accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${ATYPES[a.type]||''})</option>`).join('')}</select>
+  <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Выбрать XLSX-файл<input type="file" id="imp-file" accept=".xlsx,.xls" style="display:none"></label>
+  <p id="imp-status" class="muted" style="font-size:12px;margin-top:8px"></p></div>
   <div class="card"><h3>💾 Бэкап</h3><button id="btn-export" class="btn-sec" style="width:100%">Экспорт JSON</button>
   <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label></div>
   ${nav('#/settings')}`;
