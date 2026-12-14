@@ -1,6 +1,9 @@
-const CACHE = 'finance-pwa-v24';
+const CACHE = 'finance-pwa-v25';
 const BASE = new URL('./', self.location.href).href;
-const ASSETS = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'icons/icon.svg'];
+const ASSETS = [
+  BASE, BASE + 'index.html', BASE + 'manifest.webmanifest',
+  BASE + 'icons/icon.svg', BASE + 'libs/xlsx.full.min.js'
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -27,15 +30,11 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-
   e.respondWith((async () => {
     const cached = await caches.match(request, { ignoreSearch: true });
     if (cached) {
       if (navigator.onLine) e.waitUntil((async () => {
-        try {
-          const r = await fetch(new Request(request.url, { cache: 'no-store' }));
-          if (r && r.ok) { const c = await caches.open(CACHE); await c.put(request, r.clone()); }
-        } catch {}
+        try { const r = await fetch(new Request(request.url, { cache: 'no-store' })); if (r && r.ok) { const c = await caches.open(CACHE); await c.put(request, r.clone()); } } catch {}
       })());
       return cached;
     }
@@ -44,9 +43,7 @@ self.addEventListener('fetch', (e) => {
       if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(request, copy)); }
       return r;
     } catch {
-      return (await caches.match(BASE + 'index.html', { ignoreSearch: true }))
-        || (await caches.match(BASE, { ignoreSearch: true }))
-        || new Response('Офлайн', { status: 503 });
+      return (await caches.match(BASE + 'index.html', { ignoreSearch: true })) || (await caches.match(BASE, { ignoreSearch: true })) || new Response('Офлайн', { status: 503 });
     }
   })());
 });
