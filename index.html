@@ -175,7 +175,7 @@ const bankLogo=(t)=>{
 };
 // Category emoji
 const CAT_EMOJI={'Продукты':'🍔','Жильё и ЖКХ':'🏠','Транспорт':'🚗','Здоровье':'💊','Кафе и рестораны':'🍽','Развлечения':'🎁','Одежда':'👕','Связь и интернет':'📱','Кредиты и долги':'💳','Прочее (расход)':'📦','Зарплата':'💼','Прочий доход':'💰'};
-const catEmoji=(c)=>c.emoji||CAT_EMOJI[c.name]||(c.type==='income'?'💰':'📦');
+const catEmoji=(c)=>esc(c.emoji||CAT_EMOJI[c.name]||(c.type==='income'?'💰':'📦'));
 
 // Sheet system
 function openSheet(html,onReady){
