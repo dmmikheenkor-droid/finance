@@ -915,20 +915,20 @@ if (swEl) {
 
     function registerSW() {
       if (!('serviceWorker' in navigator)) return;
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-        .then(function (reg) {
-          var doUpdate = function () {
-            if (navigator.onLine) reg.update().catch(function () {});
-          };
-          doUpdate();
-          setInterval(doUpdate, 60000);
-          return navigator.serviceWorker.ready.catch(function () {});
-        })
-        .then(function (reg) {
-          if (reg && reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
-        })
-        .catch(function () {});
-    }
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .then(function (reg) {
+      var doUpdate = function () {
+        if (navigator.onLine) reg.update().catch(function () {});
+      };
+      doUpdate();
+      setInterval(doUpdate, 60000);
+      return navigator.serviceWorker.ready.catch(function () {});
+    })
+    .then(function (reg) {
+      if (reg && reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
+    })
+    .catch(function () {});
+}
 
     // ---- Init ----
     openDB().then(function () {
