@@ -1645,4 +1645,236 @@
             ? '<form id="pin-disable-form" class="inline-form">' +
               '<input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required>' +
               '<button type="submit" class="btn-secondary">Отключить PIN</button></form>'
-            : '<form id="pin-set-form" class="inline-form">'
+            : '<form id="pin-set-form" class="inline-form">' +
+              '<input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>' +
+              '<button type="submit">Включить PIN</button></form>';
+
+          container.innerHTML =
+            '<header class="top"><h1>Настройки</h1></header>' +
+            '<div class="card"><h3>Безопасность и вид</h3>' +
+            '<label class="toggle-row"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ' + (state.hide ? 'checked' : '') + '></label>' +
+            '<div style="margin-top:12px">' + pinBlock + '</div>' +
+            '<p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ' +
+            (state.persisted ? 'да ✓' : 'нет (Safari может очистить)') + '</p>' +
+            (state.persisted ? '' : '<button id="btn-persist" class="btn-secondary" style="margin-top:8px">Запросить постоянное хранилище</button>') +
+            '</div>' +
+            '<div class="card"><h3>Офлайн-кэш</h3>' +
+            '<p id="offline-status" class="muted" style="font-size:12px">Проверка…</p>' +
+            '<button id="btn-warm-cache" class="btn-secondary" style="margin-top:8px">Обновить офлайн-кэш</button>' +
+            '</div>' +
+            '<div class="card"><h3>Счета</h3>' + accHtml +
+            '<form id="add-acc-form" class="inline-form" style="margin-top:12px">' +
+            '<input name="name" placeholder="Название счёта" required>' +
+            '<input name="bank" placeholder="Банк (необязательно)">' +
+            '<select name="type"><option value="debit">Дебетовая карта</option><option value="cash">Наличные</option><option value="savings">Накопительный</option><option value="creditCard">Кредитная карта</option><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="investPocket">Инвесткопилка</option><option value="deposit">Вклад</option><option value="other">Прочее</option></select>' +
+            '<select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select>' +
+            '<input name="initialBalance" inputmode="decimal" placeholder="Остаток, ₽">' +
+            '<button type="submit">Добавить счёт</button></form></div>' +
+            '<div class="card"><h3>Категории</h3>' + catHtml +
+            '<form id="add-cat-form" class="inline-form" style="margin-top:12px">' +
+            '<input name="name" placeholder="Название категории" required>' +
+            '<select name="type"><option value="expense">Расход</option><option value="income">Доход</option></select>' +
+            '<label class="toggle-row" style="margin:0"><span>Обязательная</span><input type="checkbox" name="mandatory"></label>' +
+            '<button type="submit">Добавить категорию</button></form></div>' +
+            '<div class="card"><h3>Бэкап</h3>' +
+            '<button id="btn-export" class="btn-secondary">Экспорт JSON</button>' +
+            '<label id="btn-import-label" class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>' +
+            '</div>' + navHtml('#/settings');
+
+          updateOfflineStatus(container);
+
+          container.querySelector('#hide-amounts').addEventListener('change', function (e) {
+            var v = e.target.checked;
+            setHideAmountsLocal(v);
+            setSetting('hideAmounts', v).then(function () { location.reload(); });
+          });
+
+          var persistBtn = container.querySelector('#btn-persist');
+          if (persistBtn) {
+            persistBtn.addEventListener('click', function () {
+              if (navigator.storage && navigator.storage.persist) {
+                navigator.storage.persist().then(function () { return renderSettings(container); });
+              }
+            });
+          }
+
+          var warmBtn = container.querySelector('#btn-warm-cache');
+          if (warmBtn) {
+            warmBtn.addEventListener('click', function () {
+              warmBtn.disabled = true;
+              warmOfflineCache(container).then(function () {
+                warmBtn.disabled = false;
+                alert('Офлайн-кэш обновлён');
+              }).catch(function () { warmBtn.disabled = false; });
+            });
+          }
+
+          var pinForm = container.querySelector('#pin-set-form');
+          if (pinForm) {
+            pinForm.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var pin = new FormData(e.target).get('pin');
+              setPin(pin).then(function () {
+                pinEnabledCache = true;
+                return renderSettings(container);
+              }).catch(function (err) { alert(err.message); });
+            });
+          }
+          var pinDisForm = container.querySelector('#pin-disable-form');
+          if (pinDisForm) {
+            pinDisForm.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var pin = new FormData(e.target).get('pin');
+              verifyPin(pin).then(function (ok) {
+                if (!ok) { alert('Неверный PIN'); return; }
+                return disablePin().then(function () {
+                  pinEnabledCache = false;
+                  return renderSettings(container);
+                });
+              }).catch(function (err) { alert(err.message); });
+            });
+          }
+
+          container.querySelector('#add-acc-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var fd = new FormData(e.target);
+            createAccount({
+              name: fd.get('name'), bank: fd.get('bank'),
+              type: fd.get('type'), role: fd.get('role'),
+              initialBalance: parseMoneyRub(fd.get('initialBalance'))
+            }).then(function () { return renderSettings(container); });
+          });
+
+          container.querySelector('#add-cat-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var fd = new FormData(e.target);
+            createCategory({
+              name: fd.get('name'), type: fd.get('type'),
+              mandatory: fd.get('mandatory') === 'on'
+            }).then(function () { return renderSettings(container); });
+          });
+
+          container.querySelector('#btn-export').addEventListener('click', function () {
+            suppressAutoLock = true;
+            setTimeout(function () { suppressAutoLock = false; }, 15000);
+            exportBackup();
+          });
+          container.querySelector('#btn-import-label').addEventListener('click', function () {
+            suppressAutoLock = true;
+            setTimeout(function () { suppressAutoLock = false; }, 60000);
+          });
+          container.querySelector('#btn-import').addEventListener('change', function (e) {
+            suppressAutoLock = false;
+            var file = e.target.files[0];
+            if (!file) return;
+            importBackupFile(file).then(function (done) {
+              if (done) { alert('Импорт выполнен. Перезагрузка.'); location.reload(); }
+            }).catch(function (err) { alert('Ошибка импорта: ' + err.message); });
+          });
+        });
+    }
+
+    // ---- Router & Lock ----
+    var pinEnabledCache = false;
+    var isLocked = false;
+    var routerBound = false;
+    var suppressAutoLock = false;
+
+    function lockApp() {
+      if (isLocked || !pinEnabledCache) return;
+      isLocked = true;
+      renderPinLock(app, function () {
+        isLocked = false;
+        startRouter();
+      });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden' && pinEnabledCache && !suppressAutoLock) {
+        lockApp();
+      }
+    });
+
+    function route() {
+      var hash = window.location.hash || '#/home';
+      if (hash === '#/transactions') return renderTransactions(app);
+      if (hash === '#/payments') return renderPayments(app);
+      if (hash === '#/settings') return renderSettings(app);
+      return listAccounts().then(function (accounts) {
+        if (accounts.length === 0) {
+          renderOnboarding(app, function () { route(); });
+          return;
+        }
+        return ensureDefaultCategories().then(function () { return renderHome(app); });
+      });
+    }
+
+    function startRouter() {
+      if (!routerBound) {
+        window.addEventListener('hashchange', route);
+        routerBound = true;
+      }
+      return route();
+    }
+
+    function showError(err) {
+      console.error(err);
+      app.textContent = '';
+      var wrap = document.createElement('div');
+      wrap.className = 'error';
+      var h2 = document.createElement('h2');
+      h2.textContent = 'Ошибка';
+      var pre = document.createElement('pre');
+      pre.textContent = String((err && err.stack) || (err && err.message) || err);
+      var btn = document.createElement('button');
+      btn.textContent = 'Перезагрузить';
+      btn.addEventListener('click', function () { location.reload(); });
+      wrap.appendChild(h2); wrap.appendChild(pre); wrap.appendChild(btn);
+      app.appendChild(wrap);
+    }
+
+    function registerSW() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(function (reg) {
+          var doUpdate = function () {
+            if (navigator.onLine) reg.update().catch(function () {});
+          };
+          doUpdate();
+          setInterval(doUpdate, 60000);
+          return navigator.serviceWorker.ready.catch(function () {});
+        })
+        .then(function (reg) {
+          if (reg && reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
+        })
+        .catch(function () {});
+    }
+
+    // ---- Init ----
+    openDB().then(function () {
+      window.addEventListener('error', function (e) { showError(e.error || e.message); });
+      window.addEventListener('unhandledrejection', function (e) {
+        var msg = String((e.reason && (e.reason.message || e.reason)) || '');
+        if (/sw\.js|ServiceWorker|Load failed|Failed to fetch/i.test(msg)) {
+          console.warn('Фоновое предупреждение:', msg);
+          return;
+        }
+        showError(e.reason);
+      });
+      registerSW();
+      return getSetting('hideAmounts', false);
+    }).then(function (hide) {
+      if (typeof hide === 'boolean') setHideAmountsLocal(hide);
+      return isPinEnabled();
+    }).then(function (pinOn) {
+      pinEnabledCache = !!pinOn;
+      if (pinOn) {
+        isLocked = true;
+        return renderPinLock(app, function () { isLocked = false; startRouter(); });
+      }
+      return startRouter();
+    }).catch(showError);
+  })();
+  </script>
+</body>
+</html>
