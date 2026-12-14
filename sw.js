@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v17';
+const CACHE = 'finance-pwa-v18';
 const SCOPE = self.registration.scope;
 const ASSETS = [
   new URL('./', SCOPE).href,
