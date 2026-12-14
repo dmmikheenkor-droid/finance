@@ -857,13 +857,18 @@
 
     function registerSW() {
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-          .then(function (reg) {
-            reg.update();
-            setInterval(function () { reg.update(); }, 60000);
-          }).catch(console.error);
-      }
-    }
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then(function (reg) {
+        reg.update();
+        setInterval(function () { reg.update(); }, 60000);
+        return navigator.serviceWorker.ready;
+      })
+      .then(function (reg) {
+        if (reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
+      })
+      .catch(console.error);
+  }
+}
 
     // ---- Init ----
     openDB().then(function () {
