@@ -870,16 +870,16 @@ const normTicker=s=>String(s||'').trim().toUpperCase().replace(/[^A-Z0-9._-]/g,'
 const isIsin=s=>/^[A-Z]{2}[A-Z0-9]{9}\d$/i.test(String(s||'').trim());
 
 async function parseAlfaWorkbook(file){
-  if(typeof XLSX==='undefined')throw new Error('Библиотека XLSX не загружена (libs/xlsx.full.min.js)');
+  if(typeof XLSX==='undefined')throw new Error('Библиотека XLSX не загружена');
   const data=await file.arrayBuffer();
   const wb=XLSX.read(data,{type:'array',cellDates:true});
   const names=wb.SheetNames;
   const findSheet=sub=>names.find(n=>n.trim().toLowerCase().includes(sub.toLowerCase()));
   const shDin=findSheet('Динамика позиций'),shTr=findSheet('Завершенные сделки'),shCf=findSheet('Движение ДС');
   if(!shDin)throw new Error('Не найден лист «Динамика позиций». Листы: '+names.join(', '));
-  const out={positions:[],cashflows:[],rubEnd:0,warnings:[]};
+  const out={positions:[],cashflows:[],rubEnd:0,warnings:[],nkdByIsin:{}};
 
-  // ---------- Динамика позиций ----------
+  // --- Динамика позиций ---
   const dinRows=XLSX.utils.sheet_to_json(wb.Sheets[shDin],{header:1,defval:''});
   let hdr=dinRows.findIndex(r=>r.some(c=>/инструмент/i.test(String(c))));
   if(hdr<0)hdr=dinRows.findIndex(r=>r.some(c=>/актив/i.test(String(c)))&&r.some(c=>/кол-во|количество/i.test(String(c))));
@@ -897,8 +897,7 @@ async function parseAlfaWorkbook(file){
   let curClass=null,lastPos=null;
   for(let i=hdr+1;i<dinRows.length;i++){
     const r=dinRows[i];
-    const colC=String(r[idxInst]??'').trim();
-    const colG=String(r[idxAsset]??'').trim();
+    const colC=String(r[idxInst]??'').trim(),colG=String(r[idxAsset]??'').trim();
     if(!colC&&!colG)continue;
     if(/Акции/i.test(colC))curClass='stock';
     else if(/Облигации/i.test(colC))curClass='bond';
@@ -909,28 +908,30 @@ async function parseAlfaWorkbook(file){
     const qtyEnd=parseNum(r[idxQtyEnd]);
     const costEnd=parseNum(r[idxCostEnd]);
     if(curClass==='currency'){
-      if(/^RUB$/i.test(colG)){out.rubEnd=costEnd;continue;}
+      if(/^RUB$/i.test(colG)){out.rubEnd=Math.round(costEnd*100);continue;}
       if(qtyEnd>0){
         const t=colG.toUpperCase();
-        out.positions.push({ticker:t,name:t==='CNY'?'Юань CNY':t==='USD'?'Доллар USD':colG,assetClass:'currency',qty:qtyEnd,currentPrice:costEnd/qtyEnd,isin:null});
+        out.positions.push({ticker:t,name:t==='CNY'?'Китайский юань':t==='USD'?'Доллар США':colG,assetClass:'currency',qty:qtyEnd,currentPrice:costEnd/qtyEnd,isin:null});
       }
       continue;
     }
     if(isIsin(colG)&&lastPos){lastPos.isin=colG;lastPos.ticker=colG;continue;}
     if(curClass&&qtyEnd>0){
-      const p={ticker:normTicker(colG)||colG,name:colG,assetClass:curClass,qty:qtyEnd,currentPrice:costEnd/qtyEnd,isin:null};
+      const perUnit=costEnd/qtyEnd;
+      const p={ticker:normTicker(colG)||colG,name:colG,assetClass:curClass,qty:qtyEnd,currentPrice:perUnit,isin:null};
+      if(curClass==='bond'){p.nominal=1000;p.pricePercent=perUnit/10;}
       out.positions.push(p);lastPos=p;
     }
   }
 
-  // ---------- Завершенные сделки ----------
+  // --- Завершенные сделки ---
   if(shTr){
     const trRows=XLSX.utils.sheet_to_json(wb.Sheets[shTr],{header:1,defval:''});
     const th=trRows.findIndex(r=>r.some(c=>/№ сделки/i.test(String(c))));
     if(th>=0){
       const thr=trRows[th];
       const f=re=>thr.findIndex(c=>re.test(String(c)));
-      const idxNum=f(/№ сделки/i),idxIsin=f(/ISIN/i),idxAsset=f(/Актив/i),idxQty=f(/Количество/i),idxPrice=f(/Цена/i),idxSum=f(/Сумма сделки/i),idxFee=f(/Комиссия/i),idxNote=f(/Коммент/i);
+      const idxNum=f(/№ сделки/i),idxIsin=f(/ISIN/i),idxAsset=f(/Актив/i),idxQty=f(/Количество/i),idxPrice=f(/Цена/i),idxSum=f(/Сумма сделки/i),idxFee=f(/Комиссия/i),idxNote=f(/Коммент/i),idxNkd=f(/НКД/i);
       let idxDate=-1;for(let i=0;i<thr.length;i++)if(/дата/i.test(String(thr[i]))){idxDate=i;break;}
       for(let i=th+1;i<trRows.length;i++){
         const r=trRows[i];
@@ -941,17 +942,23 @@ async function parseAlfaWorkbook(file){
         const dt=idxDate>=0?parseDt(r[idxDate]):null;
         const isin=String(r[idxIsin]??'').trim()||null;
         const asset=String(r[idxAsset]??'').trim();
-        const qty=parseNum(r[idxQty]),price=parseNum(r[idxPrice]),sum=parseNum(r[idxSum]),fee=parseNum(r[idxFee]);
+        const qty=parseNum(r[idxQty]),price=parseNum(r[idxPrice]),sum=parseNum(r[idxSum]),fee=parseNum(r[idxFee]),nkdRaw=idxNkd>=0?parseNum(r[idxNkd]):0;
         if(qty===0||sum===0)continue;
+        const qtyAbs=Math.abs(qty);
+        if(isin&&idxNkd>=0&&nkdRaw>0){
+          const prev=out.nkdByIsin[isin];
+          const dstr=dt||'';
+          if(!prev||dstr>=prev.date)out.nkdByIsin[isin]={nkd:nkdRaw/qtyAbs,date:dstr};
+        }
         const side=qty>0?'buy':'sell';
         const dstr=dt||dateStr(new Date());
-        out.cashflows.push({type:side,amount:Math.round(Math.abs(sum)*100),date:dstr,comment:'Сделка '+rawNum+': '+asset,ticker:isin||normTicker(asset),isin,qty:Math.abs(qty),price,externalId:'alfa-trade-'+rawNum});
+        out.cashflows.push({type:side,amount:Math.round(Math.abs(sum)*100),date:dstr,comment:'Сделка '+rawNum+': '+asset,ticker:isin||normTicker(asset),isin,qty:qtyAbs,price,externalId:'alfa-trade-'+rawNum});
         if(fee>0)out.cashflows.push({type:'fee',amount:Math.round(Math.abs(fee)*100),date:dstr,comment:'Комиссия: '+asset,externalId:'alfa-fee-'+rawNum});
       }
     }
   }
 
-  // ---------- Движение ДС ----------
+  // --- Движение ДС ---
   if(shCf){
     const cfRows=XLSX.utils.sheet_to_json(wb.Sheets[shCf],{header:1,defval:''});
     const ch=cfRows.findIndex(r=>r.some(c=>/Наименование операции/i.test(String(c))));
@@ -960,10 +967,7 @@ async function parseAlfaWorkbook(file){
       const idxOp=chr.findIndex(c=>/Наименование операции/i.test(String(c)));
       const idxComm=chr.findIndex(c=>/Комментарий/i.test(String(c)));
       let idxRub=-1;
-      for(let k=ch+1;k<Math.min(ch+6,cfRows.length);k++){
-        const p=cfRows[k].findIndex(c=>/^RUB$/i.test(String(c).trim()));
-        if(p>=0){idxRub=p;break;}
-      }
+      for(let k=ch+1;k<Math.min(ch+6,cfRows.length);k++){const p=cfRows[k].findIndex(c=>/^RUB$/i.test(String(c).trim()));if(p>=0){idxRub=p;break;}}
       if(idxRub<0)idxRub=14;
       for(let i=ch+1;i<cfRows.length;i++){
         const r=cfRows[i];
@@ -988,6 +992,13 @@ async function parseAlfaWorkbook(file){
       }
     }
   }
+
+  // подставляем НКД в позиции облигаций
+  out.positions.forEach(p=>{
+    if(p.assetClass==='bond'&&p.isin&&out.nkdByIsin[p.isin]){
+      p.nkd=out.nkdByIsin[p.isin].nkd;
+    }
+  });
   return out;
 }
 
