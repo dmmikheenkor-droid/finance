@@ -45,7 +45,6 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cached) => {
       if (cached) {
-        // Фоном обновляем кэш, если есть сеть
         if (navigator.onLine) {
           e.waitUntil(
             fetch(new Request(request.url, { cache: 'no-store' }))
