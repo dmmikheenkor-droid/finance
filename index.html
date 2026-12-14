@@ -755,7 +755,21 @@
             '<button id="btn-export" class="btn-secondary">Экспорт JSON</button>' +
             '<label class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>' +
             '</div>' + navHtml('#/settings');
-
+var swEl = container.querySelector('#sw-status');
+if (swEl) {
+  caches.keys().then(function (keys) {
+    return Promise.all(keys.map(function (k) {
+      return caches.open(k).then(function (c) { return c.keys(); });
+    }));
+  }).then(function (arr) {
+    var count = arr.reduce(function (s, a) { return s + a.length; }, 0);
+    var ctrl = !!navigator.serviceWorker.controller;
+    swEl.textContent = 'Офлайн-кэш: ' + (ctrl ? 'SW активен' : 'SW не активен') +
+      ', файлов в кэше: ' + count;
+  }).catch(function () {
+    swEl.textContent = 'Офлайн-кэш: недоступен';
+  });
+}
           container.querySelector('#hide-amounts').addEventListener('change', function (e) {
             var v = e.target.checked;
             setHideAmountsLocal(v);
