@@ -35,12 +35,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:
 .onboarding h1{font-size:24px;margin:0 0 4px}
 .onboarding form,.inline-form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:6px}
-input,select{
-  padding:12px;border-radius:10px;border:1px solid var(--border);
-  background:var(--surface);color:var(--text);font-size:16px;
-  width:100%;max-width:100%;min-width:0;
-  -webkit-appearance:none;appearance:none;
-}
+input,select{padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none}
 input[type="date"]{display:block;min-height:44px;line-height:1.2}
 button{padding:14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:16px;font-weight:500;cursor:pointer}
 button#skip,.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:10px 14px;font-size:15px;border-radius:10px;text-align:center;cursor:pointer}
@@ -63,7 +58,7 @@ button#skip,.btn-secondary{background:var(--surface);color:var(--text);border:1p
 <script>
 (() => {
 'use strict';
-const DB_NAME='finance_pwa',DB_VERSION=2,CACHE_NAME='finance-pwa-v19';
+const DB_NAME='finance_pwa',DB_VERSION=2,CACHE_NAME='finance-pwa-v20';
 const STORES=['accounts','categories','transactions','settings','recurringPayments','budgets','loans','creditCards','debts'];
 const app=document.getElementById('app');
 let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false;
@@ -150,7 +145,6 @@ const computeAccountBalance=async(accountId,account)=>{
   return bal;
 };
 
-// PIN & crypto (mirrored in localStorage for synchronous offline check)
 const bufToHex=(buf)=>Array.from(new Uint8Array(buf)).map((b)=>b.toString(16).padStart(2,'0')).join('');
 const hexToBuf=(hex)=>{const a=new Uint8Array(hex.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(hex.substr(i*2,2),16);return a;};
 const derivePin=async(pin,saltHex,iter=310000)=>{
@@ -160,7 +154,12 @@ const derivePin=async(pin,saltHex,iter=310000)=>{
 };
 const isPinEnabled=async()=>{
   if(localStorage.getItem('pinOn')==='1'&&localStorage.getItem('pinSalt')&&localStorage.getItem('pinHash'))return true;
-  return !!(await getSetting('pinEnabled',false));
+  const dbPin=await getSetting('pinEnabled',false);
+  if(dbPin){
+    const salt=await getSetting('pinSalt',null),hash=await getSetting('pinHash',null);
+    if(salt&&hash)return true;
+  }
+  return false;
 };
 const setPin=async(pin)=>{
   if(!/^\d{4,8}$/.test(String(pin)))throw new Error('PIN: 4–8 цифр');
@@ -214,7 +213,7 @@ const collectData=async()=>{
   const data={};
   for(const s of STORES){
     let arr=await idbAll(s);
-    if(s==='settings')arr=arr.filter((x)=>!/^pin/.test(x.key));
+    if(s==='settings')arr=arr.filter((x)=!/^pin/.test(x.key));
     data[s]=arr;
   }
   return data;
@@ -257,7 +256,8 @@ const importBackupFile=async(file)=>{
     data[s]=arr.map((it)=>sanitizeItem(s,it)).filter(Boolean);
   }
   if(!confirm('Заменить текущие данные?\n\n'+STORES.map((s)=>s+': '+data[s].length).join(', ')))return false;
-  const keepPin=await idbAll('settings').then((a)=>a.filter((x)=>/^pin/.test(x.key)));
+  const keepPinDb=await idbAll('settings').then((a)=>a.filter((x)=>/^pin/.test(x.key)));
+  const keepPinLs={pinOn:localStorage.getItem('pinOn'),pinSalt:localStorage.getItem('pinSalt'),pinHash:localStorage.getItem('pinHash')};
   const db=await openDB();
   await new Promise((res,rej)=>{
     const t=db.transaction(STORES,'readwrite');
@@ -265,9 +265,17 @@ const importBackupFile=async(file)=>{
       const st=t.objectStore(s);st.clear();
       data[s].forEach((it)=>st.put(it));
     });
-    keepPin.forEach((p)=>t.objectStore('settings').put(p));
+    keepPinDb.forEach((p)=>t.objectStore('settings').put(p));
     t.oncomplete=res;t.onerror=()=>rej(t.error);
   });
+  if(keepPinLs.pinOn==='1'&&keepPinLs.pinSalt&&keepPinLs.pinHash){
+    localStorage.setItem('pinOn','1');
+    localStorage.setItem('pinSalt',keepPinLs.pinSalt);
+    localStorage.setItem('pinHash',keepPinLs.pinHash);
+    await setSetting('pinEnabled',true);
+    await setSetting('pinSalt',keepPinLs.pinSalt);
+    await setSetting('pinHash',keepPinLs.pinHash);
+  }
   return true;
 };
 
@@ -614,6 +622,17 @@ const warmOfflineCache=async()=>{
   await updateOfflineStatus();
 };
 
+const updatePinDiag=async()=>{
+  const el=app.querySelector('#pin-diag');if(!el)return;
+  const dbPin=await getSetting('pinEnabled',false);
+  const dbSalt=await getSetting('pinSalt',null);
+  const dbHash=await getSetting('pinHash',null);
+  const lsOn=localStorage.getItem('pinOn')||'0';
+  const lsSalt=localStorage.getItem('pinSalt')?'да':'нет';
+  const lsHash=localStorage.getItem('pinHash')?'да':'нет';
+  el.textContent=`PIN БД: ${dbPin?'вкл':'выкл'}, соль БД: ${dbSalt?'да':'нет'}, хэш БД: ${dbHash?'да':'нет'}; localStorage: on=${lsOn}, соль=${lsSalt}, хэш=${lsHash}`;
+};
+
 const renderSettings=async()=>{
   const [accounts,cats,pinOn,hide,persisted]=await Promise.all([
     listAccounts(),ensureDefaultCategories(),isPinEnabled(),isHide(),
@@ -627,6 +646,7 @@ const renderSettings=async()=>{
   <div class="card"><h3>Безопасность и вид</h3>
   <label class="toggle-row"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ${hide?'checked':''}></label>
   <div style="margin-top:12px">${pinBlock}</div>
+  <p class="muted" style="font-size:12px;margin-top:8px" id="pin-diag">Проверка PIN…</p>
   <p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ${persisted?'да ✓':'нет (Safari может очистить)'}</p>
   ${persisted?'':'<button id="btn-persist" class="btn-secondary" style="margin-top:8px">Запросить постоянное хранилище</button>'}</div>
   <div class="card"><h3>Офлайн-кэш</h3><p id="offline-status" class="muted" style="font-size:12px">Проверка…</p><button id="btn-warm-cache" class="btn-secondary" style="margin-top:8px">Обновить офлайн-кэш</button></div>
@@ -646,6 +666,7 @@ const renderSettings=async()=>{
   <label id="btn-import-label" class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label></div>${nav('#/settings')}`;
 
   updateOfflineStatus();
+  updatePinDiag();
   app.querySelector('#hide-amounts').onchange=async(e)=>{setHideLocal(e.target.checked);await setSetting('hideAmounts',e.target.checked);location.reload();};
   app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
   app.querySelector('#btn-warm-cache').onclick=async(e)=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
@@ -722,22 +743,25 @@ openDB().then(async()=>{
   registerSW();
   const hide=await getSetting('hideAmounts',false);
   if(typeof hide==='boolean')setHideLocal(hide);
-  if(isLocked || pinEnabledCache) return;
-  const dbPin=await isPinEnabled();
-  pinEnabledCache=!!dbPin;
-  if(pinEnabledCache){
-    const salt=await getSetting('pinSalt',null);
-    const hash=await getSetting('pinHash',null);
-    if(salt&&hash){
-      localStorage.setItem('pinOn','1');
-      localStorage.setItem('pinSalt',salt);
-      localStorage.setItem('pinHash',hash);
+  if(!pinEnabledCache){
+    const dbPin=await isPinEnabled();
+    if(dbPin){
+      const salt=await getSetting('pinSalt',null),hash=await getSetting('pinHash',null);
+      if(salt&&hash){
+        localStorage.setItem('pinOn','1');
+        localStorage.setItem('pinSalt',salt);
+        localStorage.setItem('pinHash',hash);
+        pinEnabledCache=true;
+        isLocked=true;
+        renderPinLock(()=>{isLocked=false;startRouter();});
+      }else{
+        await setSetting('pinEnabled',false);
+        localStorage.removeItem('pinOn');
+        pinEnabledCache=false;
+      }
     }
-    isLocked=true;
-    renderPinLock(()=>{isLocked=false;startRouter();});
-  } else {
-    startRouter();
   }
+  if(!isLocked)startRouter();
 }).catch(showError);
 })();
 </script>
