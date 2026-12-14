@@ -1,10 +1,9 @@
-const CACHE = 'finance-pwa-v5';
+const CACHE = 'finance-pwa-v6';
 
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/main.css',
   './js/app.js',
   './js/db/schema.js',
   './js/db/index.js',
@@ -40,16 +39,21 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  // Внешние запросы (MOEX и т.п.) не кэшируем
+  if (url.origin !== self.location.origin) return;
+
+  // Network-first: свежие файлы с сервера, офлайн — из кэша
   e.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request).then((res) => {
-        if (res.ok) {
+    fetch(request)
+      .then((res) => {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(request, copy));
         }
         return res;
-      }).catch(() => cached);
-      return cached || network;
-    })
+      })
+      .catch(() => caches.match(request))
   );
 });
