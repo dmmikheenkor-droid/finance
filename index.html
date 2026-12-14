@@ -67,10 +67,11 @@
     }
     .bottom-nav a { color: var(--muted); text-decoration: none; font-size: 13px; }
     .bottom-nav a.active { color: var(--accent); }
-
     .onboarding h1 { font-size: 24px; margin: 0 0 4px; }
     .onboarding p { margin: 0 0 4px; }
-    .onboarding form { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+    .onboarding form, .inline-form {
+      display: flex; flex-direction: column; gap: 10px; margin-top: 12px;
+    }
     label { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 6px; }
     input, select {
       padding: 12px; border-radius: 10px; border: 1px solid var(--border);
@@ -81,24 +82,22 @@
       background: var(--accent); color: white; font-size: 16px; font-weight: 500;
       cursor: pointer;
     }
-    button#skip { background: transparent; color: var(--muted); }
-    .btn-secondary {
-      display: inline-block; padding: 10px 14px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); font-size: 15px; text-decoration: none;
+    button#skip, .btn-secondary {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); padding: 10px 14px; font-size: 15px;
+      border-radius: 10px; text-decoration: none; display: inline-block;
+      text-align: center; cursor: pointer;
     }
     .btn-mini {
       padding: 4px 10px; font-size: 16px; border-radius: 8px;
       background: transparent; color: var(--danger); border: 1px solid var(--border);
     }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .inline-form { display: flex; flex-direction: column; gap: 8px; }
     .toggle-row {
       display: flex; flex-direction: row; justify-content: space-between;
       align-items: center; font-size: 15px; color: var(--text); margin: 8px 0;
     }
     .toggle-row input { width: 22px; height: 22px; padding: 0; }
-    .pin-box { margin-top: 12px; }
     .error {
       padding: 16px; background: #fee; color: #900;
       border-radius: var(--radius); margin: 16px;
@@ -108,24 +107,778 @@
 </head>
 <body>
   <div id="app">
-    <div style="color: var(--muted)">Загрузка…</div>
+    <div style="color: var(--muted); padding: 16px">Загрузка…</div>
   </div>
+
   <script>
-    window.addEventListener('error', function (e) {
-      var app = document.getElementById('app');
-      if (app && app.textContent.indexOf('Загрузка') !== -1) {
-        var src = e.filename || (e.target && e.target.src) || 'unknown';
-        var info = src + (e.lineno ? ':' + e.lineno : '') +
-          ' — ' + (e.message || 'ошибка');
-        app.textContent = '';
-        var div = document.createElement('div');
-        div.style.padding = '16px';
-        div.style.color = '#f66';
-        div.textContent = 'Ошибка загрузки: ' + info;
-        app.appendChild(div);
+  (function () {
+    'use strict';
+
+    var DB_NAME = 'finance_pwa';
+    var DB_VERSION = 1;
+    var STORES = {
+      accounts: { keyPath: 'id' },
+      categories: { keyPath: 'id' },
+      transactions: { keyPath: 'id' },
+      settings: { keyPath: 'key' }
+    };
+
+    var app = document.getElementById('app');
+    var dbPromise = null;
+
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise(function (resolve, reject) {
+        var req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onerror = function () { reject(req.error); };
+        req.onupgradeneeded = function (e) {
+          var db = req.result;
+          if (e.oldVersion < 1) {
+            Object.keys(STORES).forEach(function (name) {
+              if (!db.objectStoreNames.contains(name)) {
+                db.createObjectStore(name, { keyPath: STORES[name].keyPath });
+              }
+            });
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+      });
+      return dbPromise;
+    }
+
+    function idbAll(store) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var req = db.transaction(store, 'readonly').objectStore(store).getAll();
+          req.onsuccess = function () { resolve(req.result || []); };
+          req.onerror = function () { reject(req.error); };
+        });
+      });
+    }
+
+    function idbGet(store, key) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var req = db.transaction(store, 'readonly').objectStore(store).get(key);
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      });
+    }
+
+    function idbPut(store, item) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var t = db.transaction(store, 'readwrite');
+          t.objectStore(store).put(item);
+          t.oncomplete = function () { resolve(item); };
+          t.onerror = function () { reject(t.error); };
+        });
+      });
+    }
+
+    function idbAdd(store, item) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var t = db.transaction(store, 'readwrite');
+          t.objectStore(store).add(item);
+          t.oncomplete = function () { resolve(item); };
+          t.onerror = function () { reject(t.error); };
+        });
+      });
+    }
+
+    function newId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function isHideAmounts() {
+      return localStorage.getItem('hideAmounts') === '1';
+    }
+
+    function setHideAmountsLocal(v) {
+      localStorage.setItem('hideAmounts', v ? '1' : '0');
+    }
+
+    function fmtMoney(kopecks) {
+      if (isHideAmounts()) return '••• ₽';
+      var rub = (kopecks || 0) / 100;
+      return new Intl.NumberFormat('ru-RU', {
+        style: 'currency', currency: 'RUB', maximumFractionDigits: 2
+      }).format(rub);
+    }
+
+    function parseMoneyRub(str) {
+      if (str == null || str === '') return 0;
+      var cleaned = String(str).replace(/\s|\u00a0/g, '').replace(',', '.').replace(/[^\d.\-]/g, '');
+      var n = parseFloat(cleaned);
+      return isNaN(n) ? 0 : Math.round(n * 100);
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function getSetting(key, def) {
+      return idbGet('settings', key).then(function (r) { return r ? r.value : def; });
+    }
+
+    function setSetting(key, value) {
+      return idbPut('settings', { key: key, value: value, updatedAt: new Date().toISOString() });
+    }
+
+    function listAccounts(includeArchived) {
+      return idbAll('accounts').then(function (items) {
+        return items.filter(function (a) {
+          return !a.deletedAt && (includeArchived || !a.archived);
+        }).sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+      });
+    }
+
+    function createAccount(data) {
+      var now = new Date().toISOString();
+      var acc = {
+        id: newId(),
+        name: String(data.name || 'Счёт').trim(),
+        bank: String(data.bank || '').trim(),
+        type: data.type || 'debit',
+        role: data.role || 'daily',
+        initialBalance: data.initialBalance || 0,
+        currency: 'RUB',
+        includeInBalance: data.includeInBalance !== false,
+        archived: false,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null
+      };
+      return idbAdd('accounts', acc);
+    }
+
+    var DEFAULT_CATEGORIES = [
+      { name: 'Продукты', type: 'expense', mandatory: true },
+      { name: 'Жильё и ЖКХ', type: 'expense', mandatory: true },
+      { name: 'Транспорт', type: 'expense', mandatory: true },
+      { name: 'Здоровье', type: 'expense', mandatory: false },
+      { name: 'Кафе и рестораны', type: 'expense', mandatory: false },
+      { name: 'Развлечения', type: 'expense', mandatory: false },
+      { name: 'Одежда', type: 'expense', mandatory: false },
+      { name: 'Связь и интернет', type: 'expense', mandatory: true },
+      { name: 'Кредиты и долги', type: 'expense', mandatory: true },
+      { name: 'Прочее (расход)', type: 'expense', mandatory: false },
+      { name: 'Зарплата', type: 'income', mandatory: false },
+      { name: 'Прочий доход', type: 'income', mandatory: false }
+    ];
+
+    function listCategories(type) {
+      return idbAll('categories').then(function (items) {
+        return items.filter(function (c) {
+          return !c.deletedAt && !c.archived && (!type || c.type === type);
+        }).sort(function (a, b) {
+          return String(a.type).localeCompare(String(b.type)) || String(a.name).localeCompare(String(b.name));
+        });
+      });
+    }
+
+    function createCategory(data) {
+      var now = new Date().toISOString();
+      var cat = {
+        id: newId(),
+        name: String(data.name || 'Категория').trim(),
+        parentId: data.parentId || null,
+        type: data.type === 'income' ? 'income' : 'expense',
+        mandatory: !!data.mandatory,
+        archived: false,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null
+      };
+      return idbAdd('categories', cat);
+    }
+
+    function ensureDefaultCategories() {
+      return listCategories().then(function (items) {
+        if (items.length > 0) return items;
+        var chain = Promise.resolve();
+        DEFAULT_CATEGORIES.forEach(function (d) {
+          chain = chain.then(function () { return createCategory(d); });
+        });
+        return chain.then(function () { return listCategories(); });
+      });
+    }
+
+    function listTransactions(filter) {
+      filter = filter || {};
+      return idbAll('transactions').then(function (items) {
+        var res = items.filter(function (x) { return !x.deletedAt; });
+        if (filter.accountId) res = res.filter(function (x) { return x.accountId === filter.accountId; });
+        if (filter.toAccountId) res = res.filter(function (x) { return x.toAccountId === filter.toAccountId; });
+        if (filter.type) res = res.filter(function (x) { return x.type === filter.type; });
+        res.sort(function (a, b) {
+          return String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt));
+        });
+        return res;
+      });
+    }
+
+    function createTransaction(data) {
+      var now = new Date().toISOString();
+      var tx = {
+        id: newId(),
+        type: data.type,
+        amount: data.amount,
+        accountId: data.accountId,
+        toAccountId: data.type === 'transfer' ? data.toAccountId : null,
+        categoryId: data.type === 'transfer' ? null : (data.categoryId || null),
+        date: data.date || new Date().toISOString().slice(0, 10),
+        comment: String(data.comment || ''),
+        tags: [],
+        source: 'manual',
+        externalId: null,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null
+      };
+      return idbAdd('transactions', tx);
+    }
+
+    function deleteTransaction(id) {
+      return idbGet('transactions', id).then(function (existing) {
+        if (!existing) return;
+        existing.deletedAt = new Date().toISOString();
+        existing.updatedAt = existing.deletedAt;
+        return idbPut('transactions', existing);
+      });
+    }
+
+    function computeAccountBalance(accountId, account) {
+      var balance = (account && account.initialBalance) || 0;
+      return listTransactions({ accountId: accountId }).then(function (own) {
+        own.forEach(function (t) {
+          if (t.type === 'income') balance += t.amount;
+          else if (t.type === 'expense') balance -= t.amount;
+          else if (t.type === 'transfer') balance -= t.amount;
+        });
+        return listTransactions({ toAccountId: accountId });
+      }).then(function (incoming) {
+        incoming.forEach(function (t) {
+          if (t.type === 'transfer') balance += t.amount;
+        });
+        return balance;
+      });
+    }
+
+    // ---- PIN ----
+    function bufToHex(buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ('0' + b.toString(16)).slice(-2);
+      }).join('');
+    }
+    function hexToBuf(hex) {
+      var bytes = new Uint8Array(hex.length / 2);
+      for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+      return bytes;
+    }
+    function derivePin(pin, saltHex) {
+      var enc = new TextEncoder();
+      return crypto.subtle.importKey('raw', enc.encode(String(pin)), 'PBKDF2', false, ['deriveBits'])
+        .then(function (km) {
+          return crypto.subtle.deriveBits(
+            { name: 'PBKDF2', salt: hexToBuf(saltHex), iterations: 310000, hash: 'SHA-256' },
+            km, 256
+          );
+        }).then(bufToHex);
+    }
+    function isPinEnabled() { return getSetting('pinEnabled', false).then(Boolean); }
+    function setPin(pin) {
+      if (!/^\d{4,8}$/.test(String(pin))) return Promise.reject(new Error('PIN: 4–8 цифр'));
+      var saltHex = bufToHex(crypto.getRandomValues(new Uint8Array(16)));
+      return derivePin(pin, saltHex).then(function (hash) {
+        return setSetting('pinSalt', saltHex)
+          .then(function () { return setSetting('pinHash', hash); })
+          .then(function () { return setSetting('pinEnabled', true); });
+      });
+    }
+    var failedAttempts = 0, lockedUntil = 0;
+    function verifyPin(pin) {
+      var now = Date.now();
+      if (now < lockedUntil) {
+        return Promise.reject(new Error('Слишком много попыток. Подождите ' + Math.ceil((lockedUntil - now) / 1000) + ' с.'));
       }
-    }, true);
+      return Promise.all([getSetting('pinSalt', null), getSetting('pinHash', null)]).then(function (vals) {
+        if (!vals[0] || !vals[1]) return false;
+        return derivePin(pin, vals[0]).then(function (actual) {
+          if (actual === vals[1]) { failedAttempts = 0; lockedUntil = 0; return true; }
+          failedAttempts += 1;
+          if (failedAttempts >= 5) { lockedUntil = Date.now() + 30000; failedAttempts = 0; }
+          return false;
+        });
+      });
+    }
+    function disablePin() {
+      return setSetting('pinEnabled', false)
+        .then(function () { return setSetting('pinHash', null); })
+        .then(function () { return setSetting('pinSalt', null); });
+    }
+
+    // ---- Backup ----
+    var BACKUP_STORES = ['accounts', 'categories', 'transactions', 'settings'];
+    var ALLOWED_SETTINGS = ['hideAmounts', 'pinEnabled', 'pinSalt', 'pinHash', 'schemaVersion', 'accountingStartDate', 'lastBackupAt'];
+    function exportBackup() {
+      var data = {};
+      var chain = Promise.resolve();
+      BACKUP_STORES.forEach(function (name) {
+        chain = chain.then(function () { return idbAll(name); }).then(function (arr) { data[name] = arr; });
+      });
+      chain.then(function () {
+        var payload = {
+          meta: { format: 'finance-pwa-backup', schemaVersion: 1, createdAt: new Date().toISOString() },
+          data: data
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'finance-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      });
+    }
+    function sanitizeItem(store, item) {
+      if (!item || typeof item !== 'object') throw new Error('Некорректная запись в ' + store);
+      var out = {};
+      Object.keys(item).forEach(function (k) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+        out[k] = item[k];
+      });
+      if (store === 'settings') {
+        if (typeof out.key !== 'string' || ALLOWED_SETTINGS.indexOf(out.key) === -1) {
+          throw new Error('Недопустимый ключ настройки: ' + out.key);
+        }
+        if (out.key === 'hideAmounts' && typeof out.value !== 'boolean') throw new Error('hideAmounts boolean');
+      }
+      if (store === 'transactions') {
+        if (['income', 'expense', 'transfer'].indexOf(out.type) === -1) throw new Error('Неверный тип операции');
+        if (!Number.isInteger(out.amount) || out.amount <= 0) throw new Error('Неверная сумма');
+        if (typeof out.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(out.date)) throw new Error('Неверная дата');
+        if (typeof out.id !== 'string' || !out.id) throw new Error('Нет id операции');
+      }
+      if (store === 'accounts' || store === 'categories') {
+        if (typeof out.id !== 'string' || !out.id) throw new Error('Нет id');
+        if (typeof out.name !== 'string') throw new Error('Нет имени');
+      }
+      return out;
+    }
+    function importBackupFile(file) {
+      if (file.size > 20 * 1024 * 1024) return Promise.reject(new Error('Файл больше 20 МБ'));
+      return file.text().then(function (text) {
+        var payload;
+        try { payload = JSON.parse(text); } catch (e) { throw new Error('Некорректный JSON'); }
+        if (!payload || !payload.meta || payload.meta.format !== 'finance-pwa-backup') {
+          throw new Error('Неизвестный формат бэкапа');
+        }
+        var raw = payload.data || {};
+        var data = {};
+        BACKUP_STORES.forEach(function (store) {
+          var arr = raw[store];
+          if (!Array.isArray(arr)) throw new Error('Нет массива ' + store);
+          if (arr.length > 200000) throw new Error('Слишком много записей');
+          data[store] = arr.map(function (it) { return sanitizeItem(store, it); });
+        });
+        var counts = BACKUP_STORES.map(function (s) { return s + ': ' + data[s].length; }).join(', ');
+        if (!confirm('Заменить текущие данные?\n\nВ файле: ' + counts)) return false;
+        return openDB().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            var t = db.transaction(BACKUP_STORES, 'readwrite');
+            BACKUP_STORES.forEach(function (name) {
+              var st = t.objectStore(name);
+              st.clear();
+              data[name].forEach(function (it) { st.put(it); });
+            });
+            t.oncomplete = function () { resolve(true); };
+            t.onerror = function () { reject(t.error); };
+          });
+        });
+      });
+    }
+
+    // ---- Views ----
+    function navHtml(active) {
+      return '<nav class="bottom-nav">' +
+        '<a href="#/home" class="' + (active === '#/home' ? 'active' : '') + '">Главная</a>' +
+        '<a href="#/transactions" class="' + (active === '#/transactions' ? 'active' : '') + '">Операции</a>' +
+        '<a href="#/settings" class="' + (active === '#/settings' ? 'active' : '') + '">Настройки</a>' +
+        '</nav>';
+    }
+
+    function renderOnboarding(container, onDone) {
+      container.innerHTML =
+        '<div class="onboarding">' +
+        '<h1>Добро пожаловать</h1>' +
+        '<p class="muted">Добавьте первый счёт. Остальные можно добавить позже.</p>' +
+        '<form id="onb-form">' +
+        '<label>Название<input name="name" required placeholder="Альфа карта"></label>' +
+        '<label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер / Наличные"></label>' +
+        '<label>Тип<select name="type">' +
+        '<option value="debit">Дебетовая карта</option>' +
+        '<option value="cash">Наличные</option>' +
+        '<option value="savings">Накопительный</option>' +
+        '<option value="creditCard">Кредитная карта</option>' +
+        '<option value="broker">Брокерский</option>' +
+        '<option value="iis">ИИС</option>' +
+        '<option value="investPocket">Инвесткопилка</option>' +
+        '<option value="deposit">Вклад</option>' +
+        '<option value="other">Прочее</option>' +
+        '</select></label>' +
+        '<label>Роль<select name="role">' +
+        '<option value="daily">Повседневный</option>' +
+        '<option value="pillow">Подушка</option>' +
+        '<option value="retirement">На старость</option>' +
+        '<option value="debt">Долг</option>' +
+        '<option value="other">Прочее</option>' +
+        '</select></label>' +
+        '<label>Начальный остаток, ₽<input name="initialBalance" inputmode="decimal" placeholder="0,00"></label>' +
+        '<button type="submit">Добавить счёт</button>' +
+        '<button type="button" id="skip">Пропустить</button>' +
+        '</form></div>';
+
+      container.querySelector('#onb-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var fd = new FormData(e.target);
+        createAccount({
+          name: fd.get('name'), bank: fd.get('bank'),
+          type: fd.get('type'), role: fd.get('role'),
+          initialBalance: parseMoneyRub(fd.get('initialBalance'))
+        }).then(function () { onDone(); });
+      });
+      container.querySelector('#skip').addEventListener('click', onDone);
+    }
+
+    function renderPinLock(container, onUnlock) {
+      container.innerHTML =
+        '<div class="onboarding"><h1>Вход</h1><p class="muted">Введите PIN-код</p>' +
+        '<form id="pin-form"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" required autofocus></label>' +
+        '<div id="pin-error" class="muted" style="color:var(--danger)"></div>' +
+        '<button type="submit">Войти</button></form></div>';
+      container.querySelector('#pin-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var pin = new FormData(e.target).get('pin');
+        var errEl = container.querySelector('#pin-error');
+        errEl.textContent = '';
+        verifyPin(pin).then(function (ok) {
+          if (ok) onUnlock(); else errEl.textContent = 'Неверный PIN';
+        }).catch(function (err) { errEl.textContent = err.message; });
+      });
+    }
+
+    var ROLE_LABEL = { daily: 'Повседневный', pillow: 'Подушка', retirement: 'На старость', debt: 'Долг', other: 'Прочее' };
+
+    function renderHome(container) {
+      return listAccounts().then(function (accounts) {
+        return Promise.all(accounts.map(function (a) {
+          return computeAccountBalance(a.id, a).then(function (bal) { return { account: a, balance: bal }; });
+        }));
+      }).then(function (withBalances) {
+        var total = withBalances.filter(function (x) { return x.account.includeInBalance; })
+          .reduce(function (s, x) { return s + x.balance; }, 0);
+        var listHtml = withBalances.length === 0 ? '<p class="muted">Нет счетов.</p>' :
+          withBalances.map(function (x) {
+            return '<div class="account"><div><div class="account-name">' + escapeHtml(x.account.name) +
+              '</div><div class="account-role">' + escapeHtml(ROLE_LABEL[x.account.role] || '') +
+              '</div></div><div class="account-balance">' + fmtMoney(x.balance) + '</div></div>';
+          }).join('');
+        container.innerHTML =
+          '<header class="top"><h1>Главная</h1></header>' +
+          '<section class="card capital"><div class="label">Чистый капитал</div><div class="value">' + fmtMoney(total) + '</div></section>' +
+          '<section class="accounts"><h2 class="section-title">Счета</h2>' + listHtml + '</section>' +
+          navHtml('#/home');
+      });
+    }
+
+    function renderTransactions(container) {
+      return ensureDefaultCategories().then(function () {
+        return Promise.all([listAccounts(), listCategories(), listTransactions()]);
+      }).then(function (res) {
+        var accounts = res[0], categories = res[1], txs = res[2];
+        if (accounts.length === 0) {
+          container.innerHTML = '<header class="top"><h1>Операции</h1></header>' +
+            '<div class="card"><p class="muted">Сначала добавьте счёт в настройках.</p></div>' + navHtml('#/transactions');
+          return;
+        }
+        var accMap = {}; accounts.forEach(function (a) { accMap[a.id] = a; });
+        var catMap = {}; categories.forEach(function (c) { catMap[c.id] = c; });
+
+        var listHtml = txs.length === 0 ? '<p class="muted">Пока нет операций.</p>' :
+          txs.map(function (t) {
+            var acc = accMap[t.accountId], toAcc = t.toAccountId ? accMap[t.toAccountId] : null;
+            var cat = t.categoryId ? catMap[t.categoryId] : null;
+            var title = t.type === 'transfer'
+              ? ('Перевод: ' + (acc ? acc.name : '?') + ' → ' + (toAcc ? toAcc.name : '?'))
+              : ((cat ? cat.name : (t.type === 'income' ? 'Доход' : 'Расход')) + ' · ' + (acc ? acc.name : '?'));
+            var sign = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
+            return '<div class="account"><div><div class="account-name">' + escapeHtml(title) +
+              '</div><div class="account-role">' + fmtDate(t.date) +
+              (t.comment ? ' · ' + escapeHtml(t.comment) : '') +
+              '</div></div><div style="display:flex;align-items:center;gap:8px"><div class="account-balance">' +
+              sign + fmtMoney(t.amount) + '</div><button class="btn-mini" data-del="' + escapeHtml(t.id) + '">×</button></div></div>';
+          }).join('');
+
+        var accOpts = accounts.map(function (a) {
+          return '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.name) + '</option>';
+        }).join('');
+
+        container.innerHTML =
+          '<header class="top"><h1>Операции</h1></header>' +
+          '<div class="card"><form id="tx-form">' +
+          '<div class="form-row">' +
+          '<label>Тип<select name="type" id="tx-type"><option value="expense">Расход</option><option value="income">Доход</option><option value="transfer">Перевод</option></select></label>' +
+          '<label>Сумма, ₽<input name="amount" inputmode="decimal" required placeholder="0,00"></label>' +
+          '</div><div class="form-row">' +
+          '<label>Счёт<select name="accountId">' + accOpts + '</select></label>' +
+          '<label id="to-acc-wrap" style="display:none">Куда<select name="toAccountId">' + accOpts + '</select></label>' +
+          '</div><div class="form-row">' +
+          '<label id="cat-wrap">Категория<select name="categoryId" id="tx-cat"></select></label>' +
+          '<label>Дата<input name="date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></label>' +
+          '</div><label>Комментарий<input name="comment" placeholder="необязательно"></label>' +
+          '<button type="submit">Добавить операцию</button></form></div>' +
+          '<h2 class="section-title">История</h2>' + listHtml + navHtml('#/transactions');
+
+        var typeSel = container.querySelector('#tx-type');
+        var toWrap = container.querySelector('#to-acc-wrap');
+        var catWrap = container.querySelector('#cat-wrap');
+        var catSel = container.querySelector('#tx-cat');
+
+        function fillCats(type) {
+          var list = categories.filter(function (c) { return c.type === type; });
+          catSel.innerHTML = list.map(function (c) {
+            return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>';
+          }).join('');
+        }
+        fillCats('expense');
+        typeSel.addEventListener('change', function () {
+          var isTr = typeSel.value === 'transfer';
+          toWrap.style.display = isTr ? '' : 'none';
+          catWrap.style.display = isTr ? 'none' : '';
+          if (!isTr) fillCats(typeSel.value);
+        });
+
+        container.querySelector('#tx-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var fd = new FormData(e.target);
+          var type = fd.get('type');
+          var amount = parseMoneyRub(fd.get('amount'));
+          if (amount <= 0) return;
+          if (type === 'transfer' && fd.get('accountId') === fd.get('toAccountId')) {
+            alert('Выберите разные счета для перевода');
+            return;
+          }
+          createTransaction({
+            type: type, amount: amount,
+            accountId: fd.get('accountId'),
+            toAccountId: type === 'transfer' ? fd.get('toAccountId') : null,
+            categoryId: type === 'transfer' ? null : fd.get('categoryId'),
+            date: fd.get('date'), comment: fd.get('comment')
+          }).then(function () { return renderTransactions(container); });
+        });
+
+        container.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (!confirm('Удалить операцию?')) return;
+            deleteTransaction(btn.getAttribute('data-del')).then(function () {
+              return renderTransactions(container);
+            });
+          });
+        });
+      });
+    }
+
+    function renderSettings(container) {
+      var state = {};
+      return Promise.all([listAccounts(), ensureDefaultCategories(), isPinEnabled(), isHideAmounts()])
+        .then(function (r) {
+          state.accounts = r[0]; state.categories = r[1]; state.pinOn = r[2]; state.hide = r[3];
+          if (navigator.storage && navigator.storage.persisted) {
+            return navigator.storage.persisted().catch(function () { return false; });
+          }
+          return false;
+        }).then(function (persisted) {
+          state.persisted = persisted;
+          var accHtml = state.accounts.map(function (a) {
+            return '<div class="account"><div><div class="account-name">' + escapeHtml(a.name) +
+              '</div><div class="account-role">' + escapeHtml(a.type) + ' · ' + escapeHtml(a.role) + '</div></div></div>';
+          }).join('') || '<p class="muted">Нет счетов.</p>';
+
+          var catHtml = state.categories.map(function (c) {
+            return '<div class="account"><div><div class="account-name">' + escapeHtml(c.name) +
+              '</div><div class="account-role">' + (c.type === 'income' ? 'Доход' : 'Расход') +
+              (c.mandatory ? ' · обязательная' : '') + '</div></div></div>';
+          }).join('') || '<p class="muted">Нет категорий.</p>';
+
+          var pinBlock = state.pinOn
+            ? '<button id="pin-disable" class="btn-secondary">Отключить PIN</button>'
+            : '<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>';
+
+          container.innerHTML =
+            '<header class="top"><h1>Настройки</h1></header>' +
+            '<div class="card"><h3>Безопасность и вид</h3>' +
+            '<label class="toggle-row"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ' + (state.hide ? 'checked' : '') + '></label>' +
+            '<div style="margin-top:12px">' + pinBlock + '</div>' +
+            '<p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ' +
+            (state.persisted ? 'да ✓' : 'нет (Safari может очистить)') + '</p>' +
+            (state.persisted ? '' : '<button id="btn-persist" class="btn-secondary" style="margin-top:8px">Запросить постоянное хранилище</button>') +
+            '</div>' +
+            '<div class="card"><h3>Счета</h3>' + accHtml +
+            '<form id="add-acc-form" class="inline-form" style="margin-top:12px">' +
+            '<input name="name" placeholder="Название счёта" required>' +
+            '<input name="bank" placeholder="Банк (необязательно)">' +
+            '<select name="type"><option value="debit">Дебетовая карта</option><option value="cash">Наличные</option><option value="savings">Накопительный</option><option value="creditCard">Кредитная карта</option><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="investPocket">Инвесткопилка</option><option value="deposit">Вклад</option><option value="other">Прочее</option></select>' +
+            '<select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select>' +
+            '<input name="initialBalance" inputmode="decimal" placeholder="Остаток, ₽">' +
+            '<button type="submit">Добавить счёт</button></form></div>' +
+            '<div class="card"><h3>Категории</h3>' + catHtml +
+            '<form id="add-cat-form" class="inline-form" style="margin-top:12px">' +
+            '<input name="name" placeholder="Название категории" required>' +
+            '<select name="type"><option value="expense">Расход</option><option value="income">Доход</option></select>' +
+            '<label class="toggle-row" style="margin:0"><span>Обязательная</span><input type="checkbox" name="mandatory"></label>' +
+            '<button type="submit">Добавить категорию</button></form></div>' +
+            '<div class="card"><h3>Бэкап</h3>' +
+            '<button id="btn-export" class="btn-secondary">Экспорт JSON</button>' +
+            '<label class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>' +
+            '</div>' + navHtml('#/settings');
+
+          container.querySelector('#hide-amounts').addEventListener('change', function (e) {
+            var v = e.target.checked;
+            setHideAmountsLocal(v);
+            setSetting('hideAmounts', v).then(function () { location.reload(); });
+          });
+
+          var persistBtn = container.querySelector('#btn-persist');
+          if (persistBtn) {
+            persistBtn.addEventListener('click', function () {
+              if (navigator.storage && navigator.storage.persist) {
+                navigator.storage.persist().then(function () { return renderSettings(container); });
+              }
+            });
+          }
+
+          var pinForm = container.querySelector('#pin-set-form');
+          if (pinForm) {
+            pinForm.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var pin = new FormData(e.target).get('pin');
+              setPin(pin).then(function () { return renderSettings(container); })
+                .catch(function (err) { alert(err.message); });
+            });
+          }
+          var pinDis = container.querySelector('#pin-disable');
+          if (pinDis) {
+            pinDis.addEventListener('click', function () {
+              var pin = prompt('Введите текущий PIN для отключения');
+              if (!pin) return;
+              verifyPin(pin).then(function (ok) {
+                if (!ok) { alert('Неверный PIN'); return; }
+                return disablePin().then(function () { return renderSettings(container); });
+              }).catch(function (err) { alert(err.message); });
+            });
+          }
+
+          container.querySelector('#add-acc-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var fd = new FormData(e.target);
+            createAccount({
+              name: fd.get('name'), bank: fd.get('bank'),
+              type: fd.get('type'), role: fd.get('role'),
+              initialBalance: parseMoneyRub(fd.get('initialBalance'))
+            }).then(function () { return renderSettings(container); });
+          });
+
+          container.querySelector('#add-cat-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var fd = new FormData(e.target);
+            createCategory({
+              name: fd.get('name'), type: fd.get('type'),
+              mandatory: fd.get('mandatory') === 'on'
+            }).then(function () { return renderSettings(container); });
+          });
+
+          container.querySelector('#btn-export').addEventListener('click', exportBackup);
+          container.querySelector('#btn-import').addEventListener('change', function (e) {
+            var file = e.target.files[0];
+            if (!file) return;
+            importBackupFile(file).then(function (done) {
+              if (done) { alert('Импорт выполнен. Перезагрузка.'); location.reload(); }
+            }).catch(function (err) { alert('Ошибка импорта: ' + err.message); });
+          });
+        });
+    }
+
+    // ---- Router & Errors ----
+    function route() {
+      var hash = window.location.hash || '#/home';
+      if (hash === '#/transactions') return renderTransactions(app);
+      if (hash === '#/settings') return renderSettings(app);
+      return listAccounts().then(function (accounts) {
+        if (accounts.length === 0) {
+          renderOnboarding(app, function () { route(); });
+          return;
+        }
+        return ensureDefaultCategories().then(function () { return renderHome(app); });
+      });
+    }
+
+    function startRouter() {
+      window.addEventListener('hashchange', route);
+      return route();
+    }
+
+    function showError(err) {
+      console.error(err);
+      app.textContent = '';
+      var wrap = document.createElement('div');
+      wrap.className = 'error';
+      var h2 = document.createElement('h2');
+      h2.textContent = 'Ошибка';
+      var pre = document.createElement('pre');
+      pre.textContent = String((err && err.stack) || (err && err.message) || err);
+      var btn = document.createElement('button');
+      btn.textContent = 'Перезагрузить';
+      btn.addEventListener('click', function () { location.reload(); });
+      wrap.appendChild(h2); wrap.appendChild(pre); wrap.appendChild(btn);
+      app.appendChild(wrap);
+    }
+
+    function registerSW() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+          .then(function (reg) {
+            reg.update();
+            setInterval(function () { reg.update(); }, 60000);
+          }).catch(console.error);
+      }
+    }
+
+    // ---- Init ----
+    openDB().then(function () {
+      window.addEventListener('error', function (e) { showError(e.error || e.message); });
+      window.addEventListener('unhandledrejection', function (e) { showError(e.reason); });
+      registerSW();
+      return getSetting('hideAmounts', false);
+    }).then(function (hide) {
+      if (typeof hide === 'boolean') setHideAmountsLocal(hide);
+      return isPinEnabled();
+    }).then(function (pinOn) {
+      if (pinOn) return renderPinLock(app, startRouter);
+      return startRouter();
+    }).catch(showError);
+  })();
   </script>
-  <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>
