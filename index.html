@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Финансы">
   <meta name="theme-color" content="#1a1a2e">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://moex-proxy.dm-mikheenko.workers.dev;">
   <title>Финансы</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -112,12 +113,19 @@
   <script>
     window.addEventListener('error', function (e) {
       var app = document.getElementById('app');
-      if (app && app.innerHTML.indexOf('Загрузка') !== -1) {
-        app.innerHTML = '<div style="padding:16px;color:#f66">Ошибка загрузки: ' +
-          (e.message || (e.target && e.target.src) || 'неизвестно') + '</div>';
+      if (app && app.textContent.indexOf('Загрузка') !== -1) {
+        var src = e.filename || (e.target && e.target.src) || 'unknown';
+        var info = src + (e.lineno ? ':' + e.lineno : '') +
+          ' — ' + (e.message || 'ошибка');
+        app.textContent = '';
+        var div = document.createElement('div');
+        div.style.padding = '16px';
+        div.style.color = '#f66';
+        div.textContent = 'Ошибка загрузки: ' + info;
+        app.appendChild(div);
       }
     }, true);
   </script>
-  <script type="module" src="js/app.js?v=8"></script>
+  <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>
