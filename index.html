@@ -122,6 +122,7 @@
       transactions: { keyPath: 'id' },
       settings: { keyPath: 'key' }
     };
+    var CACHE_NAME = 'finance-pwa-v14';
 
     var app = document.getElementById('app');
     var dbPromise = null;
@@ -700,6 +701,54 @@
       });
     }
 
+    function updateOfflineStatus(container) {
+      var el = container.querySelector('#offline-status');
+      if (!el) return;
+      Promise.all([
+        navigator.serviceWorker ? navigator.serviceWorker.getRegistration().catch(function () { return null; }) : Promise.resolve(null),
+        caches.keys().then(function (keys) {
+          return Promise.all(keys.map(function (k) {
+            return caches.open(k).then(function (c) {
+              return c.keys().then(function (reqs) {
+                return { name: k, urls: reqs.map(function (r) { return r.url; }) };
+              });
+            });
+          }));
+        }).catch(function () { return []; })
+      ]).then(function (results) {
+        var reg = results[0];
+        var list = results[1] || [];
+        var active = !!(reg && reg.active);
+        var total = 0, hasIndex = false;
+        list.forEach(function (c) {
+          total += c.urls.length;
+          c.urls.forEach(function (u) {
+            if (/\/finance\/(index\.html)?(\?|$)/.test(u) || /\/finance\/$/.test(u)) hasIndex = true;
+          });
+        });
+        el.textContent = 'SW: ' + (active ? 'активен ✓' : 'не активен') +
+          ', файлов в кэше: ' + total +
+          ', index.html: ' + (hasIndex ? 'да ✓' : 'нет');
+      });
+    }
+
+    function warmOfflineCache(container) {
+      var urls = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
+      return caches.open(CACHE_NAME).then(function (cache) {
+        return Promise.all(urls.map(function (u) {
+          var abs = new URL(u, location.href).href;
+          return fetch(abs, { cache: 'reload' }).then(function (res) {
+            if (res && res.ok) return cache.put(abs, res.clone());
+          }).catch(function () {});
+        }));
+      }).then(function () {
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: 'SKIP_WAITING' });
+        }
+        updateOfflineStatus(container);
+      });
+    }
+
     function renderSettings(container) {
       var state = {};
       return Promise.all([listAccounts(), ensureDefaultCategories(), isPinEnabled(), isHideAmounts()])
@@ -723,8 +772,12 @@
           }).join('') || '<p class="muted">Нет категорий.</p>';
 
           var pinBlock = state.pinOn
-            ? '<button id="pin-disable" class="btn-secondary">Отключить PIN</button>'
-            : '<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>';
+            ? '<form id="pin-disable-form" class="inline-form">' +
+              '<input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required>' +
+              '<button type="submit" class="btn-secondary">Отключить PIN</button></form>'
+            : '<form id="pin-set-form" class="inline-form">' +
+              '<input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>' +
+              '<button type="submit">Включить PIN</button></form>';
 
           container.innerHTML =
             '<header class="top"><h1>Настройки</h1></header>' +
@@ -733,10 +786,14 @@
             '<div style="margin-top:12px">' + pinBlock + '</div>' +
             '<p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ' +
             (state.persisted ? 'да ✓' : 'нет (Safari может очистить)') + '</p>' +
-            '<p id="sw-status" class="muted" style="font-size:12px">Офлайн-кэш: проверка…</p>' +
-            (state.persisted ? 'да ✓' : 'нет (Safari может очистить)') + '</p>' +
             (state.persisted ? '' : '<button id="btn-persist" class="btn-secondary" style="margin-top:8px">Запросить постоянное хранилище</button>') +
             '</div>' +
+
+            '<div class="card"><h3>Офлайн-кэш</h3>' +
+            '<p id="offline-status" class="muted" style="font-size:12px">Проверка…</p>' +
+            '<button id="btn-warm-cache" class="btn-secondary" style="margin-top:8px">Обновить офлайн-кэш</button>' +
+            '</div>' +
+
             '<div class="card"><h3>Счета</h3>' + accHtml +
             '<form id="add-acc-form" class="inline-form" style="margin-top:12px">' +
             '<input name="name" placeholder="Название счёта" required>' +
@@ -745,31 +802,21 @@
             '<select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select>' +
             '<input name="initialBalance" inputmode="decimal" placeholder="Остаток, ₽">' +
             '<button type="submit">Добавить счёт</button></form></div>' +
+
             '<div class="card"><h3>Категории</h3>' + catHtml +
             '<form id="add-cat-form" class="inline-form" style="margin-top:12px">' +
             '<input name="name" placeholder="Название категории" required>' +
             '<select name="type"><option value="expense">Расход</option><option value="income">Доход</option></select>' +
             '<label class="toggle-row" style="margin:0"><span>Обязательная</span><input type="checkbox" name="mandatory"></label>' +
             '<button type="submit">Добавить категорию</button></form></div>' +
+
             '<div class="card"><h3>Бэкап</h3>' +
             '<button id="btn-export" class="btn-secondary">Экспорт JSON</button>' +
-            '<label class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>' +
+            '<label id="btn-import-label" class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>' +
             '</div>' + navHtml('#/settings');
-var swEl = container.querySelector('#sw-status');
-if (swEl) {
-  caches.keys().then(function (keys) {
-    return Promise.all(keys.map(function (k) {
-      return caches.open(k).then(function (c) { return c.keys(); });
-    }));
-  }).then(function (arr) {
-    var count = arr.reduce(function (s, a) { return s + a.length; }, 0);
-    var ctrl = !!navigator.serviceWorker.controller;
-    swEl.textContent = 'Офлайн-кэш: ' + (ctrl ? 'SW активен' : 'SW не активен') +
-      ', файлов в кэше: ' + count;
-  }).catch(function () {
-    swEl.textContent = 'Офлайн-кэш: недоступен';
-  });
-}
+
+          updateOfflineStatus(container);
+
           container.querySelector('#hide-amounts').addEventListener('change', function (e) {
             var v = e.target.checked;
             setHideAmountsLocal(v);
@@ -785,6 +832,17 @@ if (swEl) {
             });
           }
 
+          var warmBtn = container.querySelector('#btn-warm-cache');
+          if (warmBtn) {
+            warmBtn.addEventListener('click', function () {
+              warmBtn.disabled = true;
+              warmOfflineCache(container).then(function () {
+                warmBtn.disabled = false;
+                alert('Офлайн-кэш обновлён');
+              }).catch(function () { warmBtn.disabled = false; });
+            });
+          }
+
           var pinForm = container.querySelector('#pin-set-form');
           if (pinForm) {
             pinForm.addEventListener('submit', function (e) {
@@ -796,23 +854,18 @@ if (swEl) {
               }).catch(function (err) { alert(err.message); });
             });
           }
-          var pinDis = container.querySelector('#pin-disable');
-          if (pinDis) {
-            pinDis.addEventListener('click', function () {
-              suppressAutoLock = true;
-              var pin = prompt('Введите текущий PIN для отключения');
-              if (!pin) { suppressAutoLock = false; return; }
+          var pinDisForm = container.querySelector('#pin-disable-form');
+          if (pinDisForm) {
+            pinDisForm.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var pin = new FormData(e.target).get('pin');
               verifyPin(pin).then(function (ok) {
-                if (!ok) { suppressAutoLock = false; alert('Неверный PIN'); return; }
+                if (!ok) { alert('Неверный PIN'); return; }
                 return disablePin().then(function () {
                   pinEnabledCache = false;
-                  suppressAutoLock = false;
                   return renderSettings(container);
                 });
-              }).catch(function (err) {
-                suppressAutoLock = false;
-                alert(err.message);
-              });
+              }).catch(function (err) { alert(err.message); });
             });
           }
 
@@ -835,12 +888,12 @@ if (swEl) {
             }).then(function () { return renderSettings(container); });
           });
 
-           container.querySelector('#btn-export').addEventListener('click', function () {
+          container.querySelector('#btn-export').addEventListener('click', function () {
             suppressAutoLock = true;
             setTimeout(function () { suppressAutoLock = false; }, 15000);
             exportBackup();
           });
-          container.querySelector('#btn-import').addEventListener('click', function () {
+          container.querySelector('#btn-import-label').addEventListener('click', function () {
             suppressAutoLock = true;
             setTimeout(function () { suppressAutoLock = false; }, 60000);
           });
@@ -855,7 +908,7 @@ if (swEl) {
         });
     }
 
-    // ---- Router & Errors ----
+    // ---- Router & Lock ----
     var pinEnabledCache = false;
     var isLocked = false;
     var routerBound = false;
@@ -915,20 +968,20 @@ if (swEl) {
 
     function registerSW() {
       if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-    .then(function (reg) {
-      var doUpdate = function () {
-        if (navigator.onLine) reg.update().catch(function () {});
-      };
-      doUpdate();
-      setInterval(doUpdate, 60000);
-      return navigator.serviceWorker.ready.catch(function () {});
-    })
-    .then(function (reg) {
-      if (reg && reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
-    })
-    .catch(function () {});
-}
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(function (reg) {
+          var doUpdate = function () {
+            if (navigator.onLine) reg.update().catch(function () {});
+          };
+          doUpdate();
+          setInterval(doUpdate, 60000);
+          return navigator.serviceWorker.ready.catch(function () {});
+        })
+        .then(function (reg) {
+          if (reg && reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
+        })
+        .catch(function () {});
+    }
 
     // ---- Init ----
     openDB().then(function () {
@@ -956,3 +1009,5 @@ if (swEl) {
     }).catch(showError);
   })();
   </script>
+</body>
+</html>
