@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v14';
+const CACHE = 'finance-pwa-v15';
 const SCOPE = self.registration.scope;
 
 const ASSETS = [
