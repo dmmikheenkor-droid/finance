@@ -733,6 +733,8 @@
             '<div style="margin-top:12px">' + pinBlock + '</div>' +
             '<p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ' +
             (state.persisted ? 'да ✓' : 'нет (Safari может очистить)') + '</p>' +
+            '<p id="sw-status" class="muted" style="font-size:12px">Офлайн-кэш: проверка…</p>' +
+            (state.persisted ? 'да ✓' : 'нет (Safari может очистить)') + '</p>' +
             (state.persisted ? '' : '<button id="btn-persist" class="btn-secondary" style="margin-top:8px">Запросить постоянное хранилище</button>') +
             '</div>' +
             '<div class="card"><h3>Счета</h3>' + accHtml +
