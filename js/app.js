@@ -59,8 +59,14 @@ function showError(err) {
 }
 
 function registerSW() {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(console.error);
+ if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        reg.update();
+        setInterval(() => reg.update(), 60 * 1000);
+      })
+      .catch(console.error);
   }
 }
 
