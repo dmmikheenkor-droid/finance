@@ -35,13 +35,19 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:
 .onboarding h1{font-size:24px;margin:0 0 4px}
 .onboarding form,.inline-form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:6px}
-input,select{padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px;width:100%;min-width:0;max-width:100%}
+input,select{
+  padding:12px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font-size:16px;
+  width:100%;max-width:100%;min-width:0;
+  -webkit-appearance:none;appearance:none;
+}
+input[type="date"]{display:block;min-height:44px;line-height:1.2}
 button{padding:14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:16px;font-weight:500;cursor:pointer}
 button#skip,.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:10px 14px;font-size:15px;border-radius:10px;text-align:center;cursor:pointer}
 .btn-mini{padding:4px 10px;font-size:16px;border-radius:8px;background:transparent;color:var(--danger);border:1px solid var(--border);flex-shrink:0}
 .btn-mini-ok{padding:6px 10px;font-size:13px;border-radius:8px;background:transparent;color:var(--accent);border:1px solid var(--border);white-space:nowrap;flex-shrink:0}
-.form-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.form-row>*{min-width:0}
+.form-row{display:flex;flex-direction:column;gap:10px}
+@media(min-width:540px){.form-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}}
 .toggle-row{display:flex;flex-direction:row;justify-content:space-between;align-items:center;font-size:15px;color:var(--text);margin:8px 0}
 .toggle-row input{width:22px;height:22px;padding:0}
 .error{padding:16px;background:#fee;color:#900;border-radius:var(--radius);margin:16px}
@@ -57,7 +63,7 @@ button#skip,.btn-secondary{background:var(--surface);color:var(--text);border:1p
 <script>
 (() => {
 'use strict';
-const DB_NAME='finance_pwa',DB_VERSION=2,CACHE_NAME='finance-pwa-v18';
+const DB_NAME='finance_pwa',DB_VERSION=2,CACHE_NAME='finance-pwa-v19';
 const STORES=['accounts','categories','transactions','settings','recurringPayments','budgets','loans','creditCards','debts'];
 const app=document.getElementById('app');
 let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false;
@@ -144,6 +150,7 @@ const computeAccountBalance=async(accountId,account)=>{
   return bal;
 };
 
+// PIN & crypto (mirrored in localStorage for synchronous offline check)
 const bufToHex=(buf)=>Array.from(new Uint8Array(buf)).map((b)=>b.toString(16).padStart(2,'0')).join('');
 const hexToBuf=(hex)=>{const a=new Uint8Array(hex.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(hex.substr(i*2,2),16);return a;};
 const derivePin=async(pin,saltHex,iter=310000)=>{
@@ -151,18 +158,26 @@ const derivePin=async(pin,saltHex,iter=310000)=>{
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:hexToBuf(saltHex),iterations:iter,hash:'SHA-256'},km,256);
   return bufToHex(bits);
 };
-const isPinEnabled=async()=>!!(await getSetting('pinEnabled',false));
+const isPinEnabled=async()=>{
+  if(localStorage.getItem('pinOn')==='1'&&localStorage.getItem('pinSalt')&&localStorage.getItem('pinHash'))return true;
+  return !!(await getSetting('pinEnabled',false));
+};
 const setPin=async(pin)=>{
   if(!/^\d{4,8}$/.test(String(pin)))throw new Error('PIN: 4–8 цифр');
   const saltHex=bufToHex(crypto.getRandomValues(new Uint8Array(16)));
   const hash=await derivePin(pin,saltHex,310000);
-  await setSetting('pinSalt',saltHex);await setSetting('pinHash',hash);await setSetting('pinEnabled',true);
+  await setSetting('pinSalt',saltHex);
+  await setSetting('pinHash',hash);
+  await setSetting('pinEnabled',true);
   localStorage.setItem('pinOn','1');
+  localStorage.setItem('pinSalt',saltHex);
+  localStorage.setItem('pinHash',hash);
 };
 const verifyPin=async(pin)=>{
   const attempts=+(localStorage.getItem('pinFailAttempts')||0),lockedUntil=+(localStorage.getItem('pinLockedUntil')||0);
   if(Date.now()<lockedUntil)throw new Error('Слишком много попыток. Подождите '+Math.ceil((lockedUntil-Date.now())/1000)+' с.');
-  const salt=await getSetting('pinSalt',null),expected=await getSetting('pinHash',null);
+  const salt=localStorage.getItem('pinSalt')||await getSetting('pinSalt',null);
+  const expected=localStorage.getItem('pinHash')||await getSetting('pinHash',null);
   if(!salt||!expected)return false;
   const actual=await derivePin(pin,salt,310000);
   if(actual===expected){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil','0');return true;}
@@ -171,7 +186,14 @@ const verifyPin=async(pin)=>{
   else localStorage.setItem('pinFailAttempts',String(n));
   return false;
 };
-const disablePin=async()=>{await setSetting('pinEnabled',false);await setSetting('pinHash',null);await setSetting('pinSalt',null);localStorage.setItem('pinOn','0');};
+const disablePin=async()=>{
+  await setSetting('pinEnabled',false);
+  await setSetting('pinHash',null);
+  await setSetting('pinSalt',null);
+  localStorage.removeItem('pinOn');
+  localStorage.removeItem('pinSalt');
+  localStorage.removeItem('pinHash');
+};
 
 const b64=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64=(s)=>{const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;};
@@ -252,452 +274,4 @@ const importBackupFile=async(file)=>{
 const listRecurring=()=>idbAll('recurringPayments').then((a)=>a.filter((x)=>!x.deletedAt&&x.active!==false));
 const createRecurring=(d)=>{
   const now=new Date().toISOString();
-  return idbAdd('recurringPayments',{id:newId(),name:String(d.name||'Платёж').trim(),amount:d.amount||0,categoryId:d.categoryId||null,accountId:d.accountId||null,periodicity:d.periodicity||'monthly',nMonths:d.nMonths||1,dayOfMonth:d.dayOfMonth||1,startDate:d.startDate||dateStr(new Date()),endDate:d.endDate||null,active:true,paidDates:[],lastPaidDate:null,createdAt:now,updatedAt:now,deletedAt:null});
-};
-const datesInMonth=(p,y,m)=>{
-  const res=[],start=p.startDate?parseD(p.startDate):null,end=p.endDate?parseD(p.endDate):null,day=p.dayOfMonth||1;
-  if(p.periodicity==='monthly'){
-    const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));
-    if((!start||d>=start)&&(!end||d<=end))res.push(d);
-  }else if(p.periodicity==='yearly'){
-    if(start&&m===start.getMonth()){
-      const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));
-      if(d>=start&&(!end||d<=end))res.push(d);
-    }
-  }else if(p.periodicity==='everyNMonths'&&start){
-    const diff=(y-start.getFullYear())*12+(m-start.getMonth());
-    if(diff>=0&&diff%(p.nMonths||1)===0){
-      const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));
-      if(!end||d<=end)res.push(d);
-    }
-  }
-  return res;
-};
-const payRecurring=async(p,ds)=>{
-  await createTransaction({type:'expense',amount:p.amount,accountId:p.accountId,categoryId:p.categoryId,date:ds,comment:'Обязательный платёж: '+p.name});
-  p.paidDates=p.paidDates||[];if(!p.paidDates.includes(ds))p.paidDates.push(ds);
-  p.lastPaidDate=ds;p.updatedAt=new Date().toISOString();
-  await idbPut('recurringPayments',p);
-};
-
-const listLoans=()=>idbAll('loans').then((a)=>a.filter((x)=>!x.deletedAt));
-const buildSchedule=(loan)=>{
-  const p=loan.currentDebt||loan.principal,rate=(loan.rate||0)/100/12,term=loan.termMonths||12,start=parseD(loan.startDate);
-  const out=[];let rem=p;
-  if(loan.paymentType==='annuity'){
-    let pay=rate>0?p*rate/(1-Math.pow(1+rate,-term)):p/term;
-    for(let i=0;i<term;i++){
-      const interest=rem*rate;let principalPart=pay-interest;
-      if(i===term-1){principalPart=rem;pay=principalPart+interest;}
-      rem-=principalPart;
-      out.push({date:dateStr(new Date(start.getFullYear(),start.getMonth()+i,start.getDate())),total:Math.round(pay),principal:Math.round(principalPart),interest:Math.round(interest),remaining:Math.max(0,Math.round(rem))});
-    }
-  }else{
-    const principalPart=p/term;
-    for(let i=0;i<term;i++){
-      const interest=rem*rate,total=principalPart+interest;rem-=principalPart;
-      out.push({date:dateStr(new Date(start.getFullYear(),start.getMonth()+i,start.getDate())),total:Math.round(total),principal:Math.round(principalPart),interest:Math.round(interest),remaining:Math.max(0,Math.round(rem))});
-    }
-  }
-  return out;
-};
-const createLoan=(d)=>{
-  const now=new Date().toISOString();
-  const loan={id:newId(),name:String(d.name||'Кредит').trim(),principal:d.principal||0,rate:d.rate||0,termMonths:d.termMonths||12,startDate:d.startDate||dateStr(new Date()),paymentType:d.paymentType||'annuity',currentDebt:d.principal||0,prepayments:[],createdAt:now,updatedAt:now,deletedAt:null};
-  loan.schedule=buildSchedule(loan);
-  return idbAdd('loans',loan);
-};
-const prepayLoan=async(loan,amount,accId,catId)=>{
-  loan.currentDebt=Math.max(0,(loan.currentDebt||loan.principal)-amount);
-  loan.prepayments=loan.prepayments||[];
-  loan.prepayments.push({date:dateStr(new Date()),amount});
-  loan.schedule=buildSchedule(loan);
-  loan.updatedAt=new Date().toISOString();
-  await idbPut('loans',loan);
-  if(accId)await createTransaction({type:'expense',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Досрочное погашение: '+loan.name});
-};
-
-const listCards=()=>idbAll('creditCards').then((a)=>a.filter((x)=>!x.deletedAt));
-const createCard=async(d)=>{
-  const acc=await createAccount({name:d.name,type:'creditCard',role:'debt',initialBalance:0});
-  const now=new Date().toISOString();
-  return idbAdd('creditCards',{id:newId(),name:String(d.name||'Кредитка').trim(),accountId:acc.id,limit:d.limit||0,gracePeriodDays:d.gracePeriodDays||55,statementDay:d.statementDay||1,minPaymentPercent:d.minPaymentPercent||5,createdAt:now,updatedAt:now,deletedAt:null});
-};
-
-const listDebts=()=>idbAll('debts').then((a)=>a.filter((x)=>!x.deletedAt));
-const createDebt=(d)=>{
-  const now=new Date().toISOString();
-  return idbAdd('debts',{id:newId(),name:String(d.name||'Долг').trim(),direction:d.direction==='owed_to_me'?'owed_to_me':'i_owe',counterparty:String(d.counterparty||'').trim(),amount:d.amount||0,remaining:d.amount||0,dueDate:d.dueDate||null,repayments:[],createdAt:now,updatedAt:now,deletedAt:null});
-};
-const repayDebt=async(debt,amount,accId,catId)=>{
-  debt.remaining=Math.max(0,debt.remaining-amount);
-  debt.repayments=debt.repayments||[];
-  debt.repayments.push({date:dateStr(new Date()),amount});
-  debt.updatedAt=new Date().toISOString();
-  await idbPut('debts',debt);
-  if(accId){
-    if(debt.direction==='i_owe')await createTransaction({type:'expense',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Возврат долга: '+debt.name+(debt.counterparty?' ('+debt.counterparty+')':'')});
-    else await createTransaction({type:'income',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Возврат долга мне: '+debt.name+(debt.counterparty?' ('+debt.counterparty+')':'')});
-  }
-};
-
-const listBudgets=(period)=>idbAll('budgets').then((a)=>a.filter((x)=>!x.deletedAt&&x.period===period));
-const createBudget=(d)=>{const now=new Date().toISOString();return idbAdd('budgets',{id:newId(),categoryId:d.categoryId,period:d.period,limit:d.limit||0,createdAt:now,updatedAt:now,deletedAt:null});};
-
-const nav=(active)=>`<nav class="bottom-nav">
-<a href="#/home" class="${active==='#/home'?'active':''}">Главная</a>
-<a href="#/transactions" class="${active==='#/transactions'?'active':''}">Операции</a>
-<a href="#/payments" class="${active==='#/payments'?'active':''}">Платежи</a>
-<a href="#/settings" class="${active==='#/settings'?'active':''}">Настройки</a></nav>`;
-
-const renderOnboarding=(onDone)=>{
-  app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый счёт. Остальные можно добавить позже.</p>
-  <form id="onb-form">
-  <label>Название<input name="name" required placeholder="Альфа карта"></label>
-  <label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер / Наличные"></label>
-  <label>Тип<select name="type"><option value="debit">Дебетовая карта</option><option value="cash">Наличные</option><option value="savings">Накопительный</option><option value="creditCard">Кредитная карта</option><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="investPocket">Инвесткопилка</option><option value="deposit">Вклад</option><option value="other">Прочее</option></select></label>
-  <label>Роль<select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select></label>
-  <label>Начальный остаток, ₽<input name="initialBalance" inputmode="decimal" placeholder="0,00"></label>
-  <button type="submit">Добавить счёт</button><button type="button" id="skip">Пропустить</button></form></div>`;
-  app.querySelector('#onb-form').onsubmit=async(e)=>{
-    e.preventDefault();const fd=new FormData(e.target);
-    await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),role:fd.get('role'),initialBalance:parseRub(fd.get('initialBalance'))});
-    onDone();
-  };
-  app.querySelector('#skip').onclick=onDone;
-};
-
-const renderPinLock=(onUnlock)=>{
-  app.innerHTML=`<div class="onboarding"><h1>Вход</h1><p class="muted">Введите PIN-код</p>
-  <form id="pin-form"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" required autofocus></label>
-  <div id="pin-error" class="muted" style="color:var(--danger)"></div><button type="submit">Войти</button></form></div>`;
-  app.querySelector('#pin-form').onsubmit=async(e)=>{
-    e.preventDefault();const pin=new FormData(e.target).get('pin'),err=app.querySelector('#pin-error');err.textContent='';
-    try{if(await verifyPin(pin))onUnlock();else err.textContent='Неверный PIN';}catch(ex){err.textContent=ex.message;}
-  };
-};
-
-const ROLE_LABEL={daily:'Повседневный',pillow:'Подушка',retirement:'На старость',debt:'Долг',other:'Прочее'};
-
-const renderHome=async()=>{
-  const [accounts,loans,debts,recurring]=await Promise.all([listAccounts(),listLoans(),listDebts(),listRecurring()]);
-  const withBal=await Promise.all(accounts.map(async(a)=>({a,bal:await computeAccountBalance(a.id,a)})));
-  let total=withBal.filter((x)=>x.a.includeInBalance).reduce((s,x)=>s+x.bal,0);
-  loans.forEach((l)=>total-=(l.currentDebt||0));
-  debts.forEach((d)=>total+=d.direction==='i_owe'?-(d.remaining||0):(d.remaining||0));
-
-  const now=new Date(),endM=new Date(now.getFullYear(),now.getMonth()+1,0);
-  let dueSum=0;const upcoming=[];
-  recurring.forEach((p)=>datesInMonth(p,now.getFullYear(),now.getMonth()).forEach((d)=>{
-    const ds=dateStr(d);
-    if(d>=new Date(now.getFullYear(),now.getMonth(),now.getDate())&&d<=endM&&!(p.paidDates||[]).includes(ds)){dueSum+=p.amount;upcoming.push({p,ds});}
-  }));
-  upcoming.sort((a,b)=>a.ds.localeCompare(b.ds));
-  const upHtml=upcoming.slice(0,3).map((u)=>`<div class="account"><div><div class="account-name">${esc(u.p.name)}</div><div class="account-role">${fmtDate(u.ds)}</div></div><div class="account-balance">${fmtMoney(u.p.amount)}</div></div>`).join('');
-  const accHtml=withBal.map((x)=>`<div class="account"><div><div class="account-name">${esc(x.a.name)}</div><div class="account-role">${esc(ROLE_LABEL[x.a.role]||'')}</div></div><div class="account-balance">${fmtMoney(x.bal)}</div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
-
-  app.innerHTML=`<header class="top"><h1>Главная</h1></header>
-  <section class="card"><div class="label">Чистый капитал</div><div class="value">${fmtMoney(total)}</div></section>
-  <section class="card"><h3>Обязательные платежи до конца месяца</h3><div class="value">${fmtMoney(dueSum)}</div>${upHtml||'<p class="muted">Нет предстоящих платежей</p>'}</section>
-  <section><h2 class="section-title">Счета</h2>${accHtml}</section>${nav('#/home')}`;
-};
-
-const renderTransactions=async()=>{
-  const [_,accounts,cats,txs]=await Promise.all([ensureDefaultCategories(),listAccounts(),listCategories(),listTransactions()]);
-  if(!accounts.length){app.innerHTML=`<header class="top"><h1>Операции</h1></header><div class="card"><p class="muted">Сначала добавьте счёт в настройках.</p></div>${nav('#/transactions')}`;return;}
-  const accMap=Object.fromEntries(accounts.map((a)=>[a.id,a])),catMap=Object.fromEntries(cats.map((c)=>[c.id,c]));
-  const listHtml=txs.length?txs.map((t)=>{
-    const acc=accMap[t.accountId],to=t.toAccountId?accMap[t.toAccountId]:null,cat=t.categoryId?catMap[t.categoryId]:null;
-    const title=t.type==='transfer'?`Перевод: ${acc?.name||'?'} → ${to?.name||'?'}`:`${cat?.name||(t.type==='income'?'Доход':'Расход')} · ${acc?.name||'?'}`;
-    const sign=t.type==='income'?'+':t.type==='expense'?'−':'';
-    return `<div class="account"><div><div class="account-name">${esc(title)}</div><div class="account-role">${fmtDate(t.date)}${t.comment?' · '+esc(t.comment):''}</div></div>
-    <div style="display:flex;align-items:center;gap:8px"><div class="account-balance">${sign}${fmtMoney(t.amount)}</div><button class="btn-mini" data-del="${esc(t.id)}">×</button></div></div>`;
-  }).join(''):'<p class="muted">Пока нет операций.</p>';
-  const accOpts=accounts.map((a)=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-
-  app.innerHTML=`<header class="top"><h1>Операции</h1></header>
-  <div class="card"><form id="tx-form">
-  <div class="form-row"><label>Тип<select name="type" id="tx-type"><option value="expense">Расход</option><option value="income">Доход</option><option value="transfer">Перевод</option></select></label>
-  <label>Сумма, ₽<input name="amount" inputmode="decimal" required placeholder="0,00"></label></div>
-  <div class="form-row"><label>Счёт<select name="accountId">${accOpts}</select></label>
-  <label id="to-wrap" style="display:none">Куда<select name="toAccountId">${accOpts}</select></label></div>
-  <div class="form-row"><label id="cat-wrap">Категория<select name="categoryId" id="tx-cat"></select></label>
-  <label>Дата<input name="date" type="date" value="${dateStr(new Date())}"></label></div>
-  <label>Комментарий<input name="comment" placeholder="необязательно"></label>
-  <button type="submit">Добавить операцию</button></form></div>
-  <h2 class="section-title">История</h2>${listHtml}${nav('#/transactions')}`;
-
-  const typeSel=app.querySelector('#tx-type'),toWrap=app.querySelector('#to-wrap'),catWrap=app.querySelector('#cat-wrap'),catSel=app.querySelector('#tx-cat');
-  const fillCats=(type)=>{catSel.innerHTML=cats.filter((c)=>c.type===type).map((c)=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');};
-  fillCats('expense');
-  typeSel.onchange=()=>{const tr=typeSel.value==='transfer';toWrap.style.display=tr?'':'none';catWrap.style.display=tr?'none':'';if(!tr)fillCats(typeSel.value);};
-  app.querySelector('#tx-form').onsubmit=async(e)=>{
-    e.preventDefault();const fd=new FormData(e.target),type=fd.get('type'),amount=parseRub(fd.get('amount'));
-    if(amount<=0)return;
-    if(type==='transfer'&&fd.get('accountId')===fd.get('toAccountId')){alert('Выберите разные счета');return;}
-    await createTransaction({type,amount,accountId:fd.get('accountId'),toAccountId:type==='transfer'?fd.get('toAccountId'):null,categoryId:type==='transfer'?null:fd.get('categoryId'),date:fd.get('date'),comment:fd.get('comment')});
-    renderTransactions();
-  };
-  app.querySelectorAll('[data-del]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить операцию?')){await deleteTransaction(b.dataset.del);renderTransactions();}});
-};
-
-const renderPayments=async()=>{
-  const [_,accounts,cats,recurring,loans,cards,debts,budgets]=await Promise.all([ensureDefaultCategories(),listAccounts(),listCategories(),listRecurring(),listLoans(),listCards(),listDebts(),listBudgets(dateStr(new Date()).slice(0,7))]);
-  const accOpts=accounts.map((a)=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-  const expCatOpts=cats.filter((c)=>c.type==='expense').map((c)=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-  const now=new Date(),today=dateStr(now),monthStr=today.slice(0,7);
-
-  const recHtml=recurring.map((p)=>{
-    const datesHtml=datesInMonth(p,now.getFullYear(),now.getMonth()).map((d)=>{
-      const ds=dateStr(d),paid=(p.paidDates||[]).includes(ds),over=!paid&&d<now;
-      const pill=paid?'<span class="pill paid">оплачено</span>':over?'<span class="pill overdue">просрочено</span>':'';
-      return `<div class="account-role" style="margin-top:4px">${fmtDate(ds)} ${pill}${paid?'':` <button class="btn-mini-ok" data-pay="${esc(p.id)}" data-date="${ds}">Оплатить</button>`}</div>`;
-    }).join('');
-    return `<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(p.name)}</div><div class="account-role">${fmtMoney(p.amount)} · ${p.periodicity==='monthly'?'ежемесячно':p.periodicity==='yearly'?'ежегодно':'каждые '+p.nMonths+' мес.'}</div>${datesHtml}</div><button class="btn-mini" data-del-rec="${esc(p.id)}">×</button></div>`;
-  }).join('')||'<p class="muted">Нет обязательных платежей.</p>';
-
-  const budgetsHtml=(await Promise.all(budgets.map(async(b)=>{
-    const cat=cats.find((c)=>c.id===b.categoryId);
-    const txs=await listTransactions({from:monthStr+'-01',to:monthStr+'-31'});
-    const spent=txs.filter((t)=>t.type==='expense'&&t.categoryId===b.categoryId).reduce((s,t)=>s+t.amount,0);
-    const pct=b.limit>0?Math.min(100,Math.round(spent/b.limit*100)):0;
-    const forecast=now.getDate()>0?spent/now.getDate()*daysInMonth(now.getFullYear(),now.getMonth()):0;
-    const over=spent>b.limit||forecast>b.limit;
-    return `<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(cat?.name||'?')}</div><div class="account-role">${fmtMoney(spent)} из ${fmtMoney(b.limit)} · прогноз ${fmtMoney(Math.round(forecast))}</div><div class="progress ${over?'over':''}"><div style="width:${pct}%"></div></div></div><button class="btn-mini" data-del-budget="${esc(b.id)}">×</button></div>`;
-  }))).join('')||'<p class="muted">Нет бюджетов на этот месяц.</p>';
-
-  const loansHtml=loans.map((l)=>{
-    const overpay=(l.schedule||[]).reduce((s,x)=>s+x.total,0)-l.principal;
-    const next=(l.schedule||[]).find((s)=>s.date>=today);
-    return `<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(l.name)}</div><div class="account-role">Остаток: ${fmtMoney(l.currentDebt||0)} · Переплата: ${fmtMoney(overpay)}${next?` · Платёж ${fmtDate(next.date)}: ${fmtMoney(next.total)}`:''}</div>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><select data-loan-acc="${esc(l.id)}" style="flex:1;min-width:0">${accOpts}</select><button class="btn-mini-ok" data-prepay="${esc(l.id)}">Досрочно</button></div>
-    <button class="btn-mini" data-del-loan="${esc(l.id)}" style="margin-top:8px">×</button></div></div>`;
-  }).join('')||'<p class="muted">Нет кредитов.</p>';
-
-  const cardData=await Promise.all(cards.map(async(card)=>{
-    const acc=accounts.find((a)=>a.id===card.accountId);
-    const debt=acc?Math.max(0,-(await computeAccountBalance(acc.id,acc))):0;
-    return {card,debt};
-  }));
-  const cardsHtml=cardData.map(({card,debt})=>{
-    const minPay=Math.round(debt*(card.minPaymentPercent||0)/100);
-    let st=new Date(now.getFullYear(),now.getMonth(),Math.min(card.statementDay||1,daysInMonth(now.getFullYear(),now.getMonth())));
-    if(st<now)st=new Date(now.getFullYear(),now.getMonth()+1,card.statementDay||1);
-    const graceEnd=new Date(st.getTime()+(card.gracePeriodDays||0)*86400000);
-    return `<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(card.name)}</div><div class="account-role">Лимит: ${fmtMoney(card.limit)} · Долг: ${fmtMoney(debt)} · Мин. платёж: ${fmtMoney(minPay)} · Погасить до: ${fmtDate(dateStr(graceEnd))}</div>
-    <div style="display:flex;gap:8px;margin-top:8px"><select data-card-acc="${esc(card.id)}" style="flex:1;min-width:0">${accOpts}</select><button class="btn-mini-ok" data-pay-card="${esc(card.id)}">Погасить</button></div>
-    <button class="btn-mini" data-del-card="${esc(card.id)}" style="margin-top:8px">×</button></div></div>`;
-  }).join('')||'<p class="muted">Нет кредитных карт.</p>';
-
-  const debtsHtml=debts.map((d)=>`<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(d.name)}</div><div class="account-role">${d.direction==='i_owe'?'Я должен':'Мне должны'}${d.counterparty?' · '+esc(d.counterparty):''} · Остаток: ${fmtMoney(d.remaining)}${d.dueDate?' · до '+fmtDate(d.dueDate):''}</div>
-  <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><select data-debt-acc="${esc(d.id)}" style="flex:1;min-width:0">${accOpts}</select><button class="btn-mini-ok" data-repay-debt="${esc(d.id)}">Вернуть часть</button></div>
-  <button class="btn-mini" data-del-debt="${esc(d.id)}" style="margin-top:8px">×</button></div></div>`).join('')||'<p class="muted">Нет долгов.</p>';
-
-  app.innerHTML=`<header class="top"><h1>Платежи и долги</h1></header>
-  <div class="card"><h3>Обязательные платежи</h3>${recHtml}
-  <form id="rec-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название" required>
-  <div class="form-row"><input name="amount" inputmode="decimal" placeholder="Сумма, ₽" required><input name="dayOfMonth" type="number" min="1" max="31" placeholder="День месяца (1–31)" required></div>
-  <select name="categoryId">${expCatOpts}</select><select name="accountId">${accOpts}</select>
-  <div class="form-row"><select name="periodicity"><option value="monthly">Ежемесячно</option><option value="everyNMonths">Каждые N мес.</option><option value="yearly">Ежегодно</option></select><input name="nMonths" type="number" min="1" placeholder="N мес. (если «каждые N»)"></div>
-  <div class="form-row"><input name="startDate" type="date" value="${today}"><input name="endDate" type="date"></div>
-  <button type="submit">Добавить платёж</button></form></div>
-
-  <div class="card"><h3>Бюджеты на ${monthStr}</h3>${budgetsHtml}
-  <form id="budget-form" class="inline-form" style="margin-top:12px"><select name="categoryId">${expCatOpts}</select><input name="limit" inputmode="decimal" placeholder="Лимит, ₽" required><button type="submit">Добавить бюджет</button></form></div>
-
-  <div class="card"><h3>Кредиты и ипотека</h3>${loansHtml}
-  <form id="loan-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название" required>
-  <div class="form-row"><input name="principal" inputmode="decimal" placeholder="Сумма, ₽" required><input name="rate" inputmode="decimal" placeholder="Ставка, %" required></div>
-  <div class="form-row"><input name="termMonths" type="number" min="1" placeholder="Срок, мес." required><input name="startDate" type="date" value="${today}"></div>
-  <select name="paymentType"><option value="annuity">Аннуитет</option><option value="differentiated">Дифференцированный</option></select>
-  <button type="submit">Добавить кредит</button></form></div>
-
-  <div class="card"><h3>Кредитные карты</h3>${cardsHtml}
-  <form id="card-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название" required>
-  <div class="form-row"><input name="limit" inputmode="decimal" placeholder="Лимит, ₽" required><input name="minPaymentPercent" inputmode="decimal" placeholder="Мин. платёж, %" required></div>
-  <div class="form-row"><input name="statementDay" type="number" min="1" max="31" placeholder="День выписки (1–31)" required><input name="gracePeriodDays" type="number" min="1" placeholder="Льготный период, дн." required></div>
-  <button type="submit">Добавить карту</button></form></div>
-
-  <div class="card"><h3>Долги</h3>${debtsHtml}
-  <form id="debt-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название" required>
-  <select name="direction"><option value="i_owe">Я должен</option><option value="owed_to_me">Мне должны</option></select>
-  <input name="counterparty" placeholder="Кому / кто">
-  <div class="form-row"><input name="amount" inputmode="decimal" placeholder="Сумма, ₽" required><input name="dueDate" type="date"></div>
-  <button type="submit">Добавить долг</button></form></div>${nav('#/payments')}`;
-
-  app.querySelectorAll('[data-pay]').forEach((b)=>b.onclick=async()=>{const p=await idbGet('recurringPayments',b.dataset.pay);if(p){await payRecurring(p,b.dataset.date);renderPayments();}});
-  app.querySelectorAll('[data-del-rec]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить платёж?')){const p=await idbGet('recurringPayments',b.dataset.delRec);p.deletedAt=new Date().toISOString();await idbPut('recurringPayments',p);renderPayments();}});
-  app.querySelector('#rec-form').onsubmit=async(e)=>{
-    e.preventDefault();const fd=new FormData(e.target),per=fd.get('periodicity'),n=+fd.get('nMonths')||0;
-    if(per==='everyNMonths'&&n<1){alert('Укажите N месяцев');return;}
-    await createRecurring({name:fd.get('name'),amount:parseRub(fd.get('amount')),dayOfMonth:+fd.get('dayOfMonth')||1,categoryId:fd.get('categoryId'),accountId:fd.get('accountId'),periodicity:per,nMonths:n||1,startDate:fd.get('startDate'),endDate:fd.get('endDate')||null});
-    renderPayments();
-  };
-
-  app.querySelector('#budget-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createBudget({categoryId:fd.get('categoryId'),period:monthStr,limit:parseRub(fd.get('limit'))});renderPayments();};
-  app.querySelectorAll('[data-del-budget]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить бюджет?')){const x=await idbGet('budgets',b.dataset.delBudget);x.deletedAt=new Date().toISOString();await idbPut('budgets',x);renderPayments();}});
-
-  app.querySelector('#loan-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createLoan({name:fd.get('name'),principal:parseRub(fd.get('principal')),rate:parseFloat(fd.get('rate'))||0,termMonths:+fd.get('termMonths')||12,startDate:fd.get('startDate'),paymentType:fd.get('paymentType')});renderPayments();};
-  app.querySelectorAll('[data-prepay]').forEach((b)=>b.onclick=async()=>{
-    const id=b.dataset.prepay,accId=app.querySelector(`[data-loan-acc="${id}"]`)?.value;
-    if(!accId)return alert('Добавьте счёт');
-    const amt=parseRub(prompt('Сумма досрочного погашения, ₽:'));if(amt<=0)return;
-    const cat=cats.find((c)=>c.type==='expense'&&c.name==='Кредиты и долги');
-    await prepayLoan(await idbGet('loans',id),amt,accId,cat?.id);renderPayments();
-  });
-  app.querySelectorAll('[data-del-loan]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить кредит?')){const l=await idbGet('loans',b.dataset.delLoan);l.deletedAt=new Date().toISOString();await idbPut('loans',l);renderPayments();}});
-
-  app.querySelector('#card-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createCard({name:fd.get('name'),limit:parseRub(fd.get('limit')),minPaymentPercent:parseFloat(fd.get('minPaymentPercent'))||5,statementDay:+fd.get('statementDay')||1,gracePeriodDays:+fd.get('gracePeriodDays')||55});renderPayments();};
-  app.querySelectorAll('[data-pay-card]').forEach((b)=>b.onclick=async()=>{
-    const id=b.dataset.payCard,card=await idbGet('creditCards',id),accId=app.querySelector(`[data-card-acc="${id}"]`)?.value;
-    if(!accId)return alert('Добавьте счёт для списания');
-    const acc=accounts.find((a)=>a.id===card.accountId),debt=Math.max(0,-(await computeAccountBalance(acc.id,acc)));
-    if(debt<=0)return alert('Долга нет');
-    const amt=parseRub(prompt('Сумма погашения, ₽ (долг '+(debt/100).toFixed(2)+'):',(debt/100).toFixed(2)));if(amt<=0)return;
-    await createTransaction({type:'transfer',amount:amt,accountId:accId,toAccountId:card.accountId,date:today,comment:'Погашение кредитки: '+card.name});
-    renderPayments();
-  });
-  app.querySelectorAll('[data-del-card]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить карту?')){const c=await idbGet('creditCards',b.dataset.delCard);c.deletedAt=new Date().toISOString();await idbPut('creditCards',c);renderPayments();}});
-
-  app.querySelector('#debt-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createDebt({name:fd.get('name'),direction:fd.get('direction'),counterparty:fd.get('counterparty'),amount:parseRub(fd.get('amount')),dueDate:fd.get('dueDate')||null});renderPayments();};
-  app.querySelectorAll('[data-repay-debt]').forEach((b)=>b.onclick=async()=>{
-    const id=b.dataset.repayDebt,accId=app.querySelector(`[data-debt-acc="${id}"]`)?.value;
-    if(!accId)return alert('Добавьте счёт');
-    const amt=parseRub(prompt('Сумма возврата, ₽:'));if(amt<=0)return;
-    const debt=await idbGet('debts',id);
-    const cat=debt.direction==='i_owe'?cats.find((c)=>c.type==='expense'&&c.name==='Кредиты и долги'):cats.find((c)=>c.type==='income'&&c.name==='Прочий доход');
-    await repayDebt(debt,amt,accId,cat?.id);renderPayments();
-  });
-  app.querySelectorAll('[data-del-debt]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить долг?')){const d=await idbGet('debts',b.dataset.delDebt);d.deletedAt=new Date().toISOString();await idbPut('debts',d);renderPayments();}});
-};
-
-const updateOfflineStatus=async()=>{
-  const el=app.querySelector('#offline-status');if(!el)return;
-  const reg=navigator.serviceWorker?await navigator.serviceWorker.getRegistration().catch(()=>null):null;
-  const keys=await caches.keys().catch(()=>[]);
-  let total=0,hasIndex=false;
-  for(const k of keys){const c=await caches.open(k),reqs=await c.keys();total+=reqs.length;reqs.forEach((r)=>{if(/\/finance\/(index\.html)?(\?|$)/.test(r.url)||/\/finance\/$/.test(r.url))hasIndex=true;});}
-  el.textContent=`SW: ${reg?.active?'активен ✓':'не активен'}, файлов в кэше: ${total}, index.html: ${hasIndex?'да ✓':'нет'}`;
-};
-const warmOfflineCache=async()=>{
-  const cache=await caches.open(CACHE_NAME);
-  for(const u of ['./','./index.html','./manifest.webmanifest','./icons/icon.svg']){
-    try{const res=await fetch(new URL(u,location.href).href,{cache:'reload'});if(res.ok)await cache.put(new URL(u,location.href).href,res.clone());}catch{}
-  }
-  navigator.serviceWorker?.controller?.postMessage({type:'SKIP_WAITING'});
-  await updateOfflineStatus();
-};
-
-const renderSettings=async()=>{
-  const [accounts,cats,pinOn,hide,persisted]=await Promise.all([
-    listAccounts(),ensureDefaultCategories(),isPinEnabled(),isHide(),
-    navigator.storage?.persisted?navigator.storage.persisted().catch(()=>false):false
-  ]);
-  const accHtml=accounts.map((a)=>`<div class="account"><div><div class="account-name">${esc(a.name)}</div><div class="account-role">${esc(a.type)} · ${esc(a.role)}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
-  const catHtml=cats.map((c)=>`<div class="account"><div><div class="account-name">${esc(c.name)}</div><div class="account-role">${c.type==='income'?'Доход':'Расход'}${c.mandatory?' · обязательная':''}</div></div></div>`).join('')||'<p class="muted">Нет категорий.</p>';
-  const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-secondary">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>`;
-
-  app.innerHTML=`<header class="top"><h1>Настройки</h1></header>
-  <div class="card"><h3>Безопасность и вид</h3>
-  <label class="toggle-row"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ${hide?'checked':''}></label>
-  <div style="margin-top:12px">${pinBlock}</div>
-  <p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ${persisted?'да ✓':'нет (Safari может очистить)'}</p>
-  ${persisted?'':'<button id="btn-persist" class="btn-secondary" style="margin-top:8px">Запросить постоянное хранилище</button>'}</div>
-  <div class="card"><h3>Офлайн-кэш</h3><p id="offline-status" class="muted" style="font-size:12px">Проверка…</p><button id="btn-warm-cache" class="btn-secondary" style="margin-top:8px">Обновить офлайн-кэш</button></div>
-  <div class="card"><h3>Счета</h3>${accHtml}
-  <form id="add-acc-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название счёта" required><input name="bank" placeholder="Банк (необязательно)">
-  <select name="type"><option value="debit">Дебетовая карта</option><option value="cash">Наличные</option><option value="savings">Накопительный</option><option value="creditCard">Кредитная карта</option><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="investPocket">Инвесткопилка</option><option value="deposit">Вклад</option><option value="other">Прочее</option></select>
-  <select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select>
-  <input name="initialBalance" inputmode="decimal" placeholder="Остаток, ₽"><button type="submit">Добавить счёт</button></form></div>
-  <div class="card"><h3>Категории</h3>${catHtml}
-  <form id="add-cat-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название категории" required>
-  <select name="type"><option value="expense">Расход</option><option value="income">Доход</option></select>
-  <label class="toggle-row" style="margin:0"><span>Обязательная</span><input type="checkbox" name="mandatory"></label>
-  <button type="submit">Добавить категорию</button></form></div>
-  <div class="card"><h3>Бэкап</h3><button id="btn-export" class="btn-secondary">Экспорт JSON</button>
-  <label id="btn-import-label" class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label></div>${nav('#/settings')}`;
-
-  updateOfflineStatus();
-  app.querySelector('#hide-amounts').onchange=async(e)=>{setHideLocal(e.target.checked);await setSetting('hideAmounts',e.target.checked);location.reload();};
-  app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
-  app.querySelector('#btn-warm-cache').onclick=async(e)=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
-  app.querySelector('#pin-set-form')?.addEventListener('submit',async(e)=>{e.preventDefault();try{await setPin(new FormData(e.target).get('pin'));pinEnabledCache=true;renderSettings();}catch(ex){alert(ex.message);}});
-  app.querySelector('#pin-disable-form')?.addEventListener('submit',async(e)=>{
-    e.preventDefault();
-    try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}
-  });
-  app.querySelector('#add-acc-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),role:fd.get('role'),initialBalance:parseRub(fd.get('initialBalance'))});renderSettings();};
-  app.querySelector('#add-cat-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createCategory({name:fd.get('name'),type:fd.get('type'),mandatory:fd.get('mandatory')==='on'});renderSettings();};
-  app.querySelector('#btn-export').onclick=()=>{
-    suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);
-    const pwd=prompt('Пароль для шифрования бэкапа (оставьте пустым — без шифрования):');if(pwd===null)return;
-    if(!pwd&&!confirm('Бэкап будет без шифрования. Продолжить?'))return;
-    doExport(pwd||'').catch((ex)=>alert('Ошибка экспорта: '+ex.message));
-  };
-  app.querySelector('#btn-import-label').onclick=()=>{suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);};
-  app.querySelector('#btn-import').onchange=async(e)=>{
-    suppressAutoLock=false;const f=e.target.files[0];if(!f)return;
-    try{if(await importBackupFile(f)){alert('Импорт выполнен. Перезагрузка.');location.reload();}}catch(ex){alert('Ошибка импорта: '+ex.message);}
-  };
-};
-
-const lockApp=()=>{if(isLocked||!pinEnabledCache)return;isLocked=true;renderPinLock(()=>{isLocked=false;startRouter();});};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pinEnabledCache&&!suppressAutoLock)lockApp();});
-
-const route=async()=>{
-  const hash=window.location.hash||'#/home';
-  if(hash==='#/transactions')return renderTransactions();
-  if(hash==='#/payments')return renderPayments();
-  if(hash==='#/settings')return renderSettings();
-  const accounts=await listAccounts();
-  if(!accounts.length){renderOnboarding(()=>route());return;}
-  await ensureDefaultCategories();
-  await renderHome();
-};
-const startRouter=()=>{if(!routerBound){window.addEventListener('hashchange',route);routerBound=true;}return route();};
-
-const showError=(err)=>{
-  console.error(err);app.textContent='';
-  const w=document.createElement('div');w.className='error';
-  const h=document.createElement('h2');h.textContent='Ошибка';
-  const p=document.createElement('pre');p.textContent=String(err?.stack||err?.message||err);
-  const b=document.createElement('button');b.textContent='Перезагрузить';b.onclick=()=>location.reload();
-  w.append(h,p,b);app.appendChild(w);
-};
-
-const registerSW=()=>{
-  if(!('serviceWorker'in navigator))return;
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then((reg)=>{
-    const upd=()=>{if(navigator.onLine)reg.update().catch(()=>{});};upd();setInterval(upd,60000);
-    return navigator.serviceWorker.ready.catch(()=>{});
-  }).then((reg)=>{if(reg?.active)reg.active.postMessage({type:'SKIP_WAITING'});}).catch(()=>{});
-};
-
-// Boot: PIN check first (using localStorage mirror) to prevent bypass offline
-window.addEventListener('error',(e)=>showError(e.error||e.message));
-window.addEventListener('unhandledrejection',(e)=>{
-  const msg=String(e.reason?.message||e.reason||'');
-  if(/sw\.js|ServiceWorker|Load failed|Failed to fetch/i.test(msg)){console.warn(msg);return;}
-  showError(e.reason);
-});
-openDB().then(async()=>{
-  registerSW();
-  const hide=await getSetting('hideAmounts',false);
-  if(typeof hide==='boolean')setHideLocal(hide);
-  const mirrorPin=localStorage.getItem('pinOn')==='1';
-  const dbPin=await isPinEnabled();
-  pinEnabledCache=mirrorPin||dbPin;
-  if(pinEnabledCache)localStorage.setItem('pinOn','1');
-  if(pinEnabledCache){isLocked=true;renderPinLock(()=>{isLocked=false;startRouter();});}
-  else startRouter();
-}).catch(showError);
-})();
-</script>
-</body>
-</html>
+  return idbAdd('recurringPayments',{id:newId(),name:String(d.name||'Платёж').trim(),amount:d.amount||0,categoryId:d.categoryId||null,accountId:d.accountId||null,periodicity:d.periodicity||'monthly',nMonths:d.nMon
