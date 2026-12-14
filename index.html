@@ -769,6 +769,139 @@ const updatePinDiag=async()=>{
   el.textContent=`PIN: ${dbPin?'вкл':'выкл'} · localStorage: ${lsOn==='1'?'вкл':'выкл'} · соль/хэш: ${lsSalt}/${lsHash}`;
 };
 
+// ---- Alpha broker XLSX import ----
+const parseNum=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.').replace(/[^\d.\-]/g,''));return isNaN(n)?0:n;};
+const parseDt=v=>{if(!v)return null;if(v instanceof Date)return dateStr(v);const s=String(v).trim();const m=s.match(/(\d{2})\.(\d{2})\.(\d{4})/);if(m)return m[3]+'-'+m[2]+'-'+m[1];const m2=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m2)return m2[0];return null;};
+const normTicker=s=>String(s||'').trim().toUpperCase().replace(/[^A-Z0-9._-]/g,'');
+const isIsin=s=>/^[A-Z]{2}[A-Z0-9]{9}\d$/i.test(String(s||'').trim());
+
+async function parseAlfaWorkbook(file){
+  if(typeof XLSX==='undefined')throw new Error('Библиотека XLSX не загружена (libs/xlsx.full.min.js)');
+  const data=await file.arrayBuffer();
+  const wb=XLSX.read(data,{type:'array',cellDates:true});
+  const names=wb.SheetNames;
+  const findSheet=sub=>names.find(n=>n.trim().toLowerCase().includes(sub.toLowerCase()));
+  const shDin=findSheet('Динамика позиций'),shTr=findSheet('Завершенные сделки'),shCf=findSheet('Движение ДС');
+  if(!shDin)throw new Error('Не найден лист «Динамика позиций»');
+  const out={positions:[],cashflows:[],rubEnd:0,warnings:[]};
+
+  // Динамика позиций
+  const dinRows=XLSX.utils.sheet_to_json(wb.Sheets[shDin],{header:1,defval:''});
+  let hdr=dinRows.findIndex(r=>r.some(c=>String(c).includes('Позиция'))&&r.some(c=>String(c).includes('На начало периода')));
+  if(hdr<0)throw new Error('Не найден заголовок в «Динамике позиций»');
+  let curClass=null,lastPos=null;
+  for(let i=hdr+2;i<dinRows.length;i++){
+    const r=dinRows[i];
+    const colC=String(r[2]||'').trim(),colG=String(r[6]||'').trim();
+    if(/Акции/i.test(colC))curClass='stock';
+    else if(/Облигации/i.test(colC))curClass='bond';
+    else if(/Прочее/i.test(colC))curClass='other';
+    else if(/Валюта/i.test(colC))curClass='currency';
+    if(/Стоимость всех позиций/i.test(colG))break;
+    if(!colG)continue;
+    const qtyEnd=parseNum(r[14]),costEnd=parseNum(r[16]);
+    if(curClass==='currency'){
+      if(colG==='RUB'){out.rubEnd=costEnd;continue;}
+      if(qtyEnd>0){
+        out.positions.push({ticker:colG,name:colG==='CNY'?'Китайский юань':colG==='USD'?'Доллар США':colG,assetClass:'currency',qty:qtyEnd,currentPrice:costEnd/qtyEnd,isin:null});
+      }
+      continue;
+    }
+    if(isIsin(colG)&&lastPos){lastPos.isin=colG;lastPos.ticker=colG;continue;}
+    if(curClass&&qtyEnd>0){
+      const p={ticker:normTicker(colG)||colG,name:colG,assetClass:curClass,qty:qtyEnd,currentPrice:costEnd/qtyEnd,isin:null};
+      out.positions.push(p);lastPos=p;
+    }
+  }
+
+  // Завершенные сделки
+  if(shTr){
+    const trRows=XLSX.utils.sheet_to_json(wb.Sheets[shTr],{header:1,defval:''});
+    const th=trRows.findIndex(r=>r.some(c=>String(c).includes('№ сделки')));
+    if(th>=0){
+      for(let i=th+1;i<trRows.length;i++){
+        const r=trRows[i];
+        const num=String(r[4]||'').replace(/\s+/g,'').trim();
+        if(!num)continue;
+        const commNote=String(r[32]||'').trim();
+        if(/репо|своп/i.test(commNote))continue;
+        const dt=parseDt(r[7])||dateStr(new Date());
+        const isin=String(r[12]||'').trim()||null;
+        const asset=String(r[14]||'').trim();
+        const qty=parseNum(r[16]),price=parseNum(r[18]),sum=parseNum(r[20]),fee=parseNum(r[26]);
+        if(qty===0||sum===0)continue;
+        const side=qty>0?'buy':'sell';
+        out.cashflows.push({type:side,amount:Math.round(Math.abs(sum)*100),date:dt,comment:'Сделка '+num+': '+asset,ticker:isin||normTicker(asset),isin,qty:Math.abs(qty),price,externalId:'alfa-trade-'+num});
+        if(fee>0)out.cashflows.push({type:'fee',amount:Math.round(Math.abs(fee)*100),date:dt,comment:'Комиссия: '+asset,externalId:'alfa-fee-'+num});
+      }
+    }
+  }
+
+  // Движение ДС (только переводы: купоны, дивиденды, пополнения, выводы, НДФЛ)
+  if(shCf){
+    const cfRows=XLSX.utils.sheet_to_json(wb.Sheets[shCf],{header:1,defval:''});
+    const ch=cfRows.findIndex(r=>r.some(c=>String(c).includes('Наименование операции')));
+    if(ch>=0){
+      for(let i=ch+1;i<cfRows.length;i++){
+        const r=cfRows[i];
+        const dt=parseDt(r[2])||parseDt(r[6]);
+        const op=String(r[9]||'').trim(),comm=String(r[10]||'').trim(),rub=parseNum(r[14]);
+        if(op!=='Перевод'||!comm||rub===0)continue;
+        let type=null;
+        if(/погашение купона|купон/i.test(comm))type='coupon';
+        else if(/дивиденд/i.test(comm))type='dividend';
+        else if(/амортизац|погашение номинала/i.test(comm))type='amortization';
+        else if(/из АО.*Альфа|пополнение/i.test(comm))type='deposit';
+        else if(/в АО.*Альфа|вывод/i.test(comm))type='withdraw';
+        else if(/НДФЛ|налог/i.test(comm))type='tax';
+        else if(/процент/i.test(comm))type='interest';
+        if(!type)continue;
+        const amount=Math.round(Math.abs(rub)*100);
+        const slug=comm.replace(/[^a-zA-Z0-9а-яА-Я]/g,'').slice(0,35);
+        out.cashflows.push({type,amount,date:dt||dateStr(new Date()),comment:comm,externalId:'alfa-cf-'+dt+'-'+type+'-'+amount+'-'+slug});
+      }
+    }
+  }
+  return out;
+}
+
+async function importAlfaFile(accountId,file){
+  const parsed=await parseAlfaWorkbook(file);
+  if(!parsed.positions.length&&!parsed.cashflows.length)throw new Error('В отчёте не найдено позиций и движений');
+  const acc=await idbGet('accounts',accountId);
+  if(!acc)throw new Error('Счёт не найден');
+  if(!confirm('Найдено позиций: '+parsed.positions.length+', движений: '+parsed.cashflows.length+'.\nОбновить позиции и добавить движения в счёт «'+acc.name+'»?'))return false;
+
+  // Позиции из отчёта — актуальный срез на конец периода
+  const existing=await idbAll('positions').then(a=>a.filter(x=>x.accountId===accountId&&!x.deletedAt));
+  const matchedIds=new Set();
+  for(const p of parsed.positions){
+    const ex=existing.find(x=>(p.isin&&x.isin===p.isin)||x.ticker===p.ticker);
+    if(ex)matchedIds.add(ex.id);
+    await upsertPosition({...p,id:ex?.id,accountId,avgPrice:ex?.avgPrice||p.currentPrice});
+  }
+  // Если бумаги были, но пропали из отчёта — обнуляем количество (закрыта позиция)
+  for(const ex of existing){
+    if(!matchedIds.has(ex.id)&&(+ex.qty||0)>0){
+      ex.qty=0;ex.updatedAt=new Date().toISOString();await idbPut('positions',ex);
+    }
+  }
+
+  // Добавляем движения с дедупликацией по externalId
+  for(const cf of parsed.cashflows){
+    await addCashflow({...cf,accountId});
+  }
+
+  // Сверяем RUB-остаток: computeCash = initialCash + sum(все движения) = parsed.rubEnd
+  const allCfs=await listCashflows({accountId});
+  let sum=0;
+  allCfs.forEach(x=>{const t=CF_TYPES[x.type];if(t)sum+=t.sign*(+x.amount||0);});
+  acc.initialCash=parsed.rubEnd-sum;
+  acc.updatedAt=new Date().toISOString();
+  await idbPut('accounts',acc);
+  return true;
+}  
+  
 const renderSettings=async()=>{
   showFab(false);
   const [accounts,pinOn,hide,persisted,chartMode,reduceMotion]=await Promise.all([listAccounts(),isPinEnabled(),isHide(),navigator.storage?.persisted?navigator.storage.persisted().catch(()=>false):false,getSetting('homeChart','bar'),getSetting('reduceMotion',false)]);
