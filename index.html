@@ -8,21 +8,21 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Финансы">
   <meta name="theme-color" content="#1a1a2e">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://moex-proxy.dm-mikheenko.workers.dev;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <title>Финансы</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <style>
     :root {
       --bg: #f4f4f8; --surface: #ffffff; --text: #111; --muted: #666;
-      --border: #e3e3ea; --accent: #3b6cf6; --danger: #d33; --radius: 14px;
+      --border: #e3e3ea; --accent: #3b6cf6; --danger: #d33; --ok: #1f9d55; --radius: 14px;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #0f0f1a; --surface: #1a1a2e; --text: #eee; --muted: #999;
-        --border: #2a2a3e; --accent: #6b8fff; --danger: #ff5c5c;
+        --border: #2a2a3e; --accent: #6b8fff; --danger: #ff5c5c; --ok: #4ade80;
       }
     }
     * { box-sizing: border-box; }
@@ -59,13 +59,15 @@
     .account-role { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .account-balance { font-variant-numeric: tabular-nums; }
     .muted { color: var(--muted); }
+    .ok { color: var(--ok); }
+    .danger { color: var(--danger); }
     .bottom-nav {
       position: fixed; left: 0; right: 0; bottom: 0;
       background: var(--surface); border-top: 1px solid var(--border);
       display: flex; padding: 10px 0 calc(10px + var(--safe-bottom));
       justify-content: space-around;
     }
-    .bottom-nav a { color: var(--muted); text-decoration: none; font-size: 13px; }
+    .bottom-nav a { color: var(--muted); text-decoration: none; font-size: 12px; }
     .bottom-nav a.active { color: var(--accent); }
     .onboarding h1 { font-size: 24px; margin: 0 0 4px; }
     .onboarding p { margin: 0 0 4px; }
@@ -92,6 +94,10 @@
       padding: 4px 10px; font-size: 16px; border-radius: 8px;
       background: transparent; color: var(--danger); border: 1px solid var(--border);
     }
+    .btn-mini-ok {
+      padding: 4px 10px; font-size: 13px; border-radius: 8px;
+      background: transparent; color: var(--accent); border: 1px solid var(--border);
+    }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .toggle-row {
       display: flex; flex-direction: row; justify-content: space-between;
@@ -103,6 +109,12 @@
       border-radius: var(--radius); margin: 16px;
     }
     .error pre { white-space: pre-wrap; font-size: 12px; }
+    .progress { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .progress > div { height: 100%; background: var(--accent); }
+    .progress.over > div { background: var(--danger); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border); margin-right: 6px; }
+    .pill.paid { color: var(--ok); border-color: var(--ok); }
+    .pill.overdue { color: var(--danger); border-color: var(--danger); }
   </style>
 </head>
 <body>
@@ -115,14 +127,19 @@
     'use strict';
 
     var DB_NAME = 'finance_pwa';
-    var DB_VERSION = 1;
+    var DB_VERSION = 2;
     var STORES = {
       accounts: { keyPath: 'id' },
       categories: { keyPath: 'id' },
       transactions: { keyPath: 'id' },
-      settings: { keyPath: 'key' }
+      settings: { keyPath: 'key' },
+      recurringPayments: { keyPath: 'id' },
+      budgets: { keyPath: 'id' },
+      loans: { keyPath: 'id' },
+      creditCards: { keyPath: 'id' },
+      debts: { keyPath: 'id' }
     };
-    var CACHE_NAME = 'finance-pwa-v14';
+    var CACHE_NAME = 'finance-pwa-v15';
 
     var app = document.getElementById('app');
     var dbPromise = null;
@@ -134,8 +151,16 @@
         req.onerror = function () { reject(req.error); };
         req.onupgradeneeded = function (e) {
           var db = req.result;
-          if (e.oldVersion < 1) {
-            Object.keys(STORES).forEach(function (name) {
+          var oldVersion = e.oldVersion;
+          if (oldVersion < 1) {
+            ['accounts', 'categories', 'transactions', 'settings'].forEach(function (name) {
+              if (!db.objectStoreNames.contains(name)) {
+                db.createObjectStore(name, { keyPath: STORES[name].keyPath });
+              }
+            });
+          }
+          if (oldVersion < 2) {
+            ['recurringPayments', 'budgets', 'loans', 'creditCards', 'debts'].forEach(function (name) {
               if (!db.objectStoreNames.contains(name)) {
                 db.createObjectStore(name, { keyPath: STORES[name].keyPath });
               }
@@ -203,7 +228,6 @@
     function isHideAmounts() {
       return localStorage.getItem('hideAmounts') === '1';
     }
-
     function setHideAmountsLocal(v) {
       localStorage.setItem('hideAmounts', v ? '1' : '0');
     }
@@ -229,10 +253,19 @@
       return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
     }
 
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    function dateToStr(d) {
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+    function parseDate(s) {
+      var p = String(s).split('-');
+      return new Date(+p[0], +p[1] - 1, +p[2]);
+    }
+    function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+
     function getSetting(key, def) {
       return idbGet('settings', key).then(function (r) { return r ? r.value : def; });
     }
-
     function setSetting(key, value) {
       return idbPut('settings', { key: key, value: value, updatedAt: new Date().toISOString() });
     }
@@ -323,6 +356,8 @@
         if (filter.accountId) res = res.filter(function (x) { return x.accountId === filter.accountId; });
         if (filter.toAccountId) res = res.filter(function (x) { return x.toAccountId === filter.toAccountId; });
         if (filter.type) res = res.filter(function (x) { return x.type === filter.type; });
+        if (filter.from) res = res.filter(function (x) { return x.date >= filter.from; });
+        if (filter.to) res = res.filter(function (x) { return x.date <= filter.to; });
         res.sort(function (a, b) {
           return String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt));
         });
@@ -388,12 +423,12 @@
       for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
       return bytes;
     }
-    function derivePin(pin, saltHex) {
+    function derivePin(pin, saltHex, iterations) {
       var enc = new TextEncoder();
       return crypto.subtle.importKey('raw', enc.encode(String(pin)), 'PBKDF2', false, ['deriveBits'])
         .then(function (km) {
           return crypto.subtle.deriveBits(
-            { name: 'PBKDF2', salt: hexToBuf(saltHex), iterations: 310000, hash: 'SHA-256' },
+            { name: 'PBKDF2', salt: hexToBuf(saltHex), iterations: iterations || 310000, hash: 'SHA-256' },
             km, 256
           );
         }).then(bufToHex);
@@ -402,24 +437,35 @@
     function setPin(pin) {
       if (!/^\d{4,8}$/.test(String(pin))) return Promise.reject(new Error('PIN: 4–8 цифр'));
       var saltHex = bufToHex(crypto.getRandomValues(new Uint8Array(16)));
-      return derivePin(pin, saltHex).then(function (hash) {
+      return derivePin(pin, saltHex, 310000).then(function (hash) {
         return setSetting('pinSalt', saltHex)
           .then(function () { return setSetting('pinHash', hash); })
           .then(function () { return setSetting('pinEnabled', true); });
       });
     }
-    var failedAttempts = 0, lockedUntil = 0;
+    function getPinFail() {
+      return {
+        attempts: +(localStorage.getItem('pinFailAttempts') || 0),
+        lockedUntil: +(localStorage.getItem('pinLockedUntil') || 0)
+      };
+    }
+    function setPinFail(attempts, lockedUntil) {
+      localStorage.setItem('pinFailAttempts', String(attempts));
+      localStorage.setItem('pinLockedUntil', String(lockedUntil));
+    }
     function verifyPin(pin) {
+      var fail = getPinFail();
       var now = Date.now();
-      if (now < lockedUntil) {
-        return Promise.reject(new Error('Слишком много попыток. Подождите ' + Math.ceil((lockedUntil - now) / 1000) + ' с.'));
+      if (now < fail.lockedUntil) {
+        return Promise.reject(new Error('Слишком много попыток. Подождите ' + Math.ceil((fail.lockedUntil - now) / 1000) + ' с.'));
       }
       return Promise.all([getSetting('pinSalt', null), getSetting('pinHash', null)]).then(function (vals) {
         if (!vals[0] || !vals[1]) return false;
-        return derivePin(pin, vals[0]).then(function (actual) {
-          if (actual === vals[1]) { failedAttempts = 0; lockedUntil = 0; return true; }
-          failedAttempts += 1;
-          if (failedAttempts >= 5) { lockedUntil = Date.now() + 30000; failedAttempts = 0; }
+        return derivePin(pin, vals[0], 310000).then(function (actual) {
+          if (actual === vals[1]) { setPinFail(0, 0); return true; }
+          var attempts = fail.attempts + 1;
+          if (attempts >= 5) { setPinFail(0, Date.now() + 30000); return false; }
+          setPinFail(attempts, 0);
           return false;
         });
       });
@@ -430,29 +476,116 @@
         .then(function () { return setSetting('pinSalt', null); });
     }
 
+    // ---- Encryption ----
+    function b64(buf) {
+      return btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+    }
+    function unb64(str) {
+      var bin = atob(str);
+      var arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+    function encryptBackup(plain, password) {
+      var enc = new TextEncoder();
+      var salt = crypto.getRandomValues(new Uint8Array(16));
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey'])
+        .then(function (km) {
+          return crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt: salt, iterations: 100000, hash: 'SHA-256' },
+            km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']
+          );
+        })
+        .then(function (key) {
+          return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(plain));
+        })
+        .then(function (ct) {
+          return {
+            meta: {
+              format: 'finance-pwa-backup-enc',
+              schemaVersion: 2,
+              createdAt: new Date().toISOString(),
+              kdf: 'PBKDF2-SHA256',
+              iterations: 100000,
+              salt: bufToHex(salt),
+              iv: bufToHex(iv)
+            },
+            ciphertext: b64(ct)
+          };
+        });
+    }
+    function decryptBackup(obj, password) {
+      var salt = hexToBuf(obj.meta.salt);
+      var iv = hexToBuf(obj.meta.iv);
+      var enc = new TextEncoder();
+      var dec = new TextDecoder();
+      return crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey'])
+        .then(function (km) {
+          return crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt: salt, iterations: obj.meta.iterations || 100000, hash: 'SHA-256' },
+            km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+          );
+        })
+        .then(function (key) {
+          return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, unb64(obj.ciphertext));
+        })
+        .then(function (plain) { return dec.decode(plain); });
+    }
+
     // ---- Backup ----
-    var BACKUP_STORES = ['accounts', 'categories', 'transactions', 'settings'];
-    var ALLOWED_SETTINGS = ['hideAmounts', 'pinEnabled', 'pinSalt', 'pinHash', 'schemaVersion', 'accountingStartDate', 'lastBackupAt'];
-    function exportBackup() {
+    var BACKUP_STORES = ['accounts', 'categories', 'transactions', 'settings',
+      'recurringPayments', 'budgets', 'loans', 'creditCards', 'debts'];
+
+    function collectBackupData() {
       var data = {};
       var chain = Promise.resolve();
       BACKUP_STORES.forEach(function (name) {
-        chain = chain.then(function () { return idbAll(name); }).then(function (arr) { data[name] = arr; });
+        chain = chain.then(function () { return idbAll(name); }).then(function (arr) {
+          if (name === 'settings') {
+            arr = arr.filter(function (s) { return !/^pin/.test(s.key); });
+          }
+          data[name] = arr;
+        });
       });
-      chain.then(function () {
+      return chain.then(function () { return data; });
+    }
+
+    function doExport(password) {
+      return collectBackupData().then(function (data) {
         var payload = {
-          meta: { format: 'finance-pwa-backup', schemaVersion: 1, createdAt: new Date().toISOString() },
+          meta: { format: 'finance-pwa-backup', schemaVersion: 2, createdAt: new Date().toISOString() },
           data: data
         };
-        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'finance-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-        a.click();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        var json = JSON.stringify(payload, null, 2);
+        if (password) {
+          return encryptBackup(json, password).then(function (enc) {
+            downloadJson(enc, 'finance-backup-enc-' + new Date().toISOString().slice(0, 10) + '.json');
+          });
+        }
+        downloadJson(payload, 'finance-backup-' + new Date().toISOString().slice(0, 10) + '.json');
       });
     }
+
+    function downloadJson(obj, filename) {
+      var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    }
+
+    function exportBackup() {
+      var pwd = prompt('Пароль для шифрования бэкапа (оставьте пустым — без шифрования):');
+      if (pwd === null) return;
+      if (!pwd) {
+        if (!confirm('Бэкап будет без шифрования. Продолжить?')) return;
+      }
+      doExport(pwd || '').catch(function (err) { alert('Ошибка экспорта: ' + err.message); });
+    }
+
     function sanitizeItem(store, item) {
       if (!item || typeof item !== 'object') throw new Error('Некорректная запись в ' + store);
       var out = {};
@@ -461,10 +594,8 @@
         out[k] = item[k];
       });
       if (store === 'settings') {
-        if (typeof out.key !== 'string' || ALLOWED_SETTINGS.indexOf(out.key) === -1) {
-          throw new Error('Недопустимый ключ настройки: ' + out.key);
-        }
-        if (out.key === 'hideAmounts' && typeof out.value !== 'boolean') throw new Error('hideAmounts boolean');
+        if (typeof out.key !== 'string') throw new Error('Недопустимый ключ настройки');
+        if (/^pin/.test(out.key)) return null;
       }
       if (store === 'transactions') {
         if (['income', 'expense', 'transfer'].indexOf(out.type) === -1) throw new Error('Неверный тип операции');
@@ -472,43 +603,375 @@
         if (typeof out.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(out.date)) throw new Error('Неверная дата');
         if (typeof out.id !== 'string' || !out.id) throw new Error('Нет id операции');
       }
-      if (store === 'accounts' || store === 'categories') {
-        if (typeof out.id !== 'string' || !out.id) throw new Error('Нет id');
-        if (typeof out.name !== 'string') throw new Error('Нет имени');
+      if (store === 'accounts' || store === 'categories' || store === 'recurringPayments' ||
+          store === 'budgets' || store === 'loans' || store === 'creditCards' || store === 'debts') {
+        if (typeof out.id !== 'string' || !out.id) throw new Error('Нет id в ' + store);
       }
       return out;
     }
+
+    function applyBackupData(payload) {
+      var raw = payload.data || {};
+      var data = {};
+      BACKUP_STORES.forEach(function (store) {
+        var arr = raw[store];
+        if (!Array.isArray(arr)) { data[store] = []; return; }
+        if (arr.length > 200000) throw new Error('Слишком много записей в ' + store);
+        data[store] = arr.map(function (it) { return sanitizeItem(store, it); })
+          .filter(function (x) { return x !== null; });
+      });
+      var counts = BACKUP_STORES.map(function (s) { return s + ': ' + data[s].length; }).join(', ');
+      if (!confirm('Заменить текущие данные?\n\nВ файле: ' + counts)) return Promise.resolve(false);
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var t = db.transaction(BACKUP_STORES, 'readwrite');
+          BACKUP_STORES.forEach(function (name) {
+            var st = t.objectStore(name);
+            st.clear();
+            data[name].forEach(function (it) { st.put(it); });
+          });
+          t.oncomplete = function () { resolve(true); };
+          t.onerror = function () { reject(t.error); };
+        });
+      });
+    }
+
     function importBackupFile(file) {
       if (file.size > 20 * 1024 * 1024) return Promise.reject(new Error('Файл больше 20 МБ'));
       return file.text().then(function (text) {
-        var payload;
-        try { payload = JSON.parse(text); } catch (e) { throw new Error('Некорректный JSON'); }
-        if (!payload || !payload.meta || payload.meta.format !== 'finance-pwa-backup') {
-          throw new Error('Неизвестный формат бэкапа');
-        }
-        var raw = payload.data || {};
-        var data = {};
-        BACKUP_STORES.forEach(function (store) {
-          var arr = raw[store];
-          if (!Array.isArray(arr)) throw new Error('Нет массива ' + store);
-          if (arr.length > 200000) throw new Error('Слишком много записей');
-          data[store] = arr.map(function (it) { return sanitizeItem(store, it); });
-        });
-        var counts = BACKUP_STORES.map(function (s) { return s + ': ' + data[s].length; }).join(', ');
-        if (!confirm('Заменить текущие данные?\n\nВ файле: ' + counts)) return false;
-        return openDB().then(function (db) {
-          return new Promise(function (resolve, reject) {
-            var t = db.transaction(BACKUP_STORES, 'readwrite');
-            BACKUP_STORES.forEach(function (name) {
-              var st = t.objectStore(name);
-              st.clear();
-              data[name].forEach(function (it) { st.put(it); });
-            });
-            t.oncomplete = function () { resolve(true); };
-            t.onerror = function () { reject(t.error); };
+        var obj;
+        try { obj = JSON.parse(text); } catch (e) { throw new Error('Некорректный JSON'); }
+        if (!obj || !obj.meta) throw new Error('Неизвестный формат бэкапа');
+        if (obj.meta.format === 'finance-pwa-backup-enc') {
+          var pwd = prompt('Введите пароль для расшифровки бэкапа:');
+          if (!pwd) throw new Error('Пароль не введён');
+          return decryptBackup(obj, pwd).then(function (plain) {
+            var payload = JSON.parse(plain);
+            if (!payload.meta || payload.meta.format !== 'finance-pwa-backup') throw new Error('Неизвестный формат');
+            return payload;
           });
+        }
+        if (obj.meta.format === 'finance-pwa-backup') return obj;
+        throw new Error('Неизвестный формат бэкапа');
+      }).then(function (payload) {
+        if (!confirm('Перед импортом будет скачан авто-бэкап текущих данных. Продолжить?')) {
+          return false;
+        }
+        return doExport('').then(function () {
+          return applyBackupData(payload);
         });
       });
+    }
+
+    // ---- Recurring payments ----
+    function listRecurring() {
+      return idbAll('recurringPayments').then(function (items) {
+        return items.filter(function (p) { return !p.deletedAt && p.active !== false; });
+      });
+    }
+    function createRecurring(data) {
+      var now = new Date().toISOString();
+      var p = {
+        id: newId(),
+        name: String(data.name || 'Платёж').trim(),
+        amount: data.amount || 0,
+        amountType: data.amountType || 'exact',
+        categoryId: data.categoryId || null,
+        accountId: data.accountId || null,
+        periodicity: data.periodicity || 'monthly',
+        nMonths: data.nMonths || 1,
+        dayOfMonth: data.dayOfMonth || 1,
+        startDate: data.startDate || new Date().toISOString().slice(0, 10),
+        endDate: data.endDate || null,
+        autoLinkedType: data.autoLinkedType || null,
+        autoLinkedId: data.autoLinkedId || null,
+        active: true,
+        paidDates: [],
+        lastPaidDate: null,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null
+      };
+      return idbAdd('recurringPayments', p);
+    }
+
+    function getPaymentDatesInMonth(payment, year, month) {
+      var res = [];
+      var start = payment.startDate ? parseDate(payment.startDate) : null;
+      var end = payment.endDate ? parseDate(payment.endDate) : null;
+      var day = payment.dayOfMonth || (start ? start.getDate() : 1);
+      var d;
+      if (payment.periodicity === 'monthly') {
+        d = new Date(year, month, Math.min(day, daysInMonth(year, month)));
+        if (start && d < start) return res;
+        if (end && d > end) return res;
+        res.push(d);
+      } else if (payment.periodicity === 'yearly') {
+        var m = start ? start.getMonth() : 0;
+        if (month === m) {
+          d = new Date(year, month, Math.min(day, daysInMonth(year, month)));
+          if (start && d < start) return res;
+          if (end && d > end) return res;
+          res.push(d);
+        }
+      } else if (payment.periodicity === 'everyNMonths') {
+        if (!start) return res;
+        var n = payment.nMonths || 1;
+        var diff = (year - start.getFullYear()) * 12 + (month - start.getMonth());
+        if (diff >= 0 && diff % n === 0) {
+          d = new Date(year, month, Math.min(day, daysInMonth(year, month)));
+          if (end && d > end) return res;
+          res.push(d);
+        }
+      }
+      return res;
+    }
+
+    function getNextPaymentDate(payment, fromDate) {
+      var base = fromDate || new Date();
+      for (var i = 0; i < 24; i++) {
+        var d = new Date(base.getFullYear(), base.getMonth() + i, 1);
+        var dates = getPaymentDatesInMonth(payment, d.getFullYear(), d.getMonth());
+        for (var j = 0; j < dates.length; j++) {
+          if (dates[j] >= base) return dates[j];
+        }
+      }
+      return null;
+    }
+
+    function payRecurring(payment, dateStr) {
+      var date = dateStr || dateToStr(new Date());
+      var chain = Promise.resolve();
+      if (payment.autoLinkedType === 'creditCard' && payment.autoLinkedId) {
+        chain = chain.then(function () {
+          return idbGet('creditCards', payment.autoLinkedId).then(function (card) {
+            if (!card) return;
+            return createTransaction({
+              type: 'transfer',
+              amount: payment.amount,
+              accountId: payment.accountId,
+              toAccountId: card.accountId,
+              date: date,
+              comment: 'Платёж по кредитке: ' + payment.name
+            });
+          });
+        });
+      } else if (payment.autoLinkedType === 'loan' && payment.autoLinkedId) {
+        chain = chain.then(function () {
+          return idbGet('loans', payment.autoLinkedId).then(function (loan) {
+            if (!loan) return;
+            loan.currentDebt = Math.max(0, (loan.currentDebt || loan.principal) - payment.amount);
+            loan.updatedAt = new Date().toISOString();
+            return idbPut('loans', loan);
+          });
+        }).then(function () {
+          return createTransaction({
+            type: 'expense',
+            amount: payment.amount,
+            accountId: payment.accountId,
+            categoryId: payment.categoryId,
+            date: date,
+            comment: 'Платёж по кредиту: ' + payment.name
+          });
+        });
+      } else {
+        chain = chain.then(function () {
+          return createTransaction({
+            type: 'expense',
+            amount: payment.amount,
+            accountId: payment.accountId,
+            categoryId: payment.categoryId,
+            date: date,
+            comment: 'Обязательный платёж: ' + payment.name
+          });
+        });
+      }
+      return chain.then(function () {
+        if (!payment.paidDates) payment.paidDates = [];
+        if (payment.paidDates.indexOf(date) === -1) payment.paidDates.push(date);
+        payment.lastPaidDate = date;
+        payment.updatedAt = new Date().toISOString();
+        return idbPut('recurringPayments', payment);
+      });
+    }
+
+    // ---- Loans ----
+    function listLoans() {
+      return idbAll('loans').then(function (items) {
+        return items.filter(function (l) { return !l.deletedAt; });
+      });
+    }
+    function createLoan(data) {
+      var now = new Date().toISOString();
+      var loan = {
+        id: newId(),
+        name: String(data.name || 'Кредит').trim(),
+        principal: data.principal || 0,
+        rate: data.rate || 0,
+        termMonths: data.termMonths || 12,
+        startDate: data.startDate || new Date().toISOString().slice(0, 10),
+        paymentType: data.paymentType || 'annuity',
+        currentDebt: data.principal || 0,
+        schedule: [],
+        prepayments: [],
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null
+      };
+      loan.schedule = buildLoanSchedule(loan);
+      return idbAdd('loans', loan);
+    }
+    function buildLoanSchedule(loan) {
+      var p = loan.currentDebt || loan.principal;
+      var rate = (loan.rate || 0) / 100 / 12;
+      var term = loan.termMonths || 12;
+      var start = parseDate(loan.startDate);
+      var schedule = [];
+      var i, d;
+      if (loan.paymentType === 'annuity') {
+        var payment = rate > 0 ? p * rate / (1 - Math.pow(1 + rate, -term)) : p / term;
+        var rem = p;
+        for (i = 0; i < term; i++) {
+          var interest = rem * rate;
+          var principalPart = payment - interest;
+          if (i === term - 1) { principalPart = rem; payment = principalPart + interest; }
+          rem -= principalPart;
+          d = new Date(start.getFullYear(), start.getMonth() + i, start.getDate());
+          schedule.push({
+            date: dateToStr(d),
+            total: Math.round(payment),
+            principal: Math.round(principalPart),
+            interest: Math.round(interest),
+            remaining: Math.max(0, Math.round(rem))
+          });
+        }
+      } else {
+        var principalPart2 = p / term;
+        var rem2 = p;
+        for (i = 0; i < term; i++) {
+          var interest2 = rem2 * rate;
+          var total2 = principalPart2 + interest2;
+          rem2 -= principalPart2;
+          d = new Date(start.getFullYear(), start.getMonth() + i, start.getDate());
+          schedule.push({
+            date: dateToStr(d),
+            total: Math.round(total2),
+            principal: Math.round(principalPart2),
+            interest: Math.round(interest2),
+            remaining: Math.max(0, Math.round(rem2))
+          });
+        }
+      }
+      return schedule;
+    }
+    function loanTotalOverpay(loan) {
+      var sum = 0;
+      (loan.schedule || []).forEach(function (s) { sum += s.total; });
+      return sum - loan.principal;
+    }
+    function prepayLoan(loan, amount) {
+      if (amount <= 0) return Promise.resolve();
+      loan.currentDebt = Math.max(0, (loan.currentDebt || loan.principal) - amount);
+      loan.prepayments = loan.prepayments || [];
+      loan.prepayments.push({ date: new Date().toISOString().slice(0, 10), amount: amount });
+      var termPassed = loan.schedule ? loan.schedule.filter(function (s) { return s.date < new Date().toISOString().slice(0, 10); }).length : 0;
+      loan.termMonths = Math.max(1, (loan.termMonths || 12) - termPassed);
+      loan.startDate = new Date().toISOString().slice(0, 10);
+      loan.schedule = buildLoanSchedule(loan);
+      loan.updatedAt = new Date().toISOString();
+      return idbPut('loans', loan);
+    }
+
+    // ---- Credit cards ----
+    function listCreditCards() {
+      return idbAll('creditCards').then(function (items) {
+        return items.filter(function (c) { return !c.deletedAt; });
+      });
+    }
+    function createCreditCard(data) {
+      var now = new Date().toISOString();
+      return createAccount({
+        name: data.name,
+        type: 'creditCard',
+        role: 'debt',
+        initialBalance: 0,
+        includeInBalance: true
+      }).then(function (acc) {
+        var card = {
+          id: newId(),
+          name: String(data.name || 'Кредитка').trim(),
+          accountId: acc.id,
+          limit: data.limit || 0,
+          gracePeriodDays: data.gracePeriodDays || 55,
+          statementDay: data.statementDay || 1,
+          minPaymentPercent: data.minPaymentPercent || 5,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null
+        };
+        return idbAdd('creditCards', card);
+      });
+    }
+    function cardDebt(card, accounts) {
+      var acc = accounts.filter(function (a) { return a.id === card.accountId; })[0];
+      if (!acc) return 0;
+      return Math.max(0, -computeAccountBalanceSync(acc, accounts));
+    }
+    // Вспомогательная синхронная версия не нужна — используем computeAccountBalance через Promise в местах рендера.
+
+    // ---- Debts ----
+    function listDebts() {
+      return idbAll('debts').then(function (items) {
+        return items.filter(function (d) { return !d.deletedAt; });
+      });
+    }
+    function createDebt(data) {
+      var now = new Date().toISOString();
+      var debt = {
+        id: newId(),
+        name: String(data.name || 'Долг').trim(),
+        direction: data.direction === 'owed_to_me' ? 'owed_to_me' : 'i_owe',
+        counterparty: String(data.counterparty || '').trim(),
+        amount: data.amount || 0,
+        remaining: data.amount || 0,
+        dueDate: data.dueDate || null,
+        note: '',
+        repayments: [],
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null
+      };
+      return idbAdd('debts', debt);
+    }
+    function repayDebt(debt, amount) {
+      if (amount <= 0) return Promise.resolve();
+      debt.remaining = Math.max(0, debt.remaining - amount);
+      debt.repayments = debt.repayments || [];
+      debt.repayments.push({ date: new Date().toISOString().slice(0, 10), amount: amount });
+      debt.updatedAt = new Date().toISOString();
+      return idbPut('debts', debt);
+    }
+
+    // ---- Budgets ----
+    function listBudgets(period) {
+      return idbAll('budgets').then(function (items) {
+        return items.filter(function (b) {
+          return !b.deletedAt && (!period || b.period === period);
+        });
+      });
+    }
+    function createBudget(data) {
+      var now = new Date().toISOString();
+      var b = {
+        id: newId(),
+        categoryId: data.categoryId,
+        period: data.period,
+        limit: data.limit || 0,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null
+      };
+      return idbAdd('budgets', b);
     }
 
     // ---- Views ----
@@ -516,6 +979,7 @@
       return '<nav class="bottom-nav">' +
         '<a href="#/home" class="' + (active === '#/home' ? 'active' : '') + '">Главная</a>' +
         '<a href="#/transactions" class="' + (active === '#/transactions' ? 'active' : '') + '">Операции</a>' +
+        '<a href="#/payments" class="' + (active === '#/payments' ? 'active' : '') + '">Платежи</a>' +
         '<a href="#/settings" class="' + (active === '#/settings' ? 'active' : '') + '">Настройки</a>' +
         '</nav>';
     }
@@ -583,24 +1047,60 @@
     var ROLE_LABEL = { daily: 'Повседневный', pillow: 'Подушка', retirement: 'На старость', debt: 'Долг', other: 'Прочее' };
 
     function renderHome(container) {
-      return listAccounts().then(function (accounts) {
+      return Promise.all([
+        listAccounts(),
+        listLoans(),
+        listDebts(),
+        listRecurring()
+      ]).then(function (res) {
+        var accounts = res[0], loans = res[1], debts = res[2], recurring = res[3];
         return Promise.all(accounts.map(function (a) {
           return computeAccountBalance(a.id, a).then(function (bal) { return { account: a, balance: bal }; });
-        }));
-      }).then(function (withBalances) {
-        var total = withBalances.filter(function (x) { return x.account.includeInBalance; })
-          .reduce(function (s, x) { return s + x.balance; }, 0);
-        var listHtml = withBalances.length === 0 ? '<p class="muted">Нет счетов.</p>' :
-          withBalances.map(function (x) {
-            return '<div class="account"><div><div class="account-name">' + escapeHtml(x.account.name) +
-              '</div><div class="account-role">' + escapeHtml(ROLE_LABEL[x.account.role] || '') +
-              '</div></div><div class="account-balance">' + fmtMoney(x.balance) + '</div></div>';
+        })).then(function (withBalances) {
+          var total = withBalances.filter(function (x) { return x.account.includeInBalance; })
+            .reduce(function (s, x) { return s + x.balance; }, 0);
+          loans.forEach(function (l) { total -= (l.currentDebt || 0); });
+          debts.forEach(function (d) { if (d.direction === 'i_owe') total -= (d.remaining || 0); });
+
+          var listHtml = withBalances.length === 0 ? '<p class="muted">Нет счетов.</p>' :
+            withBalances.map(function (x) {
+              return '<div class="account"><div><div class="account-name">' + escapeHtml(x.account.name) +
+                '</div><div class="account-role">' + escapeHtml(ROLE_LABEL[x.account.role] || '') +
+                '</div></div><div class="account-balance">' + fmtMoney(x.balance) + '</div></div>';
+            }).join('');
+
+          var now = new Date();
+          var endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          var dueSum = 0;
+          var upcoming = [];
+          recurring.forEach(function (p) {
+            var dates = getPaymentDatesInMonth(p, now.getFullYear(), now.getMonth());
+            dates.forEach(function (d) {
+              var ds = dateToStr(d);
+              if (d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) &&
+                  d <= endOfMonth && (!p.paidDates || p.paidDates.indexOf(ds) === -1)) {
+                dueSum += p.amount;
+                upcoming.push({ payment: p, date: ds });
+              }
+            });
+          });
+          upcoming.sort(function (a, b) { return a.date.localeCompare(b.date); });
+          var upcomingHtml = upcoming.slice(0, 3).map(function (u) {
+            return '<div class="account"><div><div class="account-name">' + escapeHtml(u.payment.name) +
+              '</div><div class="account-role">' + fmtDate(u.date) + '</div></div><div class="account-balance">' +
+              fmtMoney(u.payment.amount) + '</div></div>';
           }).join('');
-        container.innerHTML =
-          '<header class="top"><h1>Главная</h1></header>' +
-          '<section class="card capital"><div class="label">Чистый капитал</div><div class="value">' + fmtMoney(total) + '</div></section>' +
-          '<section class="accounts"><h2 class="section-title">Счета</h2>' + listHtml + '</section>' +
-          navHtml('#/home');
+
+          container.innerHTML =
+            '<header class="top"><h1>Главная</h1></header>' +
+            '<section class="card capital"><div class="label">Чистый капитал</div><div class="value">' + fmtMoney(total) + '</div></section>' +
+            '<section class="card"><h3>Обязательные платежи до конца месяца</h3>' +
+            '<div class="value">' + fmtMoney(dueSum) + '</div>' +
+            (upcomingHtml ? '<div style="margin-top:8px">' + upcomingHtml + '</div>' : '<p class="muted">Нет предстоящих платежей</p>') +
+            '</section>' +
+            '<section class="accounts"><h2 class="section-title">Счета</h2>' + listHtml + '</section>' +
+            navHtml('#/home');
+        });
       });
     }
 
@@ -701,6 +1201,376 @@
       });
     }
 
+    function renderPayments(container) {
+      return Promise.all([
+        ensureDefaultCategories(),
+        listAccounts(),
+        listCategories(),
+        listRecurring(),
+        listLoans(),
+        listCreditCards(),
+        listDebts(),
+        listBudgets(new Date().toISOString().slice(0, 7))
+      ]).then(function (res) {
+        var categories = res[0], accounts = res[1], allCats = res[2], recurring = res[3],
+            loans = res[4], cards = res[5], debts = res[6], budgets = res[7];
+
+        var accOpts = accounts.map(function (a) {
+          return '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.name) + '</option>';
+        }).join('');
+        var expCatOpts = allCats.filter(function (c) { return c.type === 'expense'; }).map(function (c) {
+          return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.name) + '</option>';
+        }).join('');
+
+        var now = new Date();
+        var curMonth = now.getMonth(), curYear = now.getFullYear();
+        var todayStr = dateToStr(now);
+
+        // Recurring list
+        var recHtml = recurring.map(function (p) {
+          var dates = getPaymentDatesInMonth(p, curYear, curMonth);
+          var datesHtml = dates.map(function (d) {
+            var ds = dateToStr(d);
+            var paid = p.paidDates && p.paidDates.indexOf(ds) !== -1;
+            var overdue = !paid && d < now;
+            var pill = paid ? '<span class="pill paid">оплачено</span>' :
+              overdue ? '<span class="pill overdue">просрочено</span>' : '';
+            return '<div class="account-role" style="margin-top:4px">' +
+              fmtDate(ds) + ' ' + pill +
+              (paid ? '' : ' <button class="btn-mini-ok" data-pay="' + escapeHtml(p.id) + '" data-date="' + ds + '">Оплатить</button>') +
+              '</div>';
+          }).join('');
+          return '<div class="account"><div style="flex:1"><div class="account-name">' + escapeHtml(p.name) +
+            '</div><div class="account-role">' + fmtMoney(p.amount) + ' · ' +
+            (p.periodicity === 'monthly' ? 'ежемесячно' : p.periodicity === 'yearly' ? 'ежегодно' : 'каждые ' + p.nMonths + ' мес.') +
+            '</div>' + datesHtml + '</div>' +
+            '<button class="btn-mini" data-del-rec="' + escapeHtml(p.id) + '">×</button></div>';
+        }).join('') || '<p class="muted">Нет обязательных платежей.</p>';
+
+        // Budgets
+        var monthStr = dateToStr(now).slice(0, 7);
+        var budgetHtml = budgets.map(function (b) {
+          var cat = allCats.filter(function (c) { return c.id === b.categoryId; })[0];
+          return listTransactions({ from: monthStr + '-01', to: monthStr + '-31' }).then(function (txs) {
+            var spent = 0;
+            txs.forEach(function (t) {
+              if (t.type === 'expense' && t.categoryId === b.categoryId) spent += t.amount;
+            });
+            var pct = b.limit > 0 ? Math.min(100, Math.round(spent / b.limit * 100)) : 0;
+            var daysPassed = now.getDate();
+            var dim = daysInMonth(curYear, curMonth);
+            var forecast = daysPassed > 0 ? spent / daysPassed * dim : 0;
+            var over = spent > b.limit || forecast > b.limit;
+            return '<div class="account"><div style="flex:1"><div class="account-name">' +
+              escapeHtml(cat ? cat.name : '?') + '</div>' +
+              '<div class="account-role">' + fmtMoney(spent) + ' из ' + fmtMoney(b.limit) +
+              ' · прогноз ' + fmtMoney(Math.round(forecast)) + '</div>' +
+              '<div class="progress ' + (over ? 'over' : '') + '"><div style="width:' + pct + '%"></div></div></div>' +
+              '<button class="btn-mini" data-del-budget="' + escapeHtml(b.id) + '">×</button></div>';
+          });
+        });
+        return Promise.all(budgetHtml).then(function (bh) {
+          var budgetListHtml = bh.join('') || '<p class="muted">Нет бюджетов на этот месяц.</p>';
+
+          // Loans
+          var loanHtml = loans.map(function (l) {
+            var overpay = loanTotalOverpay(l);
+            var next = (l.schedule || []).filter(function (s) { return s.date >= todayStr; })[0];
+            return '<div class="account"><div style="flex:1"><div class="account-name">' + escapeHtml(l.name) +
+              '</div><div class="account-role">Остаток: ' + fmtMoney(l.currentDebt || 0) +
+              ' · Переплата: ' + fmtMoney(overpay) +
+              (next ? ' · Платёж ' + fmtDate(next.date) + ': ' + fmtMoney(next.total) : '') +
+              '</div>' +
+              '<button class="btn-mini-ok" data-prepay="' + escapeHtml(l.id) + '">Досрочно</button> ' +
+              '<button class="btn-mini" data-del-loan="' + escapeHtml(l.id) + '">×</button>' +
+              '</div></div>';
+          }).join('') || '<p class="muted">Нет кредитов.</p>';
+
+          // Credit cards: need balances
+          return Promise.all(cards.map(function (card) {
+            var acc = accounts.filter(function (a) { return a.id === card.accountId; })[0];
+            if (!acc) return Promise.resolve({ card: card, debt: 0, acc: null });
+            return computeAccountBalance(acc.id, acc).then(function (bal) {
+              return { card: card, debt: Math.max(0, -bal), acc: acc };
+            });
+          })).then(function (cardData) {
+            var cardHtml = cardData.map(function (cd) {
+              var c = cd.card;
+              var minPay = Math.round(cd.debt * (c.minPaymentPercent || 0) / 100);
+              var nowD = new Date();
+              var stDay = Math.min(c.statementDay || 1, daysInMonth(nowD.getFullYear(), nowD.getMonth()));
+              var statementDate = new Date(nowD.getFullYear(), nowD.getMonth(), stDay);
+              if (statementDate < nowD) statementDate = new Date(nowD.getFullYear(), nowD.getMonth() + 1, stDay);
+              var graceEnd = new Date(statementDate.getTime() + (c.gracePeriodDays || 0) * 86400000);
+              return '<div class="account"><div style="flex:1"><div class="account-name">' + escapeHtml(c.name) +
+                '</div><div class="account-role">Лимит: ' + fmtMoney(c.limit) +
+                ' · Долг: ' + fmtMoney(cd.debt) +
+                ' · Мин. платёж: ' + fmtMoney(minPay) +
+                ' · Погасить до: ' + fmtDate(dateToStr(graceEnd)) +
+                '</div>' +
+                '<button class="btn-mini-ok" data-pay-card="' + escapeHtml(c.id) + '">Погасить</button> ' +
+                '<button class="btn-mini" data-del-card="' + escapeHtml(c.id) + '">×</button>' +
+                '</div></div>';
+            }).join('') || '<p class="muted">Нет кредитных карт.</p>';
+
+            // Debts
+            var debtHtml = debts.map(function (d) {
+              return '<div class="account"><div style="flex:1"><div class="account-name">' + escapeHtml(d.name) +
+                '</div><div class="account-role">' +
+                (d.direction === 'i_owe' ? 'Я должен' : 'Мне должны') +
+                (d.counterparty ? ' · ' + escapeHtml(d.counterparty) : '') +
+                ' · Остаток: ' + fmtMoney(d.remaining) +
+                (d.dueDate ? ' · до ' + fmtDate(d.dueDate) : '') +
+                '</div>' +
+                '<button class="btn-mini-ok" data-repay-debt="' + escapeHtml(d.id) + '">Вернуть часть</button> ' +
+                '<button class="btn-mini" data-del-debt="' + escapeHtml(d.id) + '">×</button>' +
+                '</div></div>';
+            }).join('') || '<p class="muted">Нет долгов.</p>';
+
+            container.innerHTML =
+              '<header class="top"><h1>Платежи и долги</h1></header>' +
+
+              '<div class="card"><h3>Обязательные платежи</h3>' + recHtml +
+              '<form id="rec-form" class="inline-form" style="margin-top:12px">' +
+              '<input name="name" placeholder="Название" required>' +
+              '<div class="form-row"><input name="amount" inputmode="decimal" placeholder="Сумма, ₽" required>' +
+              '<input name="dayOfMonth" type="number" min="1" max="31" placeholder="День месяца" value="1"></div>' +
+              '<select name="categoryId">' + expCatOpts + '</select>' +
+              '<select name="accountId">' + accOpts + '</select>' +
+              '<div class="form-row"><select name="periodicity"><option value="monthly">Ежемесячно</option><option value="everyNMonths">Каждые N мес.</option><option value="yearly">Ежегодно</option></select>' +
+              '<input name="nMonths" type="number" min="1" placeholder="N мес." value="1"></div>' +
+              '<div class="form-row"><input name="startDate" type="date" value="' + todayStr + '">' +
+              '<input name="endDate" type="date"></div>' +
+              '<button type="submit">Добавить платёж</button></form></div>' +
+
+              '<div class="card"><h3>Бюджеты на ' + monthStr + '</h3>' + budgetListHtml +
+              '<form id="budget-form" class="inline-form" style="margin-top:12px">' +
+              '<select name="categoryId">' + expCatOpts + '</select>' +
+              '<input name="limit" inputmode="decimal" placeholder="Лимит, ₽" required>' +
+              '<button type="submit">Добавить бюджет</button></form></div>' +
+
+              '<div class="card"><h3>Кредиты и ипотека</h3>' + loanHtml +
+              '<form id="loan-form" class="inline-form" style="margin-top:12px">' +
+              '<input name="name" placeholder="Название" required>' +
+              '<div class="form-row"><input name="principal" inputmode="decimal" placeholder="Сумма, ₽" required>' +
+              '<input name="rate" inputmode="decimal" placeholder="Ставка, %" value="10"></div>' +
+              '<div class="form-row"><input name="termMonths" type="number" min="1" placeholder="Срок, мес." value="12">' +
+              '<input name="startDate" type="date" value="' + todayStr + '"></div>' +
+              '<select name="paymentType"><option value="annuity">Аннуитет</option><option value="differentiated">Дифференцированный</option></select>' +
+              '<button type="submit">Добавить кредит</button></form></div>' +
+
+              '<div class="card"><h3>Кредитные карты</h3>' + cardHtml +
+              '<form id="card-form" class="inline-form" style="margin-top:12px">' +
+              '<input name="name" placeholder="Название" required>' +
+              '<div class="form-row"><input name="limit" inputmode="decimal" placeholder="Лимит, ₽" required>' +
+              '<input name="minPaymentPercent" inputmode="decimal" placeholder="Мин. платёж, %" value="5"></div>' +
+              '<div class="form-row"><input name="statementDay" type="number" min="1" max="31" placeholder="День выписки" value="1">' +
+              '<input name="gracePeriodDays" type="number" min="1" placeholder="Льготный период, дн." value="55"></div>' +
+              '<button type="submit">Добавить карту</button></form></div>' +
+
+              '<div class="card"><h3>Долги</h3>' + debtHtml +
+              '<form id="debt-form" class="inline-form" style="margin-top:12px">' +
+              '<input name="name" placeholder="Название" required>' +
+              '<select name="direction"><option value="i_owe">Я должен</option><option value="owed_to_me">Мне должны</option></select>' +
+              '<input name="counterparty" placeholder="Кому / кто">' +
+              '<div class="form-row"><input name="amount" inputmode="decimal" placeholder="Сумма, ₽" required>' +
+              '<input name="dueDate" type="date"></div>' +
+              '<button type="submit">Добавить долг</button></form></div>' +
+
+              navHtml('#/payments');
+
+            // Handlers
+            container.querySelectorAll('[data-pay]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-pay');
+                var ds = btn.getAttribute('data-date');
+                idbGet('recurringPayments', id).then(function (p) {
+                  if (!p) return;
+                  return payRecurring(p, ds).then(function () { return renderPayments(container); });
+                });
+              });
+            });
+            container.querySelectorAll('[data-del-rec]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                if (!confirm('Удалить платёж?')) return;
+                var id = btn.getAttribute('data-del-rec');
+                idbGet('recurringPayments', id).then(function (p) {
+                  if (!p) return;
+                  p.deletedAt = new Date().toISOString();
+                  return idbPut('recurringPayments', p).then(function () { return renderPayments(container); });
+                });
+              });
+            });
+            container.querySelector('#rec-form').addEventListener('submit', function (e) {
+              e.preventDefault();
+              var fd = new FormData(e.target);
+              createRecurring({
+                name: fd.get('name'),
+                amount: parseMoneyRub(fd.get('amount')),
+                dayOfMonth: +fd.get('dayOfMonth') || 1,
+                categoryId: fd.get('categoryId'),
+                accountId: fd.get('accountId'),
+                periodicity: fd.get('periodicity'),
+                nMonths: +fd.get('nMonths') || 1,
+                startDate: fd.get('startDate'),
+                endDate: fd.get('endDate') || null
+              }).then(function () { return renderPayments(container); });
+            });
+
+            container.querySelector('#budget-form').addEventListener('submit', function (e) {
+              e.preventDefault();
+              var fd = new FormData(e.target);
+              createBudget({
+                categoryId: fd.get('categoryId'),
+                period: monthStr,
+                limit: parseMoneyRub(fd.get('limit'))
+              }).then(function () { return renderPayments(container); });
+            });
+            container.querySelectorAll('[data-del-budget]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                if (!confirm('Удалить бюджет?')) return;
+                var id = btn.getAttribute('data-del-budget');
+                idbGet('budgets', id).then(function (b) {
+                  if (!b) return;
+                  b.deletedAt = new Date().toISOString();
+                  return idbPut('budgets', b).then(function () { return renderPayments(container); });
+                });
+              });
+            });
+
+            container.querySelector('#loan-form').addEventListener('submit', function (e) {
+              e.preventDefault();
+              var fd = new FormData(e.target);
+              createLoan({
+                name: fd.get('name'),
+                principal: parseMoneyRub(fd.get('principal')),
+                rate: parseFloat(fd.get('rate')) || 0,
+                termMonths: +fd.get('termMonths') || 12,
+                startDate: fd.get('startDate'),
+                paymentType: fd.get('paymentType')
+              }).then(function () { return renderPayments(container); });
+            });
+            container.querySelectorAll('[data-prepay]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-prepay');
+                var amountStr = prompt('Сумма досрочного погашения, ₽:');
+                if (!amountStr) return;
+                var amount = parseMoneyRub(amountStr);
+                if (amount <= 0) return;
+                idbGet('loans', id).then(function (l) {
+                  if (!l) return;
+                  return prepayLoan(l, amount).then(function () { return renderPayments(container); });
+                });
+              });
+            });
+            container.querySelectorAll('[data-del-loan]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                if (!confirm('Удалить кредит?')) return;
+                var id = btn.getAttribute('data-del-loan');
+                idbGet('loans', id).then(function (l) {
+                  if (!l) return;
+                  l.deletedAt = new Date().toISOString();
+                  return idbPut('loans', l).then(function () { return renderPayments(container); });
+                });
+              });
+            });
+
+            container.querySelector('#card-form').addEventListener('submit', function (e) {
+              e.preventDefault();
+              var fd = new FormData(e.target);
+              createCreditCard({
+                name: fd.get('name'),
+                limit: parseMoneyRub(fd.get('limit')),
+                minPaymentPercent: parseFloat(fd.get('minPaymentPercent')) || 5,
+                statementDay: +fd.get('statementDay') || 1,
+                gracePeriodDays: +fd.get('gracePeriodDays') || 55
+              }).then(function () { return renderPayments(container); });
+            });
+            container.querySelectorAll('[data-pay-card]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-pay-card');
+                idbGet('creditCards', id).then(function (card) {
+                  if (!card) return;
+                  var acc = accounts.filter(function (a) { return a.id === card.accountId; })[0];
+                  if (!acc) return;
+                  return computeAccountBalance(acc.id, acc).then(function (bal) {
+                    var debt = Math.max(0, -bal);
+                    if (debt <= 0) { alert('Долга нет'); return; }
+                    var amountStr = prompt('Сумма погашения, ₽ (долг ' + (debt / 100).toFixed(2) + '):', (debt / 100).toFixed(2));
+                    if (!amountStr) return;
+                    var amount = parseMoneyRub(amountStr);
+                    if (amount <= 0) return;
+                    var fromAcc = prompt('С какого счёта списать? Введите название или оставьте пустым для первого дебетового:');
+                    var source = accounts.filter(function (a) { return a.type === 'debit' || a.type === 'cash'; })[0];
+                    if (fromAcc) {
+                      var found = accounts.filter(function (a) { return a.name === fromAcc; })[0];
+                      if (found) source = found;
+                    }
+                    if (!source) { alert('Нет счёта для списания'); return; }
+                    return createTransaction({
+                      type: 'transfer',
+                      amount: amount,
+                      accountId: source.id,
+                      toAccountId: card.accountId,
+                      date: todayStr,
+                      comment: 'Погашение кредитки: ' + card.name
+                    }).then(function () { return renderPayments(container); });
+                  });
+                });
+              });
+            });
+            container.querySelectorAll('[data-del-card]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                if (!confirm('Удалить карту?')) return;
+                var id = btn.getAttribute('data-del-card');
+                idbGet('creditCards', id).then(function (c) {
+                  if (!c) return;
+                  c.deletedAt = new Date().toISOString();
+                  return idbPut('creditCards', c).then(function () { return renderPayments(container); });
+                });
+              });
+            });
+
+            container.querySelector('#debt-form').addEventListener('submit', function (e) {
+              e.preventDefault();
+              var fd = new FormData(e.target);
+              createDebt({
+                name: fd.get('name'),
+                direction: fd.get('direction'),
+                counterparty: fd.get('counterparty'),
+                amount: parseMoneyRub(fd.get('amount')),
+                dueDate: fd.get('dueDate') || null
+              }).then(function () { return renderPayments(container); });
+            });
+            container.querySelectorAll('[data-repay-debt]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-repay-debt');
+                var amountStr = prompt('Сумма возврата, ₽:');
+                if (!amountStr) return;
+                var amount = parseMoneyRub(amountStr);
+                if (amount <= 0) return;
+                idbGet('debts', id).then(function (d) {
+                  if (!d) return;
+                  return repayDebt(d, amount).then(function () { return renderPayments(container); });
+                });
+              });
+            });
+            container.querySelectorAll('[data-del-debt]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                if (!confirm('Удалить долг?')) return;
+                var id = btn.getAttribute('data-del-debt');
+                idbGet('debts', id).then(function (d) {
+                  if (!d) return;
+                  d.deletedAt = new Date().toISOString();
+                  return idbPut('debts', d).then(function () { return renderPayments(container); });
+                });
+              });
+            });
+          });
+        });
+      });
+    }
+
     function updateOfflineStatus(container) {
       var el = container.querySelector('#offline-status');
       if (!el) return;
@@ -775,239 +1645,4 @@
             ? '<form id="pin-disable-form" class="inline-form">' +
               '<input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required>' +
               '<button type="submit" class="btn-secondary">Отключить PIN</button></form>'
-            : '<form id="pin-set-form" class="inline-form">' +
-              '<input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>' +
-              '<button type="submit">Включить PIN</button></form>';
-
-          container.innerHTML =
-            '<header class="top"><h1>Настройки</h1></header>' +
-            '<div class="card"><h3>Безопасность и вид</h3>' +
-            '<label class="toggle-row"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ' + (state.hide ? 'checked' : '') + '></label>' +
-            '<div style="margin-top:12px">' + pinBlock + '</div>' +
-            '<p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ' +
-            (state.persisted ? 'да ✓' : 'нет (Safari может очистить)') + '</p>' +
-            (state.persisted ? '' : '<button id="btn-persist" class="btn-secondary" style="margin-top:8px">Запросить постоянное хранилище</button>') +
-            '</div>' +
-
-            '<div class="card"><h3>Офлайн-кэш</h3>' +
-            '<p id="offline-status" class="muted" style="font-size:12px">Проверка…</p>' +
-            '<button id="btn-warm-cache" class="btn-secondary" style="margin-top:8px">Обновить офлайн-кэш</button>' +
-            '</div>' +
-
-            '<div class="card"><h3>Счета</h3>' + accHtml +
-            '<form id="add-acc-form" class="inline-form" style="margin-top:12px">' +
-            '<input name="name" placeholder="Название счёта" required>' +
-            '<input name="bank" placeholder="Банк (необязательно)">' +
-            '<select name="type"><option value="debit">Дебетовая карта</option><option value="cash">Наличные</option><option value="savings">Накопительный</option><option value="creditCard">Кредитная карта</option><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="investPocket">Инвесткопилка</option><option value="deposit">Вклад</option><option value="other">Прочее</option></select>' +
-            '<select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select>' +
-            '<input name="initialBalance" inputmode="decimal" placeholder="Остаток, ₽">' +
-            '<button type="submit">Добавить счёт</button></form></div>' +
-
-            '<div class="card"><h3>Категории</h3>' + catHtml +
-            '<form id="add-cat-form" class="inline-form" style="margin-top:12px">' +
-            '<input name="name" placeholder="Название категории" required>' +
-            '<select name="type"><option value="expense">Расход</option><option value="income">Доход</option></select>' +
-            '<label class="toggle-row" style="margin:0"><span>Обязательная</span><input type="checkbox" name="mandatory"></label>' +
-            '<button type="submit">Добавить категорию</button></form></div>' +
-
-            '<div class="card"><h3>Бэкап</h3>' +
-            '<button id="btn-export" class="btn-secondary">Экспорт JSON</button>' +
-            '<label id="btn-import-label" class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>' +
-            '</div>' + navHtml('#/settings');
-
-          updateOfflineStatus(container);
-
-          container.querySelector('#hide-amounts').addEventListener('change', function (e) {
-            var v = e.target.checked;
-            setHideAmountsLocal(v);
-            setSetting('hideAmounts', v).then(function () { location.reload(); });
-          });
-
-          var persistBtn = container.querySelector('#btn-persist');
-          if (persistBtn) {
-            persistBtn.addEventListener('click', function () {
-              if (navigator.storage && navigator.storage.persist) {
-                navigator.storage.persist().then(function () { return renderSettings(container); });
-              }
-            });
-          }
-
-          var warmBtn = container.querySelector('#btn-warm-cache');
-          if (warmBtn) {
-            warmBtn.addEventListener('click', function () {
-              warmBtn.disabled = true;
-              warmOfflineCache(container).then(function () {
-                warmBtn.disabled = false;
-                alert('Офлайн-кэш обновлён');
-              }).catch(function () { warmBtn.disabled = false; });
-            });
-          }
-
-          var pinForm = container.querySelector('#pin-set-form');
-          if (pinForm) {
-            pinForm.addEventListener('submit', function (e) {
-              e.preventDefault();
-              var pin = new FormData(e.target).get('pin');
-              setPin(pin).then(function () {
-                pinEnabledCache = true;
-                return renderSettings(container);
-              }).catch(function (err) { alert(err.message); });
-            });
-          }
-          var pinDisForm = container.querySelector('#pin-disable-form');
-          if (pinDisForm) {
-            pinDisForm.addEventListener('submit', function (e) {
-              e.preventDefault();
-              var pin = new FormData(e.target).get('pin');
-              verifyPin(pin).then(function (ok) {
-                if (!ok) { alert('Неверный PIN'); return; }
-                return disablePin().then(function () {
-                  pinEnabledCache = false;
-                  return renderSettings(container);
-                });
-              }).catch(function (err) { alert(err.message); });
-            });
-          }
-
-          container.querySelector('#add-acc-form').addEventListener('submit', function (e) {
-            e.preventDefault();
-            var fd = new FormData(e.target);
-            createAccount({
-              name: fd.get('name'), bank: fd.get('bank'),
-              type: fd.get('type'), role: fd.get('role'),
-              initialBalance: parseMoneyRub(fd.get('initialBalance'))
-            }).then(function () { return renderSettings(container); });
-          });
-
-          container.querySelector('#add-cat-form').addEventListener('submit', function (e) {
-            e.preventDefault();
-            var fd = new FormData(e.target);
-            createCategory({
-              name: fd.get('name'), type: fd.get('type'),
-              mandatory: fd.get('mandatory') === 'on'
-            }).then(function () { return renderSettings(container); });
-          });
-
-          container.querySelector('#btn-export').addEventListener('click', function () {
-            suppressAutoLock = true;
-            setTimeout(function () { suppressAutoLock = false; }, 15000);
-            exportBackup();
-          });
-          container.querySelector('#btn-import-label').addEventListener('click', function () {
-            suppressAutoLock = true;
-            setTimeout(function () { suppressAutoLock = false; }, 60000);
-          });
-          container.querySelector('#btn-import').addEventListener('change', function (e) {
-            suppressAutoLock = false;
-            var file = e.target.files[0];
-            if (!file) return;
-            importBackupFile(file).then(function (done) {
-              if (done) { alert('Импорт выполнен. Перезагрузка.'); location.reload(); }
-            }).catch(function (err) { alert('Ошибка импорта: ' + err.message); });
-          });
-        });
-    }
-
-    // ---- Router & Lock ----
-    var pinEnabledCache = false;
-    var isLocked = false;
-    var routerBound = false;
-    var suppressAutoLock = false;
-
-    function lockApp() {
-      if (isLocked || !pinEnabledCache) return;
-      isLocked = true;
-      renderPinLock(app, function () {
-        isLocked = false;
-        startRouter();
-      });
-    }
-
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden' && pinEnabledCache && !suppressAutoLock) {
-        lockApp();
-      }
-    });
-
-    function route() {
-      var hash = window.location.hash || '#/home';
-      if (hash === '#/transactions') return renderTransactions(app);
-      if (hash === '#/settings') return renderSettings(app);
-      return listAccounts().then(function (accounts) {
-        if (accounts.length === 0) {
-          renderOnboarding(app, function () { route(); });
-          return;
-        }
-        return ensureDefaultCategories().then(function () { return renderHome(app); });
-      });
-    }
-
-    function startRouter() {
-      if (!routerBound) {
-        window.addEventListener('hashchange', route);
-        routerBound = true;
-      }
-      return route();
-    }
-
-    function showError(err) {
-      console.error(err);
-      app.textContent = '';
-      var wrap = document.createElement('div');
-      wrap.className = 'error';
-      var h2 = document.createElement('h2');
-      h2.textContent = 'Ошибка';
-      var pre = document.createElement('pre');
-      pre.textContent = String((err && err.stack) || (err && err.message) || err);
-      var btn = document.createElement('button');
-      btn.textContent = 'Перезагрузить';
-      btn.addEventListener('click', function () { location.reload(); });
-      wrap.appendChild(h2); wrap.appendChild(pre); wrap.appendChild(btn);
-      app.appendChild(wrap);
-    }
-
-    function registerSW() {
-      if (!('serviceWorker' in navigator)) return;
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-        .then(function (reg) {
-          var doUpdate = function () {
-            if (navigator.onLine) reg.update().catch(function () {});
-          };
-          doUpdate();
-          setInterval(doUpdate, 60000);
-          return navigator.serviceWorker.ready.catch(function () {});
-        })
-        .then(function (reg) {
-          if (reg && reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
-        })
-        .catch(function () {});
-    }
-
-    // ---- Init ----
-    openDB().then(function () {
-      window.addEventListener('error', function (e) { showError(e.error || e.message); });
-      window.addEventListener('unhandledrejection', function (e) {
-        var msg = String((e.reason && (e.reason.message || e.reason)) || '');
-        if (/sw\.js|ServiceWorker|Load failed|Failed to fetch/i.test(msg)) {
-          console.warn('Фоновое предупреждение:', msg);
-          return;
-        }
-        showError(e.reason);
-      });
-      registerSW();
-      return getSetting('hideAmounts', false);
-    }).then(function (hide) {
-      if (typeof hide === 'boolean') setHideAmountsLocal(hide);
-      return isPinEnabled();
-    }).then(function (pinOn) {
-      pinEnabledCache = !!pinOn;
-      if (pinOn) {
-        isLocked = true;
-        return renderPinLock(app, function () { isLocked = false; startRouter(); });
-      }
-      return startRouter();
-    }).catch(showError);
-  })();
-  </script>
-</body>
-</html>
+            : '<form id="pin-set-form" class="inline-form">'
