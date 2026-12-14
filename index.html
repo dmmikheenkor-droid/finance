@@ -7,505 +7,430 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Финансы">
-<meta name="theme-color" content="#1a1a2e">
+<meta name="theme-color" content="#0b1020">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>Финансы</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
-:root{--bg:#f4f4f8;--surface:#fff;--text:#111;--muted:#666;--border:#e3e3ea;--accent:#3b6cf6;--danger:#d33;--ok:#1f9d55;--radius:14px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root{--bg:#0f0f1a;--surface:#1a1a2e;--text:#eee;--muted:#999;--border:#2a2a3e;--accent:#6b8fff;--danger:#ff5c5c;--ok:#4ade80}}
+:root{--bg:#f3f5fb;--surf:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--acc:#6366f1;--ok:#10b981;--red:#ef4444;--warn:#f59e0b;--viol:#8b5cf6;--teal:#14b8a6;--r:16px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--surf:#151c33;--text:#e2e8f0;--muted:#94a3b8;--border:#243049;--acc:#818cf8;--ok:#34d399;--red:#fb7185;--warn:#fb923c;--viol:#a78bfa;--teal:#2dd4bf}}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;min-height:100vh;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
-#app{max-width:640px;margin:0 auto;overflow-x:hidden;padding:calc(16px + var(--st)) 16px calc(90px + var(--sb))}
+#app{max-width:640px;margin:0 auto;overflow-x:hidden;padding:calc(16px+var(--st)) 16px calc(110px+var(--sb))}
 .top h1{font-size:22px;margin:0 0 16px}
-.card{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:16px;border:1px solid var(--border)}
-.card h3{margin:0 0 12px;font-size:16px}
-.label{color:var(--muted);font-size:14px}.value{font-size:26px;font-weight:600;margin-top:4px}
-.section-title{font-size:15px;color:var(--muted);margin:24px 0 8px;text-transform:uppercase;letter-spacing:.04em}
-.account{display:flex;justify-content:space-between;align-items:center;background:var(--surface);padding:14px 16px;border-radius:var(--radius);border:1px solid var(--border);margin-bottom:8px;gap:8px}
-.account>div{min-width:0}
-.account-name{font-weight:500;overflow-wrap:anywhere}
-.account-role{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
-.account-balance{font-variant-numeric:tabular-nums;flex-shrink:0}
+.card{background:var(--surf);border-radius:var(--r);padding:16px;margin-bottom:16px;border:1px solid var(--border)}
+.card h3{margin:0 0 12px;font-size:15px;color:var(--muted);font-weight:600}
+.section-title{font-size:12px;color:var(--muted);margin:24px 0 8px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.hero{background:linear-gradient(135deg,#6366f1,#8b5cf6,#d946ef);color:#fff;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(99,102,241,.35);position:relative;overflow:hidden}
+@media(prefers-color-scheme:dark){.hero{background:linear-gradient(135deg,#312e81,#6d28d9,#a21caf);box-shadow:0 8px 24px rgba(139,92,246,.3)}}
+.hero-lbl{font-size:13px;opacity:.85}
+.hero-val{font-size:32px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.hero-delta{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(255,255,255,.2)}
+.hero-delta.up{background:rgba(16,185,129,.35)}
+.hero-delta.down{background:rgba(239,68,68,.35)}
+.acc{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;margin-bottom:10px;position:relative;overflow:hidden;color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+.bank-alfa{background:linear-gradient(135deg,#4a0d0d,#8b1a1a 60%,#b91c1c)}
+.bank-sber{background:linear-gradient(135deg,#052e16,#14532d 60%,#166534)}
+.bank-vtb{background:linear-gradient(135deg,#0a1628,#0e3a5c 60%,#004CBC)}
+.bank-cash{background:linear-gradient(135deg,#44403c,#78716c)}
+.bank-broker{background:linear-gradient(135deg,#2e1065,#6d28d9 60%,#8b5cf6)}
+.bank-other{background:linear-gradient(135deg,#312e81,#6366f1)}
+.acc::before{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+html:not(.no-anim) .bank-alfa::before{animation:sheen 9s ease-in-out infinite}
+html:not(.no-anim) .bank-sber .bank-emb{animation:breathe 7s ease-in-out infinite}
+html:not(.no-anim) .bank-vtb::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:stripe 12s linear infinite}
+html:not(.no-anim) .bank-broker::after{animation:dotRun 8s ease-in-out infinite}
+html:not(.no-anim) .bank-cash .bank-emb{animation:coinSpin 8s ease-in-out infinite}
+html:not(.no-anim) .bank-other::before{animation:sheen 14s ease-in-out infinite}
+html:not(.no-anim) .fab{animation:float 3s ease-in-out infinite}
+}
+@keyframes sheen{0%,85%,100%{transform:translateX(-120%)}92%{transform:translateX(120%)}}
+@keyframes stripe{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@keyframes breathe{0%,100%{filter:drop-shadow(0 0 0 rgba(34,197,94,0))}50%{filter:drop-shadow(0 0 12px rgba(34,197,94,.9))}}
+@keyframes coinSpin{0%,80%,100%{transform:rotateY(0)}88%{transform:rotateY(180deg)}}
+@keyframes dotRun{0%{background-position:-50% 0}50%{background-position:100% 0}100%{background-position:-50% 0}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.bank-broker::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#a78bfa,transparent);background-size:40% 100%;background-repeat:no-repeat;background-position:-50% 0}
+.bank-emb{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px}
+.bank-emb svg{width:100%;height:100%;display:block}
+.bank-info{flex:1;min-width:0}
+.bank-name{font-weight:600;overflow-wrap:anywhere;font-size:15px}
+.bank-role{font-size:12px;opacity:.8;margin-top:2px}
+.bank-bal{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;flex-shrink:0}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--border);color:var(--muted);margin-right:6px}
+.chip.ok{background:rgba(16,185,129,.15);color:var(--ok)}
+.chip.red{background:rgba(239,68,68,.15);color:var(--red)}
+.chip.warn{background:rgba(245,158,11,.15);color:var(--warn)}
 .muted{color:var(--muted)}
-.bottom-nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:10px 0 calc(10px + var(--sb));justify-content:space-around}
-.bottom-nav a{color:var(--muted);text-decoration:none;font-size:12px}
-.bottom-nav a.active{color:var(--accent)}
-.onboarding h1{font-size:24px;margin:0 0 4px}
-.onboarding form,.inline-form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--surf);border-top:1px solid var(--border);display:flex;padding:8px 0 calc(8px+var(--sb));justify-content:space-around;z-index:10;box-shadow:0 -2px 12px rgba(15,23,42,.04)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);text-decoration:none;font-size:10px;padding:4px 10px;border-radius:10px;transition:background .15s}
+.nav a svg{width:22px;height:22px}
+.nav a.active{color:var(--acc);background:rgba(99,102,241,.1)}
+.fab{position:fixed;right:16px;bottom:calc(74px+var(--sb));width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;font-size:28px;font-weight:300;cursor:pointer;box-shadow:0 6px 20px rgba(99,102,241,.5);z-index:11;display:flex;align-items:center;justify-content:center;line-height:1}
+.fab:active{transform:scale(.94)}
+.fab.hidden{display:none}
+.sheet-ov{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;z-index:100;opacity:0;transition:opacity .2s}
+.sheet-ov.open{display:flex;opacity:1}
+.sheet{background:var(--surf);width:100%;max-width:640px;margin:0 auto;border-radius:22px 22px 0 0;max-height:90vh;overflow-y:auto;transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);padding-bottom:calc(16px+var(--sb))}
+.sheet-ov.open .sheet{transform:translateY(0)}
+.sheet-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:10px auto 0}
+.sheet-body{padding:16px}
+.sheet-body h3{margin:0 0 12px;font-size:18px}
+.inline-form{display:flex;flex-direction:column;gap:10px}
 label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:6px}
-input,select{padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none}
+input,select{padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surf);color:var(--text);font-size:16px;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none}
 input[type="date"]{display:block;min-height:44px;line-height:1.2}
-button{padding:14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:16px;font-weight:500;cursor:pointer}
-button#skip,.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:10px 14px;font-size:15px;border-radius:10px;text-align:center;cursor:pointer}
-.btn-mini{padding:4px 10px;font-size:16px;border-radius:8px;background:transparent;color:var(--danger);border:1px solid var(--border);flex-shrink:0}
-.btn-mini-ok{padding:6px 10px;font-size:13px;border-radius:8px;background:transparent;color:var(--accent);border:1px solid var(--border);white-space:nowrap;flex-shrink:0}
-.form-row{display:flex;flex-direction:column;gap:10px}
-@media(min-width:540px){.form-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}}
-.toggle-row{display:flex;flex-direction:row;justify-content:space-between;align-items:center;font-size:15px;color:var(--text);margin:8px 0}
-.toggle-row input{width:22px;height:22px;padding:0}
-.error{padding:16px;background:#fee;color:#900;border-radius:var(--radius);margin:16px}
-.error pre{white-space:pre-wrap;font-size:12px}
-.progress{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:6px}
-.progress>div{height:100%;background:var(--accent)}.progress.over>div{background:var(--danger)}
-.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border);margin-right:6px}
-.pill.paid{color:var(--ok);border-color:var(--ok)}.pill.overdue{color:var(--danger);border-color:var(--danger)}
+button{padding:14px;border-radius:10px;border:none;background:var(--acc);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button:active{transform:scale(.97)}
+.btn-sec{background:var(--surf);color:var(--text);border:1px solid var(--border);padding:10px 14px;font-size:14px;border-radius:10px;text-align:center;cursor:pointer;display:inline-block}
+.btn-mini{padding:4px 10px;font-size:14px;border-radius:8px;background:rgba(239,68,68,.1);color:var(--red);border:none;flex-shrink:0;font-weight:600;cursor:pointer}
+.btn-ok{padding:6px 10px;font-size:13px;border-radius:8px;background:rgba(99,102,241,.1);color:var(--acc);border:none;white-space:nowrap;flex-shrink:0;font-weight:600;cursor:pointer}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row>*{min-width:0}
+.toggle{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin:8px 0;gap:8px}
+.toggle input{width:22px;height:22px;padding:0;flex-shrink:0}
+.err{padding:16px;background:#fee;color:#900;border-radius:var(--r);margin:16px}
+.err pre{white-space:pre-wrap;font-size:12px}
+.prog{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:6px}
+.prog>div{height:100%;background:var(--ok);transition:width .4s}
+.prog.mid>div{background:var(--warn)}
+.prog.bad>div{background:var(--red)}
+.op-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.op-row:last-child{border:none}
+.op-em{width:38px;height:38px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.op-info{flex:1;min-width:0}
+.op-name{font-weight:500;overflow-wrap:anywhere}
+.op-sub{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.op-amt{font-variant-numeric:tabular-nums;font-weight:600;flex-shrink:0}
+.op-amt.inc{color:var(--ok)}.op-amt.exp{color:var(--red)}.op-amt.trf{color:var(--acc)}
+.chart-bars{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0;background:var(--border)}
+.chart-bars>div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px}
+.legend>span{display:flex;align-items:center;gap:4px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.donut-wrap{display:flex;gap:16px;align-items:center;margin:8px 0}
+.donut{flex-shrink:0}
+.onboarding h1{font-size:24px;margin:0 0 4px}
+.upcoming-lbl{font-size:12px;color:var(--muted);margin-top:6px}
 </style>
 </head>
 <body>
 <div id="app"><div style="color:var(--muted);padding:16px">Загрузка…</div></div>
+<button class="fab hidden" id="fab" aria-label="Добавить">+</button>
+<div class="sheet-ov" id="sheet-ov"><div class="sheet"><div class="sheet-handle"></div><div class="sheet-body" id="sheet-body"></div></div></div>
 <script>
 (() => {
 'use strict';
-const DB_NAME='finance_pwa',DB_VERSION=2,CACHE_NAME='finance-pwa-v20';
+const DB_NAME='finance_pwa',DB_VERSION=2,CACHE_NAME='finance-pwa-v21';
 const STORES=['accounts','categories','transactions','settings','recurringPayments','budgets','loans','creditCards','debts'];
-const app=document.getElementById('app');
-let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false;
+const app=document.getElementById('app'),fab=document.getElementById('fab'),sheetOv=document.getElementById('sheet-ov'),sheetBody=document.getElementById('sheet-body');
+let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false,currentView='home';
 
 const openDB=()=>dbPromise||(dbPromise=new Promise((res,rej)=>{
   const req=indexedDB.open(DB_NAME,DB_VERSION);
   req.onerror=()=>rej(req.error);
-  req.onupgradeneeded=()=>{
-    const db=req.result;
-    STORES.forEach((name)=>{
-      if(!db.objectStoreNames.contains(name)){
-        db.createObjectStore(name,{keyPath:name==='settings'?'key':'id'});
-      }
-    });
-  };
+  req.onupgradeneeded=()=>{const db=req.result;STORES.forEach(n=>{if(!db.objectStoreNames.contains(n))db.createObjectStore(n,{keyPath:n==='settings'?'key':'id'});});};
   req.onsuccess=()=>res(req.result);
 }));
-
-const idbAll=(store)=>openDB().then((db)=>new Promise((res,rej)=>{
-  const r=db.transaction(store,'readonly').objectStore(store).getAll();
-  r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);
-}));
-const idbGet=(store,key)=>openDB().then((db)=>new Promise((res,rej)=>{
-  const r=db.transaction(store,'readonly').objectStore(store).get(key);
-  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
-}));
-const idbPut=(store,item)=>openDB().then((db)=>new Promise((res,rej)=>{
-  const t=db.transaction(store,'readwrite');t.objectStore(store).put(item);
-  t.oncomplete=()=>res(item);t.onerror=()=>rej(t.error);
-}));
-const idbAdd=(store,item)=>openDB().then((db)=>new Promise((res,rej)=>{
-  const t=db.transaction(store,'readwrite');t.objectStore(store).add(item);
-  t.oncomplete=()=>res(item);t.onerror=()=>rej(t.error);
-}));
+const idbAll=(s)=>openDB().then(db=>new Promise((res,rej)=>{const r=db.transaction(s,'readonly').objectStore(s).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);}));
+const idbGet=(s,k)=>openDB().then(db=>new Promise((res,rej)=>{const r=db.transaction(s,'readonly').objectStore(s).get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));
+const idbPut=(s,it)=>openDB().then(db=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).put(it);t.oncomplete=()=>res(it);t.onerror=()=>rej(t.error);}));
+const idbAdd=(s,it)=>openDB().then(db=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).add(it);t.oncomplete=()=>res(it);t.onerror=()=>rej(t.error);}));
 
 const newId=()=>crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isHide=()=>localStorage.getItem('hideAmounts')==='1';
 const setHideLocal=(v)=>localStorage.setItem('hideAmounts',v?'1':'0');
 const fmtMoney=(k)=>isHide()?'••• ₽':new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format((k||0)/100);
+const fmtShort=(k)=>{const v=Math.abs(k)/100;if(v>=1e6)return (k<0?'−':'')+(v/1e6).toFixed(1).replace('.',',')+' млн';if(v>=1e3)return (k<0?'−':'')+(v/1e3).toFixed(0)+' тыс';return (k<0?'−':'')+v.toFixed(0)+' ₽';};
 const parseRub=(s)=>{if(s==null||s==='')return 0;const n=parseFloat(String(s).replace(/\s|\u00a0/g,'').replace(',','.').replace(/[^\d.\-]/g,''));return isNaN(n)?0:Math.round(n*100);};
 const fmtDate=(iso)=>iso?new Date(iso).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
-const pad2=(n)=>(n<10?'0':'')+n;
-const dateStr=(d)=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
-const parseD=(s)=>{const p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2]);};
+const pad2=n=>(n<10?'0':'')+n;
+const dateStr=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const parseD=s=>{const p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2]);};
 const daysInMonth=(y,m)=>new Date(y,m+1,0).getDate();
 
-const getSetting=(k,d)=>idbGet('settings',k).then((r)=>r?r.value:d);
+const getSetting=(k,d)=>idbGet('settings',k).then(r=>r?r.value:d);
 const setSetting=(k,v)=>idbPut('settings',{key:k,value:v,updatedAt:new Date().toISOString()});
 
-const listAccounts=()=>idbAll('accounts').then((a)=>a.filter((x)=>!x.deletedAt&&!x.archived));
-const createAccount=(d)=>{
-  const now=new Date().toISOString();
-  return idbAdd('accounts',{id:newId(),name:String(d.name||'Счёт').trim(),bank:String(d.bank||'').trim(),type:d.type||'debit',role:d.role||'daily',initialBalance:d.initialBalance||0,currency:'RUB',includeInBalance:d.includeInBalance!==false,archived:false,createdAt:now,updatedAt:now,deletedAt:null});
+// Bank detection
+const bankType=(acc)=>{
+  const s=(acc.bank+' '+acc.name).toLowerCase();
+  if(/альфа|alfa/.test(s))return 'alfa';
+  if(/сбер|sber/.test(s))return 'sber';
+  if(/втб|vtb/.test(s))return 'vtb';
+  if(acc.type==='cash'||/нал|cash/.test(s))return 'cash';
+  if(acc.type==='broker'||acc.type==='iis'||acc.type==='investPocket'||acc.role==='retirement')return 'broker';
+  return 'other';
 };
+const bankLogo=(t)=>{
+  if(t==='alfa')return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#EF3124"/><text x="20" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="20" fill="#fff">А</text></svg>';
+  if(t==='sber')return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#21A038"/><path d="M12 20 L18 26 L28 14" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if(t==='vtb')return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#004CBC"/><text x="20" y="24.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="11" fill="#fff">ВТБ</text></svg>';
+  if(t==='cash')return '💵';
+  if(t==='broker')return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#8b5cf6"/><path d="M10 28 L16 22 L22 25 L30 12" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="12" r="2.5" fill="#fff"/></svg>';
+  return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#6366f1"/><text x="20" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#fff">₽</text></svg>';
+};
+// Category emoji
+const CAT_EMOJI={'Продукты':'🍔','Жильё и ЖКХ':'🏠','Транспорт':'🚗','Здоровье':'💊','Кафе и рестораны':'🍽','Развлечения':'🎁','Одежда':'👕','Связь и интернет':'📱','Кредиты и долги':'💳','Прочее (расход)':'📦','Зарплата':'💼','Прочий доход':'💰'};
+const catEmoji=(c)=>c.emoji||CAT_EMOJI[c.name]||(c.type==='income'?'💰':'📦');
 
+// Sheet system
+function openSheet(html,onReady){
+  sheetBody.innerHTML=html;
+  sheetOv.classList.add('open');
+  if(onReady)setTimeout(()=>onReady(sheetBody),20);
+}
+function closeSheet(){sheetOv.classList.remove('open');}
+sheetOv.addEventListener('click',e=>{if(e.target===sheetOv)closeSheet();});
+
+// Models
+const listAccounts=()=>idbAll('accounts').then(a=>a.filter(x=>!x.deletedAt&&!x.archived));
+const createAccount=d=>{const now=new Date().toISOString();return idbAdd('accounts',{id:newId(),name:String(d.name||'Счёт').trim(),bank:String(d.bank||'').trim(),type:d.type||'debit',role:d.role||'daily',initialBalance:d.initialBalance||0,currency:'RUB',includeInBalance:d.includeInBalance!==false,archived:false,createdAt:now,updatedAt:now,deletedAt:null});};
 const DEF_CATS=[['Продукты','expense',true],['Жильё и ЖКХ','expense',true],['Транспорт','expense',true],['Здоровье','expense',false],['Кафе и рестораны','expense',false],['Развлечения','expense',false],['Одежда','expense',false],['Связь и интернет','expense',true],['Кредиты и долги','expense',true],['Прочее (расход)','expense',false],['Зарплата','income',false],['Прочий доход','income',false]];
-const listCategories=(type)=>idbAll('categories').then((a)=>a.filter((x)=>!x.deletedAt&&!x.archived&&(!type||x.type===type)).sort((a,b)=>a.type.localeCompare(b.type)||a.name.localeCompare(b.name)));
-const createCategory=(d)=>{
-  const now=new Date().toISOString();
-  return idbAdd('categories',{id:newId(),name:String(d.name||'Категория').trim(),parentId:d.parentId||null,type:d.type==='income'?'income':'expense',mandatory:!!d.mandatory,archived:false,createdAt:now,updatedAt:now,deletedAt:null});
-};
-const ensureDefaultCategories=async()=>{
-  let items=await listCategories();
-  if(items.length)return items;
-  for(const [name,type,mandatory] of DEF_CATS)await createCategory({name,type,mandatory});
-  return listCategories();
-};
+const listCategories=(type)=>idbAll('categories').then(a=>a.filter(x=>!x.deletedAt&&!x.archived&&(!type||x.type===type)).sort((a,b)=>a.type.localeCompare(b.type)||a.name.localeCompare(b.name)));
+const createCategory=d=>{const now=new Date().toISOString();return idbAdd('categories',{id:newId(),name:String(d.name||'Категория').trim(),parentId:d.parentId||null,type:d.type==='income'?'income':'expense',mandatory:!!d.mandatory,emoji:d.emoji||'',archived:false,createdAt:now,updatedAt:now,deletedAt:null});};
+const ensureDefaultCategories=async()=>{let items=await listCategories();if(items.length)return items;for(const [name,type,mandatory] of DEF_CATS)await createCategory({name,type,mandatory,emoji:CAT_EMOJI[name]||''});return listCategories();};
+const listTransactions=(f={})=>idbAll('transactions').then(a=>a.filter(x=>!x.deletedAt&&(!f.accountId||x.accountId===f.accountId)&&(!f.toAccountId||x.toAccountId===f.toAccountId)&&(!f.type||x.type===f.type)&&(!f.from||x.date>=f.from)&&(!f.to||x.date<=f.to)).sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt))));
+const createTransaction=d=>{const now=new Date().toISOString();return idbAdd('transactions',{id:newId(),type:d.type,amount:d.amount,accountId:d.accountId,toAccountId:d.type==='transfer'?d.toAccountId:null,categoryId:d.type==='transfer'?null:(d.categoryId||null),date:d.date||dateStr(new Date()),comment:String(d.comment||''),tags:[],source:'manual',externalId:null,createdAt:now,updatedAt:now,deletedAt:null});};
+const deleteTransaction=async id=>{const x=await idbGet('transactions',id);if(x){x.deletedAt=new Date().toISOString();x.updatedAt=x.deletedAt;await idbPut('transactions',x);}};
+const computeAccountBalance=async(accountId,account)=>{let bal=(account&&account.initialBalance)||0;for(const t of await listTransactions({accountId})){if(t.type==='income')bal+=t.amount;else bal-=t.amount;}for(const t of await listTransactions({toAccountId:accountId})){if(t.type==='transfer')bal+=t.amount;}return bal;};
 
-const listTransactions=(f={})=>idbAll('transactions').then((a)=>a.filter((x)=>!x.deletedAt&&(!f.accountId||x.accountId===f.accountId)&&(!f.toAccountId||x.toAccountId===f.toAccountId)&&(!f.type||x.type===f.type)&&(!f.from||x.date>=f.from)&&(!f.to||x.date<=f.to)).sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt))));
-const createTransaction=(d)=>{
-  const now=new Date().toISOString();
-  return idbAdd('transactions',{id:newId(),type:d.type,amount:d.amount,accountId:d.accountId,toAccountId:d.type==='transfer'?d.toAccountId:null,categoryId:d.type==='transfer'?null:(d.categoryId||null),date:d.date||dateStr(new Date()),comment:String(d.comment||''),tags:[],source:'manual',externalId:null,createdAt:now,updatedAt:now,deletedAt:null});
-};
-const deleteTransaction=async(id)=>{const x=await idbGet('transactions',id);if(x){x.deletedAt=new Date().toISOString();x.updatedAt=x.deletedAt;await idbPut('transactions',x);}};
-const computeAccountBalance=async(accountId,account)=>{
-  let bal=(account&&account.initialBalance)||0;
-  for(const t of await listTransactions({accountId})){
-    if(t.type==='income')bal+=t.amount;else bal-=t.amount;
-  }
-  for(const t of await listTransactions({toAccountId:accountId})){
-    if(t.type==='transfer')bal+=t.amount;
-  }
-  return bal;
-};
+// PIN & crypto
+const bufToHex=buf=>Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+const hexToBuf=hex=>{const a=new Uint8Array(hex.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(hex.substr(i*2,2),16);return a;};
+const derivePin=async(pin,saltHex,iter=310000)=>{const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:hexToBuf(saltHex),iterations:iter,hash:'SHA-256'},km,256);return bufToHex(bits);};
+const isPinEnabled=async()=>{if(localStorage.getItem('pinOn')==='1'&&localStorage.getItem('pinSalt')&&localStorage.getItem('pinHash'))return true;const dbPin=await getSetting('pinEnabled',false);if(dbPin){const salt=await getSetting('pinSalt',null),hash=await getSetting('pinHash',null);if(salt&&hash)return true;}return false;};
+const setPin=async pin=>{if(!/^\d{4,8}$/.test(String(pin)))throw new Error('PIN: 4–8 цифр');const saltHex=bufToHex(crypto.getRandomValues(new Uint8Array(16)));const hash=await derivePin(pin,saltHex,310000);await setSetting('pinSalt',saltHex);await setSetting('pinHash',hash);await setSetting('pinEnabled',true);localStorage.setItem('pinOn','1');localStorage.setItem('pinSalt',saltHex);localStorage.setItem('pinHash',hash);};
+const verifyPin=async pin=>{const attempts=+(localStorage.getItem('pinFailAttempts')||0),lockedUntil=+(localStorage.getItem('pinLockedUntil')||0);if(Date.now()<lockedUntil)throw new Error('Слишком много попыток. Подождите '+Math.ceil((lockedUntil-Date.now())/1000)+' с.');const salt=localStorage.getItem('pinSalt')||await getSetting('pinSalt',null);const expected=localStorage.getItem('pinHash')||await getSetting('pinHash',null);if(!salt||!expected)return false;const actual=await derivePin(pin,salt,310000);if(actual===expected){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil','0');return true;}const n=attempts+1;if(n>=5){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil',String(Date.now()+30000));}else localStorage.setItem('pinFailAttempts',String(n));return false;};
+const disablePin=async()=>{await setSetting('pinEnabled',false);await setSetting('pinHash',null);await setSetting('pinSalt',null);localStorage.removeItem('pinOn');localStorage.removeItem('pinSalt');localStorage.removeItem('pinHash');};
 
-const bufToHex=(buf)=>Array.from(new Uint8Array(buf)).map((b)=>b.toString(16).padStart(2,'0')).join('');
-const hexToBuf=(hex)=>{const a=new Uint8Array(hex.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(hex.substr(i*2,2),16);return a;};
-const derivePin=async(pin,saltHex,iter=310000)=>{
-  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:hexToBuf(saltHex),iterations:iter,hash:'SHA-256'},km,256);
-  return bufToHex(bits);
-};
-const isPinEnabled=async()=>{
-  if(localStorage.getItem('pinOn')==='1'&&localStorage.getItem('pinSalt')&&localStorage.getItem('pinHash'))return true;
-  const dbPin=await getSetting('pinEnabled',false);
-  if(dbPin){
-    const salt=await getSetting('pinSalt',null),hash=await getSetting('pinHash',null);
-    if(salt&&hash)return true;
-  }
-  return false;
-};
-const setPin=async(pin)=>{
-  if(!/^\d{4,8}$/.test(String(pin)))throw new Error('PIN: 4–8 цифр');
-  const saltHex=bufToHex(crypto.getRandomValues(new Uint8Array(16)));
-  const hash=await derivePin(pin,saltHex,310000);
-  await setSetting('pinSalt',saltHex);
-  await setSetting('pinHash',hash);
-  await setSetting('pinEnabled',true);
-  localStorage.setItem('pinOn','1');
-  localStorage.setItem('pinSalt',saltHex);
-  localStorage.setItem('pinHash',hash);
-};
-const verifyPin=async(pin)=>{
-  const attempts=+(localStorage.getItem('pinFailAttempts')||0),lockedUntil=+(localStorage.getItem('pinLockedUntil')||0);
-  if(Date.now()<lockedUntil)throw new Error('Слишком много попыток. Подождите '+Math.ceil((lockedUntil-Date.now())/1000)+' с.');
-  const salt=localStorage.getItem('pinSalt')||await getSetting('pinSalt',null);
-  const expected=localStorage.getItem('pinHash')||await getSetting('pinHash',null);
-  if(!salt||!expected)return false;
-  const actual=await derivePin(pin,salt,310000);
-  if(actual===expected){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil','0');return true;}
-  const n=attempts+1;
-  if(n>=5){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil',String(Date.now()+30000));}
-  else localStorage.setItem('pinFailAttempts',String(n));
-  return false;
-};
-const disablePin=async()=>{
-  await setSetting('pinEnabled',false);
-  await setSetting('pinHash',null);
-  await setSetting('pinSalt',null);
-  localStorage.removeItem('pinOn');
-  localStorage.removeItem('pinSalt');
-  localStorage.removeItem('pinHash');
-};
+// Backup
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>{const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;};
+const encryptBackup=async(plain,pwd)=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(plain));return {meta:{format:'finance-pwa-backup-enc',schemaVersion:2,createdAt:new Date().toISOString(),kdf:'PBKDF2-SHA256',iterations:100000,salt:bufToHex(salt),iv:bufToHex(iv)},ciphertext:b64(ct)};};
+const decryptBackup=async(obj,pwd)=>{const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:hexToBuf(obj.meta.salt),iterations:obj.meta.iterations||100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:hexToBuf(obj.meta.iv)},key,unb64(obj.ciphertext));return new TextDecoder().decode(plain);};
+const collectData=async()=>{const data={};for(const s of STORES){let arr=await idbAll(s);if(s==='settings')arr=arr.filter(x=>!/^pin/.test(x.key));data[s]=arr;}return data;};
+const downloadJson=(obj,name)=>{const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);};
+const doExport=async pwd=>{const data=await collectData();const payload={meta:{format:'finance-pwa-backup',schemaVersion:2,createdAt:new Date().toISOString()},data};if(pwd)downloadJson(await encryptBackup(JSON.stringify(payload,null,2),pwd),'finance-backup-enc-'+dateStr(new Date())+'.json');else downloadJson(payload,'finance-backup-'+dateStr(new Date())+'.json');};
+const sanitizeItem=(store,item)=>{if(!item||typeof item!=='object')throw new Error('Некорректная запись');const out={};for(const [k,v] of Object.entries(item))if(!['__proto__','constructor','prototype'].includes(k))out[k]=v;if(store==='settings'&&(/^pin/.test(out.key)||typeof out.key!=='string'))return null;if(store==='transactions'){if(!['income','expense','transfer'].includes(out.type)||!Number.isInteger(out.amount)||out.amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(out.date)||!out.id)throw new Error('Некорректная операция');}return out;};
+const importBackupFile=async file=>{if(file.size>20*1024*1024)throw new Error('Файл больше 20 МБ');let obj=JSON.parse(await file.text());if(!obj?.meta)throw new Error('Неизвестный формат');if(obj.meta.format==='finance-pwa-backup-enc'){const pwd=prompt('Пароль для расшифровки:');if(!pwd)throw new Error('Пароль не введён');obj=JSON.parse(await decryptBackup(obj,pwd));}if(obj.meta.format!=='finance-pwa-backup')throw new Error('Неизвестный формат');if(!confirm('Перед импортом будет скачан авто-бэкап. Продолжить?'))return false;await doExport('');const raw=obj.data||{},data={};for(const s of STORES){const arr=Array.isArray(raw[s])?raw[s]:[];data[s]=arr.map(it=>sanitizeItem(s,it)).filter(Boolean);}if(!confirm('Заменить данные?\n'+STORES.map(s=>s+': '+data[s].length).join(', ')))return false;const keepPinDb=await idbAll('settings').then(a=>a.filter(x=>/^pin/.test(x.key)));const keepPinLs={pinOn:localStorage.getItem('pinOn'),pinSalt:localStorage.getItem('pinSalt'),pinHash:localStorage.getItem('pinHash')};const db=await openDB();await new Promise((res,rej)=>{const t=db.transaction(STORES,'readwrite');STORES.forEach(s=>{const st=t.objectStore(s);st.clear();data[s].forEach(it=>st.put(it));});keepPinDb.forEach(p=>t.objectStore('settings').put(p));t.oncomplete=res;t.onerror=()=>rej(t.error);});if(keepPinLs.pinOn==='1'&&keepPinLs.pinSalt&&keepPinLs.pinHash){localStorage.setItem('pinOn','1');localStorage.setItem('pinSalt',keepPinLs.pinSalt);localStorage.setItem('pinHash',keepPinLs.pinHash);await setSetting('pinEnabled',true);await setSetting('pinSalt',keepPinLs.pinSalt);await setSetting('pinHash',keepPinLs.pinHash);}return true;};
 
-const b64=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf)));
-const unb64=(s)=>{const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;};
-const encryptBackup=async(plain,pwd)=>{
-  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);
-  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(plain));
-  return {meta:{format:'finance-pwa-backup-enc',schemaVersion:2,createdAt:new Date().toISOString(),kdf:'PBKDF2-SHA256',iterations:100000,salt:bufToHex(salt),iv:bufToHex(iv)},ciphertext:b64(ct)};
+// Recurring/loans/cards/debts/budgets
+const listRecurring=()=>idbAll('recurringPayments').then(a=>a.filter(x=>!x.deletedAt&&x.active!==false));
+const createRecurring=d=>{const now=new Date().toISOString();return idbAdd('recurringPayments',{id:newId(),name:String(d.name||'Платёж').trim(),amount:d.amount||0,categoryId:d.categoryId||null,accountId:d.accountId||null,periodicity:d.periodicity||'monthly',nMonths:d.nMonths||1,dayOfMonth:d.dayOfMonth||1,startDate:d.startDate||dateStr(new Date()),endDate:d.endDate||null,active:true,paidDates:[],lastPaidDate:null,createdAt:now,updatedAt:now,deletedAt:null});};
+const datesInMonth=(p,y,m)=>{const res=[],start=p.startDate?parseD(p.startDate):null,end=p.endDate?parseD(p.endDate):null,day=p.dayOfMonth||1;if(p.periodicity==='monthly'){const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));if((!start||d>=start)&&(!end||d<=end))res.push(d);}else if(p.periodicity==='yearly'){if(start&&m===start.getMonth()){const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));if(d>=start&&(!end||d<=end))res.push(d);}}else if(p.periodicity==='everyNMonths'&&start){const diff=(y-start.getFullYear())*12+(m-start.getMonth());if(diff>=0&&diff%(p.nMonths||1)===0){const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));if(!end||d<=end)res.push(d);}}return res;};
+const payRecurring=async(p,ds)=>{await createTransaction({type:'expense',amount:p.amount,accountId:p.accountId,categoryId:p.categoryId,date:ds,comment:'Обязательный платёж: '+p.name});p.paidDates=p.paidDates||[];if(!p.paidDates.includes(ds))p.paidDates.push(ds);p.lastPaidDate=ds;p.updatedAt=new Date().toISOString();await idbPut('recurringPayments',p);};
+
+const listLoans=()=>idbAll('loans').then(a=>a.filter(x=>!x.deletedAt));
+const buildSchedule=loan=>{const p=loan.currentDebt||loan.principal,rate=(loan.rate||0)/100/12,term=loan.termMonths||12,start=parseD(loan.startDate);const out=[];let rem=p;if(loan.paymentType==='annuity'){let pay=rate>0?p*rate/(1-Math.pow(1+rate,-term)):p/term;for(let i=0;i<term;i++){const interest=rem*rate;let principalPart=pay-interest;if(i===term-1){principalPart=rem;pay=principalPart+interest;}rem-=principalPart;out.push({date:dateStr(new Date(start.getFullYear(),start.getMonth()+i,start.getDate())),total:Math.round(pay),principal:Math.round(principalPart),interest:Math.round(interest),remaining:Math.max(0,Math.round(rem))});}}else{const pp=p/term;for(let i=0;i<term;i++){const interest=rem*rate,total=pp+interest;rem-=pp;out.push({date:dateStr(new Date(start.getFullYear(),start.getMonth()+i,start.getDate())),total:Math.round(total),principal:Math.round(pp),interest:Math.round(interest),remaining:Math.max(0,Math.round(rem))});}}return out;};
+const createLoan=d=>{const now=new Date().toISOString();const loan={id:newId(),name:String(d.name||'Кредит').trim(),principal:d.principal||0,rate:d.rate||0,termMonths:d.termMonths||12,startDate:d.startDate||dateStr(new Date()),paymentType:d.paymentType||'annuity',currentDebt:d.principal||0,prepayments:[],createdAt:now,updatedAt:now,deletedAt:null};loan.schedule=buildSchedule(loan);return idbAdd('loans',loan);};
+const prepayLoan=async(loan,amount,accId,catId)=>{loan.currentDebt=Math.max(0,(loan.currentDebt||loan.principal)-amount);loan.prepayments=loan.prepayments||[];loan.prepayments.push({date:dateStr(new Date()),amount});loan.schedule=buildSchedule(loan);loan.updatedAt=new Date().toISOString();await idbPut('loans',loan);if(accId)await createTransaction({type:'expense',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Досрочное погашение: '+loan.name});};
+
+const listCards=()=>idbAll('creditCards').then(a=>a.filter(x=>!x.deletedAt));
+const createCard=async d=>{const acc=await createAccount({name:d.name,type:'creditCard',role:'debt',initialBalance:0});const now=new Date().toISOString();return idbAdd('creditCards',{id:newId(),name:String(d.name||'Кредитка').trim(),accountId:acc.id,limit:d.limit||0,gracePeriodDays:d.gracePeriodDays||55,statementDay:d.statementDay||1,minPaymentPercent:d.minPaymentPercent||5,createdAt:now,updatedAt:now,deletedAt:null});};
+
+const listDebts=()=>idbAll('debts').then(a=>a.filter(x=>!x.deletedAt));
+const createDebt=d=>{const now=new Date().toISOString();return idbAdd('debts',{id:newId(),name:String(d.name||'Долг').trim(),direction:d.direction==='owed_to_me'?'owed_to_me':'i_owe',counterparty:String(d.counterparty||'').trim(),amount:d.amount||0,remaining:d.amount||0,dueDate:d.dueDate||null,repayments:[],createdAt:now,updatedAt:now,deletedAt:null});};
+const repayDebt=async(debt,amount,accId,catId)=>{debt.remaining=Math.max(0,debt.remaining-amount);debt.repayments=debt.repayments||[];debt.repayments.push({date:dateStr(new Date()),amount});debt.updatedAt=new Date().toISOString();await idbPut('debts',debt);if(accId){if(debt.direction==='i_owe')await createTransaction({type:'expense',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Возврат долга: '+debt.name});else await createTransaction({type:'income',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Возврат долга мне: '+debt.name});}};
+
+const listBudgets=period=>idbAll('budgets').then(a=>a.filter(x=>!x.deletedAt&&x.period===period));
+const createBudget=d=>{const now=new Date().toISOString();return idbAdd('budgets',{id:newId(),categoryId:d.categoryId,period:d.period,limit:d.limit||0,createdAt:now,updatedAt:now,deletedAt:null});};
+
+// Navigation
+const NAV_SVG={
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12 L12 3 L21 12"/><path d="M5 10 V21 H19 V10"/></svg>',
+  tx:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h14M7 17h14M3 7l4-4m0 0L3 7m4-4v8M21 17l-4 4m0 0l4-4m-4 4v-8"/></svg>',
+  pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 };
-const decryptBackup=async(obj,pwd)=>{
-  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:hexToBuf(obj.meta.salt),iterations:obj.meta.iterations||100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
-  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:hexToBuf(obj.meta.iv)},key,unb64(obj.ciphertext));
-  return new TextDecoder().decode(plain);
-};
-const collectData=async()=>{
-  const data={};
-  for(const s of STORES){
-    let arr=await idbAll(s);
-    if(s==='settings')arr=arr.filter((x)=!/^pin/.test(x.key));
-    data[s]=arr;
-  }
-  return data;
-};
-const downloadJson=(obj,name)=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download=name;a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),10000);
-};
-const doExport=async(pwd)=>{
-  const data=await collectData();
-  const payload={meta:{format:'finance-pwa-backup',schemaVersion:2,createdAt:new Date().toISOString()},data};
-  if(pwd)downloadJson(await encryptBackup(JSON.stringify(payload,null,2),pwd),'finance-backup-enc-'+dateStr(new Date())+'.json');
-  else downloadJson(payload,'finance-backup-'+dateStr(new Date())+'.json');
-};
-const sanitizeItem=(store,item)=>{
-  if(!item||typeof item!=='object')throw new Error('Некорректная запись');
-  const out={};
-  for(const [k,v] of Object.entries(item))if(!['__proto__','constructor','prototype'].includes(k))out[k]=v;
-  if(store==='settings'&&(/^pin/.test(out.key)||typeof out.key!=='string'))return null;
-  if(store==='transactions'){
-    if(!['income','expense','transfer'].includes(out.type)||!Number.isInteger(out.amount)||out.amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(out.date)||!out.id)throw new Error('Некорректная операция в бэкапе');
-  }
-  return out;
-};
-const importBackupFile=async(file)=>{
-  if(file.size>20*1024*1024)throw new Error('Файл больше 20 МБ');
-  let obj=JSON.parse(await file.text());
-  if(!obj?.meta)throw new Error('Неизвестный формат');
-  if(obj.meta.format==='finance-pwa-backup-enc'){
-    const pwd=prompt('Введите пароль для расшифровки бэкапа:');if(!pwd)throw new Error('Пароль не введён');
-    obj=JSON.parse(await decryptBackup(obj,pwd));
-  }
-  if(obj.meta.format!=='finance-pwa-backup')throw new Error('Неизвестный формат');
-  if(!confirm('Перед импортом будет скачан авто-бэкап текущих данных. Продолжить?'))return false;
-  await doExport('');
-  const raw=obj.data||{},data={};
-  for(const s of STORES){
-    const arr=Array.isArray(raw[s])?raw[s]:[];
-    data[s]=arr.map((it)=>sanitizeItem(s,it)).filter(Boolean);
-  }
-  if(!confirm('Заменить текущие данные?\n\n'+STORES.map((s)=>s+': '+data[s].length).join(', ')))return false;
-  const keepPinDb=await idbAll('settings').then((a)=>a.filter((x)=>/^pin/.test(x.key)));
-  const keepPinLs={pinOn:localStorage.getItem('pinOn'),pinSalt:localStorage.getItem('pinSalt'),pinHash:localStorage.getItem('pinHash')};
-  const db=await openDB();
-  await new Promise((res,rej)=>{
-    const t=db.transaction(STORES,'readwrite');
-    STORES.forEach((s)=>{
-      const st=t.objectStore(s);st.clear();
-      data[s].forEach((it)=>st.put(it));
-    });
-    keepPinDb.forEach((p)=>t.objectStore('settings').put(p));
-    t.oncomplete=res;t.onerror=()=>rej(t.error);
+const nav=active=>`<nav class="nav">
+<a href="#/home" class="${active==='#/home'?'active':''}">${NAV_SVG.home}<span>Главная</span></a>
+<a href="#/transactions" class="${active==='#/transactions'?'active':''}">${NAV_SVG.tx}<span>Операции</span></a>
+<a href="#/payments" class="${active==='#/payments'?'active':''}">${NAV_SVG.pay}<span>Платежи</span></a>
+<a href="#/settings" class="${active==='#/settings'?'active':''}">${NAV_SVG.settings}<span>Настройки</span></a>
+</nav>`;
+
+const ROLE_LABEL={daily:'Повседневный',pillow:'Подушка',retirement:'На старость',debt:'Долг',other:'Прочее'};
+const showFab=v=>fab.classList.toggle('hidden',!v);
+
+// Charts
+const SEG_COLORS={cash:'#10b981',pillow:'#14b8a6',invest:'#8b5cf6',debt:'#f59e0b'};
+function computeStructure(withBal,loans,debts){
+  let cash=0,pillow=0,invest=0;
+  withBal.forEach(x=>{
+    const role=x.a.role,type=x.a.type;
+    if(role==='pillow')pillow+=x.bal;
+    else if(role==='retirement'||type==='broker'||type==='iis'||type==='investPocket'||type==='deposit')invest+=x.bal;
+    else if(role==='daily'||role==='other')cash+=x.bal;
   });
-  if(keepPinLs.pinOn==='1'&&keepPinLs.pinSalt&&keepPinLs.pinHash){
-    localStorage.setItem('pinOn','1');
-    localStorage.setItem('pinSalt',keepPinLs.pinSalt);
-    localStorage.setItem('pinHash',keepPinLs.pinHash);
-    await setSetting('pinEnabled',true);
-    await setSetting('pinSalt',keepPinLs.pinSalt);
-    await setSetting('pinHash',keepPinLs.pinHash);
-  }
-  return true;
-};
+  let debtSum=loans.reduce((s,l)=>s+(l.currentDebt||0),0);
+  debts.forEach(d=>{if(d.direction==='i_owe')debtSum+=(d.remaining||0);});
+  return [
+    {key:'cash',label:'Деньги',value:Math.max(0,cash),color:SEG_COLORS.cash},
+    {key:'pillow',label:'Подушка',value:Math.max(0,pillow),color:SEG_COLORS.pillow},
+    {key:'invest',label:'Инвестиции',value:Math.max(0,invest),color:SEG_COLORS.invest},
+    {key:'debt',label:'Долги',value:Math.max(0,debtSum),color:SEG_COLORS.debt}
+  ].filter(s=>s.value>0);
+}
+function barChartHtml(segs){
+  const total=segs.reduce((s,x)=>s+x.value,0);
+  if(total<=0)return '<p class="muted">Нет данных.</p>';
+  const bars=segs.map(s=>`<div style="width:${(s.value/total*100).toFixed(1)}%;background:${s.color}"></div>`).join('');
+  const legend=segs.map(s=>`<span><i style="background:${s.color}"></i>${s.label}: ${fmtShort(s.value)}</span>`).join('');
+  return `<div class="chart-bars">${bars}</div><div class="legend">${legend}</div>`;
+}
+function donutChartHtml(segs){
+  const total=segs.reduce((s,x)=>s+x.value,0);
+  if(total<=0)return '<p class="muted">Нет данных.</p>';
+  const r=40,c=2*Math.PI*r;let off=0;
+  const circles=segs.map(s=>{const dash=s.value/total*c;const el=`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${dash.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 50 50)"/>`;off+=dash;return el;}).join('');
+  const legend=segs.map(s=>`<span><i style="background:${s.color}"></i>${s.label}: ${fmtShort(s.value)}</span>`).join('');
+  return `<div class="donut-wrap"><svg class="donut" width="120" height="120" viewBox="0 0 100 100">${circles}</svg><div class="legend" style="flex-direction:column">${legend}</div></div>`;
+}
 
-const listRecurring=()=>idbAll('recurringPayments').then((a)=>a.filter((x)=>!x.deletedAt&&x.active!==false));
-const createRecurring=(d)=>{
-  const now=new Date().toISOString();
-  return idbAdd('recurringPayments',{id:newId(),name:String(d.name||'Платёж').trim(),amount:d.amount||0,categoryId:d.categoryId||null,accountId:d.accountId||null,periodicity:d.periodicity||'monthly',nMonths:d.nMonths||1,dayOfMonth:d.dayOfMonth||1,startDate:d.startDate||dateStr(new Date()),endDate:d.endDate||null,active:true,paidDates:[],lastPaidDate:null,createdAt:now,updatedAt:now,deletedAt:null});
-};
-const datesInMonth=(p,y,m)=>{
-  const res=[],start=p.startDate?parseD(p.startDate):null,end=p.endDate?parseD(p.endDate):null,day=p.dayOfMonth||1;
-  if(p.periodicity==='monthly'){
-    const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));
-    if((!start||d>=start)&&(!end||d<=end))res.push(d);
-  }else if(p.periodicity==='yearly'){
-    if(start&&m===start.getMonth()){
-      const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));
-      if(d>=start&&(!end||d<=end))res.push(d);
-    }
-  }else if(p.periodicity==='everyNMonths'&&start){
-    const diff=(y-start.getFullYear())*12+(m-start.getMonth());
-    if(diff>=0&&diff%(p.nMonths||1)===0){
-      const d=new Date(y,m,Math.min(day,daysInMonth(y,m)));
-      if(!end||d<=end)res.push(d);
-    }
-  }
-  return res;
-};
-const payRecurring=async(p,ds)=>{
-  await createTransaction({type:'expense',amount:p.amount,accountId:p.accountId,categoryId:p.categoryId,date:ds,comment:'Обязательный платёж: '+p.name});
-  p.paidDates=p.paidDates||[];if(!p.paidDates.includes(ds))p.paidDates.push(ds);
-  p.lastPaidDate=ds;p.updatedAt=new Date().toISOString();
-  await idbPut('recurringPayments',p);
-};
+// FAB - transaction sheet
+function openTxSheet(){
+  const state={accounts:[],cats:[]};
+  Promise.all([listAccounts(),ensureDefaultCategories()]).then(([accs,cats])=>{
+    state.accounts=accs;state.cats=cats;
+    if(!accs.length){closeSheet();alert('Сначала добавьте счёт в настройках');return;}
+    const accOpts=accs.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+    openSheet(`<h3>Новая операция</h3>
+    <form id="f" class="inline-form">
+    <div class="row"><label>Тип<select name="type" id="t"><option value="expense">Расход</option><option value="income">Доход</option><option value="transfer">Перевод</option></select></label>
+    <label>Сумма, ₽<input name="amount" inputmode="decimal" required placeholder="0,00" autofocus></label></div>
+    <div class="row"><label>Счёт<select name="accountId">${accOpts}</select></label>
+    <label id="to-w" style="display:none">Куда<select name="toAccountId">${accOpts}</select></label></div>
+    <div class="row"><label id="cat-w">Категория<select name="categoryId" id="c"></select></label>
+    <label>Дата<input name="date" type="date" value="${dateStr(new Date())}"></label></div>
+    <label>Комментарий<input name="comment" placeholder="необязательно"></label>
+    <button type="submit">Добавить</button></form>`,
+    body=>{
+      const t=body.querySelector('#t'),toW=body.querySelector('#to-w'),catW=body.querySelector('#cat-w'),catSel=body.querySelector('#c');
+      const fillCats=type=>{catSel.innerHTML=cats.filter(c=>c.type===type).map(c=>`<option value="${esc(c.id)}">${catEmoji(c)} ${esc(c.name)}</option>`).join('');};
+      fillCats('expense');
+      t.onchange=()=>{const tr=t.value==='transfer';toW.style.display=tr?'':'none';catW.style.display=tr?'none':'';if(!tr)fillCats(t.value);};
+      body.querySelector('#f').onsubmit=async e=>{
+        e.preventDefault();const fd=new FormData(e.target),type=fd.get('type'),amount=parseRub(fd.get('amount'));
+        if(amount<=0)return;
+        if(type==='transfer'&&fd.get('accountId')===fd.get('toAccountId')){alert('Выберите разные счета');return;}
+        await createTransaction({type,amount,accountId:fd.get('accountId'),toAccountId:type==='transfer'?fd.get('toAccountId'):null,categoryId:type==='transfer'?null:fd.get('categoryId'),date:fd.get('date'),comment:fd.get('comment')});
+        closeSheet();route();
+      };
+    });
+  });
+}
+fab.onclick=openTxSheet;
 
-const listLoans=()=>idbAll('loans').then((a)=>a.filter((x)=>!x.deletedAt));
-const buildSchedule=(loan)=>{
-  const p=loan.currentDebt||loan.principal,rate=(loan.rate||0)/100/12,term=loan.termMonths||12,start=parseD(loan.startDate);
-  const out=[];let rem=p;
-  if(loan.paymentType==='annuity'){
-    let pay=rate>0?p*rate/(1-Math.pow(1+rate,-term)):p/term;
-    for(let i=0;i<term;i++){
-      const interest=rem*rate;let principalPart=pay-interest;
-      if(i===term-1){principalPart=rem;pay=principalPart+interest;}
-      rem-=principalPart;
-      out.push({date:dateStr(new Date(start.getFullYear(),start.getMonth()+i,start.getDate())),total:Math.round(pay),principal:Math.round(principalPart),interest:Math.round(interest),remaining:Math.max(0,Math.round(rem))});
-    }
-  }else{
-    const principalPart=p/term;
-    for(let i=0;i<term;i++){
-      const interest=rem*rate,total=principalPart+interest;rem-=principalPart;
-      out.push({date:dateStr(new Date(start.getFullYear(),start.getMonth()+i,start.getDate())),total:Math.round(total),principal:Math.round(principalPart),interest:Math.round(interest),remaining:Math.max(0,Math.round(rem))});
-    }
-  }
-  return out;
-};
-const createLoan=(d)=>{
-  const now=new Date().toISOString();
-  const loan={id:newId(),name:String(d.name||'Кредит').trim(),principal:d.principal||0,rate:d.rate||0,termMonths:d.termMonths||12,startDate:d.startDate||dateStr(new Date()),paymentType:d.paymentType||'annuity',currentDebt:d.principal||0,prepayments:[],createdAt:now,updatedAt:now,deletedAt:null};
-  loan.schedule=buildSchedule(loan);
-  return idbAdd('loans',loan);
-};
-const prepayLoan=async(loan,amount,accId,catId)=>{
-  loan.currentDebt=Math.max(0,(loan.currentDebt||loan.principal)-amount);
-  loan.prepayments=loan.prepayments||[];
-  loan.prepayments.push({date:dateStr(new Date()),amount});
-  loan.schedule=buildSchedule(loan);
-  loan.updatedAt=new Date().toISOString();
-  await idbPut('loans',loan);
-  if(accId)await createTransaction({type:'expense',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Досрочное погашение: '+loan.name});
-};
-
-const listCards=()=>idbAll('creditCards').then((a)=>a.filter((x)=>!x.deletedAt));
-const createCard=async(d)=>{
-  const acc=await createAccount({name:d.name,type:'creditCard',role:'debt',initialBalance:0});
-  const now=new Date().toISOString();
-  return idbAdd('creditCards',{id:newId(),name:String(d.name||'Кредитка').trim(),accountId:acc.id,limit:d.limit||0,gracePeriodDays:d.gracePeriodDays||55,statementDay:d.statementDay||1,minPaymentPercent:d.minPaymentPercent||5,createdAt:now,updatedAt:now,deletedAt:null});
-};
-
-const listDebts=()=>idbAll('debts').then((a)=>a.filter((x)=>!x.deletedAt));
-const createDebt=(d)=>{
-  const now=new Date().toISOString();
-  return idbAdd('debts',{id:newId(),name:String(d.name||'Долг').trim(),direction:d.direction==='owed_to_me'?'owed_to_me':'i_owe',counterparty:String(d.counterparty||'').trim(),amount:d.amount||0,remaining:d.amount||0,dueDate:d.dueDate||null,repayments:[],createdAt:now,updatedAt:now,deletedAt:null});
-};
-const repayDebt=async(debt,amount,accId,catId)=>{
-  debt.remaining=Math.max(0,debt.remaining-amount);
-  debt.repayments=debt.repayments||[];
-  debt.repayments.push({date:dateStr(new Date()),amount});
-  debt.updatedAt=new Date().toISOString();
-  await idbPut('debts',debt);
-  if(accId){
-    if(debt.direction==='i_owe')await createTransaction({type:'expense',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Возврат долга: '+debt.name+(debt.counterparty?' ('+debt.counterparty+')':'')});
-    else await createTransaction({type:'income',amount,accountId:accId,categoryId:catId||null,date:dateStr(new Date()),comment:'Возврат долга мне: '+debt.name+(debt.counterparty?' ('+debt.counterparty+')':'')});
-  }
-};
-
-const listBudgets=(period)=>idbAll('budgets').then((a)=>a.filter((x)=>!x.deletedAt&&x.period===period));
-const createBudget=(d)=>{const now=new Date().toISOString();return idbAdd('budgets',{id:newId(),categoryId:d.categoryId,period:d.period,limit:d.limit||0,createdAt:now,updatedAt:now,deletedAt:null});};
-
-const nav=(active)=>`<nav class="bottom-nav">
-<a href="#/home" class="${active==='#/home'?'active':''}">Главная</a>
-<a href="#/transactions" class="${active==='#/transactions'?'active':''}">Операции</a>
-<a href="#/payments" class="${active==='#/payments'?'active':''}">Платежи</a>
-<a href="#/settings" class="${active==='#/settings'?'active':''}">Настройки</a></nav>`;
-
+// Views
 const renderOnboarding=(onDone)=>{
-  app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый счёт. Остальные можно добавить позже.</p>
-  <form id="onb-form">
+  showFab(false);
+  app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый счёт.</p>
+  <form id="onb-form" class="inline-form">
   <label>Название<input name="name" required placeholder="Альфа карта"></label>
   <label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер / Наличные"></label>
   <label>Тип<select name="type"><option value="debit">Дебетовая карта</option><option value="cash">Наличные</option><option value="savings">Накопительный</option><option value="creditCard">Кредитная карта</option><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="investPocket">Инвесткопилка</option><option value="deposit">Вклад</option><option value="other">Прочее</option></select></label>
   <label>Роль<select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select></label>
   <label>Начальный остаток, ₽<input name="initialBalance" inputmode="decimal" placeholder="0,00"></label>
-  <button type="submit">Добавить счёт</button><button type="button" id="skip">Пропустить</button></form></div>`;
-  app.querySelector('#onb-form').onsubmit=async(e)=>{
-    e.preventDefault();const fd=new FormData(e.target);
-    await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),role:fd.get('role'),initialBalance:parseRub(fd.get('initialBalance'))});
-    onDone();
-  };
+  <button type="submit">Добавить счёт</button><button type="button" id="skip" class="btn-sec">Пропустить</button></form></div>`;
+  app.querySelector('#onb-form').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),role:fd.get('role'),initialBalance:parseRub(fd.get('initialBalance'))});onDone();};
   app.querySelector('#skip').onclick=onDone;
 };
-
-const renderPinLock=(onUnlock)=>{
-  app.innerHTML=`<div class="onboarding"><h1>Вход</h1><p class="muted">Введите PIN-код</p>
-  <form id="pin-form"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" required autofocus></label>
-  <div id="pin-error" class="muted" style="color:var(--danger)"></div><button type="submit">Войти</button></form></div>`;
-  app.querySelector('#pin-form').onsubmit=async(e)=>{
-    e.preventDefault();const pin=new FormData(e.target).get('pin'),err=app.querySelector('#pin-error');err.textContent='';
-    try{if(await verifyPin(pin))onUnlock();else err.textContent='Неверный PIN';}catch(ex){err.textContent=ex.message;}
-  };
+const renderPinLock=onUnlock=>{
+  showFab(false);
+  app.innerHTML=`<div class="onboarding"><h1>Вход</h1><p class="muted">Введите PIN</p>
+  <form id="pin-form" class="inline-form"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" required autofocus></label>
+  <div id="pin-error" class="muted" style="color:var(--red)"></div><button type="submit">Войти</button></form></div>`;
+  app.querySelector('#pin-form').onsubmit=async e=>{e.preventDefault();const pin=new FormData(e.target).get('pin'),err=app.querySelector('#pin-error');err.textContent='';try{if(await verifyPin(pin))onUnlock();else err.textContent='Неверный PIN';}catch(ex){err.textContent=ex.message;}};
 };
 
-const ROLE_LABEL={daily:'Повседневный',pillow:'Подушка',retirement:'На старость',debt:'Долг',other:'Прочее'};
-
 const renderHome=async()=>{
-  const [accounts,loans,debts,recurring]=await Promise.all([listAccounts(),listLoans(),listDebts(),listRecurring()]);
-  const withBal=await Promise.all(accounts.map(async(a)=>({a,bal:await computeAccountBalance(a.id,a)})));
-  let total=withBal.filter((x)=>x.a.includeInBalance).reduce((s,x)=>s+x.bal,0);
-  loans.forEach((l)=>total-=(l.currentDebt||0));
-  debts.forEach((d)=>total+=d.direction==='i_owe'?-(d.remaining||0):(d.remaining||0));
-
-  const now=new Date(),endM=new Date(now.getFullYear(),now.getMonth()+1,0);
+  showFab(true);currentView='home';
+  const [accounts,loans,debts,recurring,chartMode,reduceMotion]=await Promise.all([listAccounts(),listLoans(),listDebts(),listRecurring(),getSetting('homeChart','bar'),getSetting('reduceMotion',false)]);
+  document.documentElement.classList.toggle('no-anim',!!reduceMotion);
+  const withBal=await Promise.all(accounts.map(async a=>({a,bal:await computeAccountBalance(a.id,a)})));
+  let total=withBal.filter(x=>x.a.includeInBalance).reduce((s,x)=>s+x.bal,0);
+  loans.forEach(l=>total-=(l.currentDebt||0));
+  debts.forEach(d=>total+=d.direction==='i_owe'?-(d.remaining||0):(d.remaining||0));
+  const now=new Date(),monthStart=dateStr(new Date(now.getFullYear(),now.getMonth(),1));
+  const txsMonth=await listTransactions({from:monthStart});
+  const incM=txsMonth.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expM=txsMonth.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const delta=incM-expM;
+  const segs=computeStructure(withBal,loans,debts);
+  const chartHtml=chartMode==='donut'?donutChartHtml(segs):barChartHtml(segs);
+  const endM=new Date(now.getFullYear(),now.getMonth()+1,0);
   let dueSum=0;const upcoming=[];
-  recurring.forEach((p)=>datesInMonth(p,now.getFullYear(),now.getMonth()).forEach((d)=>{
-    const ds=dateStr(d);
-    if(d>=new Date(now.getFullYear(),now.getMonth(),now.getDate())&&d<=endM&&!(p.paidDates||[]).includes(ds)){dueSum+=p.amount;upcoming.push({p,ds});}
-  }));
+  recurring.forEach(p=>datesInMonth(p,now.getFullYear(),now.getMonth()).forEach(d=>{const ds=dateStr(d);if(d>=new Date(now.getFullYear(),now.getMonth(),now.getDate())&&d<=endM&&!(p.paidDates||[]).includes(ds)){dueSum+=p.amount;upcoming.push({p,ds});}}));
   upcoming.sort((a,b)=>a.ds.localeCompare(b.ds));
-  const upHtml=upcoming.slice(0,3).map((u)=>`<div class="account"><div><div class="account-name">${esc(u.p.name)}</div><div class="account-role">${fmtDate(u.ds)}</div></div><div class="account-balance">${fmtMoney(u.p.amount)}</div></div>`).join('');
-  const accHtml=withBal.map((x)=>`<div class="account"><div><div class="account-name">${esc(x.a.name)}</div><div class="account-role">${esc(ROLE_LABEL[x.a.role]||'')}</div></div><div class="account-balance">${fmtMoney(x.bal)}</div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
-
+  const upHtml=upcoming.slice(0,3).map(u=>`<div class="op-row"><div class="op-info"><div class="op-name">${esc(u.p.name)}</div><div class="op-sub">${fmtDate(u.ds)}</div></div><div class="op-amt">${fmtMoney(u.p.amount)}</div></div>`).join('');
+  const accHtml=withBal.map(x=>{
+    const bt=bankType(x.a);
+    return `<div class="acc bank-${bt}"><div class="bank-emb">${bankLogo(bt)}</div><div class="bank-info"><div class="bank-name">${esc(x.a.name)}</div><div class="bank-role">${esc(ROLE_LABEL[x.a.role]||'')}</div></div><div class="bank-bal">${fmtMoney(x.bal)}</div></div>`;
+  }).join('')||'<p class="muted">Нет счетов.</p>';
   app.innerHTML=`<header class="top"><h1>Главная</h1></header>
-  <section class="card"><div class="label">Чистый капитал</div><div class="value">${fmtMoney(total)}</div></section>
-  <section class="card"><h3>Обязательные платежи до конца месяца</h3><div class="value">${fmtMoney(dueSum)}</div>${upHtml||'<p class="muted">Нет предстоящих платежей</p>'}</section>
-  <section><h2 class="section-title">Счета</h2>${accHtml}</section>${nav('#/home')}`;
+  <section class="hero"><div class="hero-lbl">Чистый капитал</div><div class="hero-val">${fmtMoney(total)}</div><span class="hero-delta ${delta>=0?'up':'down'}">${delta>=0?'+':'−'}${fmtShort(Math.abs(delta))} за месяц</span></section>
+  <section class="card"><h3>Структура капитала</h3>${chartHtml}</section>
+  <section class="card"><h3>Обязательные платежи до конца месяца</h3><div style="font-size:22px;font-weight:700;font-variant-numeric:tabular-nums">${fmtMoney(dueSum)}</div>${upHtml||'<p class="muted">Нет предстоящих платежей</p>'}</section>
+  <section><h2 class="section-title">Счета</h2>${accHtml}</section>
+  ${nav('#/home')}`;
 };
 
 const renderTransactions=async()=>{
+  showFab(true);currentView='transactions';
   const [_,accounts,cats,txs]=await Promise.all([ensureDefaultCategories(),listAccounts(),listCategories(),listTransactions()]);
   if(!accounts.length){app.innerHTML=`<header class="top"><h1>Операции</h1></header><div class="card"><p class="muted">Сначала добавьте счёт в настройках.</p></div>${nav('#/transactions')}`;return;}
-  const accMap=Object.fromEntries(accounts.map((a)=>[a.id,a])),catMap=Object.fromEntries(cats.map((c)=>[c.id,c]));
-  const listHtml=txs.length?txs.map((t)=>{
+  const accMap=Object.fromEntries(accounts.map(a=>[a.id,a])),catMap=Object.fromEntries(cats.map(c=>[c.id,c]));
+  const listHtml=txs.length?txs.map(t=>{
     const acc=accMap[t.accountId],to=t.toAccountId?accMap[t.toAccountId]:null,cat=t.categoryId?catMap[t.categoryId]:null;
-    const title=t.type==='transfer'?`Перевод: ${acc?.name||'?'} → ${to?.name||'?'}`:`${cat?.name||(t.type==='income'?'Доход':'Расход')} · ${acc?.name||'?'}`;
+    const title=t.type==='transfer'?`Перевод: ${acc?.name||'?'} → ${to?.name||'?'}`:`${cat?.name||(t.type==='income'?'Доход':'Расход')}`;
+    const sub=t.type==='transfer'?fmtDate(t.date):`${acc?.name||'?'} · ${fmtDate(t.date)}${t.comment?' · '+esc(t.comment):''}`;
+    const em=t.type==='transfer'?'⇄':(cat?catEmoji(cat):'📦');
+    const cls=t.type==='income'?'inc':t.type==='expense'?'exp':'trf';
     const sign=t.type==='income'?'+':t.type==='expense'?'−':'';
-    return `<div class="account"><div><div class="account-name">${esc(title)}</div><div class="account-role">${fmtDate(t.date)}${t.comment?' · '+esc(t.comment):''}</div></div>
-    <div style="display:flex;align-items:center;gap:8px"><div class="account-balance">${sign}${fmtMoney(t.amount)}</div><button class="btn-mini" data-del="${esc(t.id)}">×</button></div></div>`;
+    return `<div class="op-row"><div class="op-em">${em}</div><div class="op-info"><div class="op-name">${esc(title)}</div><div class="op-sub">${sub}</div></div><div class="op-amt ${cls}">${sign}${fmtMoney(t.amount)}</div><button class="btn-mini" data-del="${esc(t.id)}">×</button></div>`;
   }).join(''):'<p class="muted">Пока нет операций.</p>';
-  const accOpts=accounts.map((a)=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-
-  app.innerHTML=`<header class="top"><h1>Операции</h1></header>
-  <div class="card"><form id="tx-form">
-  <div class="form-row"><label>Тип<select name="type" id="tx-type"><option value="expense">Расход</option><option value="income">Доход</option><option value="transfer">Перевод</option></select></label>
-  <label>Сумма, ₽<input name="amount" inputmode="decimal" required placeholder="0,00"></label></div>
-  <div class="form-row"><label>Счёт<select name="accountId">${accOpts}</select></label>
-  <label id="to-wrap" style="display:none">Куда<select name="toAccountId">${accOpts}</select></label></div>
-  <div class="form-row"><label id="cat-wrap">Категория<select name="categoryId" id="tx-cat"></select></label>
-  <label>Дата<input name="date" type="date" value="${dateStr(new Date())}"></label></div>
-  <label>Комментарий<input name="comment" placeholder="необязательно"></label>
-  <button type="submit">Добавить операцию</button></form></div>
-  <h2 class="section-title">История</h2>${listHtml}${nav('#/transactions')}`;
-
-  const typeSel=app.querySelector('#tx-type'),toWrap=app.querySelector('#to-wrap'),catWrap=app.querySelector('#cat-wrap'),catSel=app.querySelector('#tx-cat');
-  const fillCats=(type)=>{catSel.innerHTML=cats.filter((c)=>c.type===type).map((c)=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');};
-  fillCats('expense');
-  typeSel.onchange=()=>{const tr=typeSel.value==='transfer';toWrap.style.display=tr?'':'none';catWrap.style.display=tr?'none':'';if(!tr)fillCats(typeSel.value);};
-  app.querySelector('#tx-form').onsubmit=async(e)=>{
-    e.preventDefault();const fd=new FormData(e.target),type=fd.get('type'),amount=parseRub(fd.get('amount'));
-    if(amount<=0)return;
-    if(type==='transfer'&&fd.get('accountId')===fd.get('toAccountId')){alert('Выберите разные счета');return;}
-    await createTransaction({type,amount,accountId:fd.get('accountId'),toAccountId:type==='transfer'?fd.get('toAccountId'):null,categoryId:type==='transfer'?null:fd.get('categoryId'),date:fd.get('date'),comment:fd.get('comment')});
-    renderTransactions();
-  };
-  app.querySelectorAll('[data-del]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить операцию?')){await deleteTransaction(b.dataset.del);renderTransactions();}});
+  app.innerHTML=`<header class="top"><h1>Операции</h1></header><div class="card">${listHtml}</div>${nav('#/transactions')}`;
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить операцию?')){await deleteTransaction(b.dataset.del);renderTransactions();}});
 };
 
 const renderPayments=async()=>{
+  showFab(true);currentView='payments';
   const [_,accounts,cats,recurring,loans,cards,debts,budgets]=await Promise.all([ensureDefaultCategories(),listAccounts(),listCategories(),listRecurring(),listLoans(),listCards(),listDebts(),listBudgets(dateStr(new Date()).slice(0,7))]);
-  const accOpts=accounts.map((a)=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-  const expCatOpts=cats.filter((c)=>c.type==='expense').map((c)=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+  const expCatOpts=cats.filter(c=>c.type==='expense').map(c=>`<option value="${esc(c.id)}">${catEmoji(c)} ${esc(c.name)}</option>`).join('');
   const now=new Date(),today=dateStr(now),monthStr=today.slice(0,7);
 
-  const recHtml=recurring.map((p)=>{
-    const datesHtml=datesInMonth(p,now.getFullYear(),now.getMonth()).map((d)=>{
+  const recHtml=recurring.map(p=>{
+    const datesHtml=datesInMonth(p,now.getFullYear(),now.getMonth()).map(d=>{
       const ds=dateStr(d),paid=(p.paidDates||[]).includes(ds),over=!paid&&d<now;
-      const pill=paid?'<span class="pill paid">оплачено</span>':over?'<span class="pill overdue">просрочено</span>':'';
-      return `<div class="account-role" style="margin-top:4px">${fmtDate(ds)} ${pill}${paid?'':` <button class="btn-mini-ok" data-pay="${esc(p.id)}" data-date="${ds}">Оплатить</button>`}</div>`;
+      const pill=paid?'<span class="chip ok">оплачено</span>':over?'<span class="chip red">просрочено</span>':'';
+      return `<div class="op-sub" style="margin-top:4px">${fmtDate(ds)} ${pill}${paid?'':` <button class="btn-ok" data-pay="${esc(p.id)}" data-date="${ds}">Оплатить</button>`}</div>`;
     }).join('');
-    return `<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(p.name)}</div><div class="account-role">${fmtMoney(p.amount)} · ${p.periodicity==='monthly'?'ежемесячно':p.periodicity==='yearly'?'ежегодно':'каждые '+p.nMonths+' мес.'}</div>${datesHtml}</div><button class="btn-mini" data-del-rec="${esc(p.id)}">×</button></div>`;
-  }).join('')||'<p class="muted">Нет обязательных платежей.</p>';
+    return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(p.name)}</div><div class="op-sub">${fmtMoney(p.amount)} · ${p.periodicity==='monthly'?'ежемесячно':p.periodicity==='yearly'?'ежегодно':'каждые '+p.nMonths+' мес.'}</div>${datesHtml}</div><button class="btn-mini" data-del-rec="${esc(p.id)}">×</button></div>`;
+  }).join('')||'<p class="muted">Нет платежей.</p>';
 
-  const budgetsHtml=(await Promise.all(budgets.map(async(b)=>{
-    const cat=cats.find((c)=>c.id===b.categoryId);
+  const budgetsHtml=(await Promise.all(budgets.map(async b=>{
+    const cat=cats.find(c=>c.id===b.categoryId);
     const txs=await listTransactions({from:monthStr+'-01',to:monthStr+'-31'});
-    const spent=txs.filter((t)=>t.type==='expense'&&t.categoryId===b.categoryId).reduce((s,t)=>s+t.amount,0);
+    const spent=txs.filter(t=>t.type==='expense'&&t.categoryId===b.categoryId).reduce((s,t)=>s+t.amount,0);
     const pct=b.limit>0?Math.min(100,Math.round(spent/b.limit*100)):0;
     const forecast=now.getDate()>0?spent/now.getDate()*daysInMonth(now.getFullYear(),now.getMonth()):0;
-    const over=spent>b.limit||forecast>b.limit;
-    return `<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(cat?.name||'?')}</div><div class="account-role">${fmtMoney(spent)} из ${fmtMoney(b.limit)} · прогноз ${fmtMoney(Math.round(forecast))}</div><div class="progress ${over?'over':''}"><div style="width:${pct}%"></div></div></div><button class="btn-mini" data-del-budget="${esc(b.id)}">×</button></div>`;
-  }))).join('')||'<p class="muted">Нет бюджетов на этот месяц.</p>';
+    const cls=spent>b.limit||forecast>b.limit?'bad':pct>70?'mid':'';
+    return `<div class="op-row"><div class="op-em">${cat?catEmoji(cat):'📦'}</div><div class="op-info"><div class="op-name">${esc(cat?.name||'?')}</div><div class="op-sub">${fmtMoney(spent)} из ${fmtMoney(b.limit)} · прогноз ${fmtMoney(Math.round(forecast))}</div><div class="prog ${cls}"><div style="width:${pct}%"></div></div></div><button class="btn-mini" data-del-budget="${esc(b.id)}">×</button></div>`;
+  }))).join('')||'<p class="muted">Нет бюджетов.</p>';
 
-  const loansHtml=loans.map((l)=>{
+  const loansHtml=loans.map(l=>{
     const overpay=(l.schedule||[]).reduce((s,x)=>s+x.total,0)-l.principal;
-    const next=(l.schedule||[]).find((s)=>s.date>=today);
-    return `<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(l.name)}</div><div class="account-role">Остаток: ${fmtMoney(l.currentDebt||0)} · Переплата: ${fmtMoney(overpay)}${next?` · Платёж ${fmtDate(next.date)}: ${fmtMoney(next.total)}`:''}</div>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><select data-loan-acc="${esc(l.id)}" style="flex:1;min-width:0">${accOpts}</select><button class="btn-mini-ok" data-prepay="${esc(l.id)}">Досрочно</button></div>
-    <button class="btn-mini" data-del-loan="${esc(l.id)}" style="margin-top:8px">×</button></div></div>`;
+    const next=(l.schedule||[]).find(s=>s.date>=today);
+    return `<div class="op-row"><div class="op-em">🏦</div><div class="op-info"><div class="op-name">${esc(l.name)}</div><div class="op-sub">Остаток: ${fmtMoney(l.currentDebt||0)} · Переплата: ${fmtMoney(overpay)}${next?` · Платёж ${fmtDate(next.date)}: ${fmtMoney(next.total)}`:''}</div><div class="row" style="margin-top:8px"><select data-loan-acc="${esc(l.id)}">${accOpts}</select><button class="btn-ok" data-prepay="${esc(l.id)}">Досрочно</button></div></div><button class="btn-mini" data-del-loan="${esc(l.id)}">×</button></div>`;
   }).join('')||'<p class="muted">Нет кредитов.</p>';
 
-  const cardData=await Promise.all(cards.map(async(card)=>{
-    const acc=accounts.find((a)=>a.id===card.accountId);
+  const cardData=await Promise.all(cards.map(async card=>{
+    const acc=accounts.find(a=>a.id===card.accountId);
     const debt=acc?Math.max(0,-(await computeAccountBalance(acc.id,acc))):0;
     return {card,debt};
   }));
@@ -514,95 +439,95 @@ const renderPayments=async()=>{
     let st=new Date(now.getFullYear(),now.getMonth(),Math.min(card.statementDay||1,daysInMonth(now.getFullYear(),now.getMonth())));
     if(st<now)st=new Date(now.getFullYear(),now.getMonth()+1,card.statementDay||1);
     const graceEnd=new Date(st.getTime()+(card.gracePeriodDays||0)*86400000);
-    return `<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(card.name)}</div><div class="account-role">Лимит: ${fmtMoney(card.limit)} · Долг: ${fmtMoney(debt)} · Мин. платёж: ${fmtMoney(minPay)} · Погасить до: ${fmtDate(dateStr(graceEnd))}</div>
-    <div style="display:flex;gap:8px;margin-top:8px"><select data-card-acc="${esc(card.id)}" style="flex:1;min-width:0">${accOpts}</select><button class="btn-mini-ok" data-pay-card="${esc(card.id)}">Погасить</button></div>
-    <button class="btn-mini" data-del-card="${esc(card.id)}" style="margin-top:8px">×</button></div></div>`;
-  }).join('')||'<p class="muted">Нет кредитных карт.</p>';
+    return `<div class="op-row"><div class="op-em">💳</div><div class="op-info"><div class="op-name">${esc(card.name)}</div><div class="op-sub">Лимит: ${fmtMoney(card.limit)} · Долг: ${fmtMoney(debt)} · Мин: ${fmtMoney(minPay)} · Погасить до ${fmtDate(dateStr(graceEnd))}</div><div class="row" style="margin-top:8px"><select data-card-acc="${esc(card.id)}">${accOpts}</select><button class="btn-ok" data-pay-card="${esc(card.id)}">Погасить</button></div></div><button class="btn-mini" data-del-card="${esc(card.id)}">×</button></div>`;
+  }).join('')||'<p class="muted">Нет карт.</p>';
 
-  const debtsHtml=debts.map((d)=>`<div class="account"><div style="flex:1;min-width:0"><div class="account-name">${esc(d.name)}</div><div class="account-role">${d.direction==='i_owe'?'Я должен':'Мне должны'}${d.counterparty?' · '+esc(d.counterparty):''} · Остаток: ${fmtMoney(d.remaining)}${d.dueDate?' · до '+fmtDate(d.dueDate):''}</div>
-  <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><select data-debt-acc="${esc(d.id)}" style="flex:1;min-width:0">${accOpts}</select><button class="btn-mini-ok" data-repay-debt="${esc(d.id)}">Вернуть часть</button></div>
-  <button class="btn-mini" data-del-debt="${esc(d.id)}" style="margin-top:8px">×</button></div></div>`).join('')||'<p class="muted">Нет долгов.</p>';
+  const debtsHtml=debts.map(d=>`<div class="op-row"><div class="op-em">${d.direction==='i_owe'?'💸':'💰'}</div><div class="op-info"><div class="op-name">${esc(d.name)}</div><div class="op-sub">${d.direction==='i_owe'?'Я должен':'Мне должны'}${d.counterparty?' · '+esc(d.counterparty):''} · Остаток: ${fmtMoney(d.remaining)}${d.dueDate?' · до '+fmtDate(d.dueDate):''}</div><div class="row" style="margin-top:8px"><select data-debt-acc="${esc(d.id)}">${accOpts}</select><button class="btn-ok" data-repay-debt="${esc(d.id)}">Вернуть</button></div></div><button class="btn-mini" data-del-debt="${esc(d.id)}">×</button></div>`).join('')||'<p class="muted">Нет долгов.</p>';
 
   app.innerHTML=`<header class="top"><h1>Платежи и долги</h1></header>
-  <div class="card"><h3>Обязательные платежи</h3>${recHtml}
-  <form id="rec-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название" required>
-  <div class="form-row"><input name="amount" inputmode="decimal" placeholder="Сумма, ₽" required><input name="dayOfMonth" type="number" min="1" max="31" placeholder="День месяца (1–31)" required></div>
-  <select name="categoryId">${expCatOpts}</select><select name="accountId">${accOpts}</select>
-  <div class="form-row"><select name="periodicity"><option value="monthly">Ежемесячно</option><option value="everyNMonths">Каждые N мес.</option><option value="yearly">Ежегодно</option></select><input name="nMonths" type="number" min="1" placeholder="N мес. (если «каждые N»)"></div>
-  <div class="form-row"><input name="startDate" type="date" value="${today}"><input name="endDate" type="date"></div>
-  <button type="submit">Добавить платёж</button></form></div>
+  <div class="card"><h3>Обязательные платежи</h3>${recHtml}<button class="btn-sec" id="add-rec" style="margin-top:12px;width:100%">+ Добавить платёж</button></div>
+  <div class="card"><h3>Бюджеты на ${monthStr}</h3>${budgetsHtml}<button class="btn-sec" id="add-budget" style="margin-top:12px;width:100%">+ Добавить бюджет</button></div>
+  <div class="card"><h3>Кредиты и ипотека</h3>${loansHtml}<button class="btn-sec" id="add-loan" style="margin-top:12px;width:100%">+ Добавить кредит</button></div>
+  <div class="card"><h3>Кредитные карты</h3>${cardsHtml}<button class="btn-sec" id="add-card" style="margin-top:12px;width:100%">+ Добавить карту</button></div>
+  <div class="card"><h3>Долги</h3>${debtsHtml}<button class="btn-sec" id="add-debt" style="margin-top:12px;width:100%">+ Добавить долг</button></div>
+  ${nav('#/payments')}`;
 
-  <div class="card"><h3>Бюджеты на ${monthStr}</h3>${budgetsHtml}
-  <form id="budget-form" class="inline-form" style="margin-top:12px"><select name="categoryId">${expCatOpts}</select><input name="limit" inputmode="decimal" placeholder="Лимит, ₽" required><button type="submit">Добавить бюджет</button></form></div>
-
-  <div class="card"><h3>Кредиты и ипотека</h3>${loansHtml}
-  <form id="loan-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название" required>
-  <div class="form-row"><input name="principal" inputmode="decimal" placeholder="Сумма, ₽" required><input name="rate" inputmode="decimal" placeholder="Ставка, %" required></div>
-  <div class="form-row"><input name="termMonths" type="number" min="1" placeholder="Срок, мес." required><input name="startDate" type="date" value="${today}"></div>
-  <select name="paymentType"><option value="annuity">Аннуитет</option><option value="differentiated">Дифференцированный</option></select>
-  <button type="submit">Добавить кредит</button></form></div>
-
-  <div class="card"><h3>Кредитные карты</h3>${cardsHtml}
-  <form id="card-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название" required>
-  <div class="form-row"><input name="limit" inputmode="decimal" placeholder="Лимит, ₽" required><input name="minPaymentPercent" inputmode="decimal" placeholder="Мин. платёж, %" required></div>
-  <div class="form-row"><input name="statementDay" type="number" min="1" max="31" placeholder="День выписки (1–31)" required><input name="gracePeriodDays" type="number" min="1" placeholder="Льготный период, дн." required></div>
-  <button type="submit">Добавить карту</button></form></div>
-
-  <div class="card"><h3>Долги</h3>${debtsHtml}
-  <form id="debt-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название" required>
-  <select name="direction"><option value="i_owe">Я должен</option><option value="owed_to_me">Мне должны</option></select>
-  <input name="counterparty" placeholder="Кому / кто">
-  <div class="form-row"><input name="amount" inputmode="decimal" placeholder="Сумма, ₽" required><input name="dueDate" type="date"></div>
-  <button type="submit">Добавить долг</button></form></div>${nav('#/payments')}`;
-
-  app.querySelectorAll('[data-pay]').forEach((b)=>b.onclick=async()=>{const p=await idbGet('recurringPayments',b.dataset.pay);if(p){await payRecurring(p,b.dataset.date);renderPayments();}});
-  app.querySelectorAll('[data-del-rec]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить платёж?')){const p=await idbGet('recurringPayments',b.dataset.delRec);p.deletedAt=new Date().toISOString();await idbPut('recurringPayments',p);renderPayments();}});
-  app.querySelector('#rec-form').onsubmit=async(e)=>{
-    e.preventDefault();const fd=new FormData(e.target),per=fd.get('periodicity'),n=+fd.get('nMonths')||0;
-    if(per==='everyNMonths'&&n<1){alert('Укажите N месяцев');return;}
-    await createRecurring({name:fd.get('name'),amount:parseRub(fd.get('amount')),dayOfMonth:+fd.get('dayOfMonth')||1,categoryId:fd.get('categoryId'),accountId:fd.get('accountId'),periodicity:per,nMonths:n||1,startDate:fd.get('startDate'),endDate:fd.get('endDate')||null});
-    renderPayments();
-  };
-
-  app.querySelector('#budget-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createBudget({categoryId:fd.get('categoryId'),period:monthStr,limit:parseRub(fd.get('limit'))});renderPayments();};
-  app.querySelectorAll('[data-del-budget]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить бюджет?')){const x=await idbGet('budgets',b.dataset.delBudget);x.deletedAt=new Date().toISOString();await idbPut('budgets',x);renderPayments();}});
-
-  app.querySelector('#loan-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createLoan({name:fd.get('name'),principal:parseRub(fd.get('principal')),rate:parseFloat(fd.get('rate'))||0,termMonths:+fd.get('termMonths')||12,startDate:fd.get('startDate'),paymentType:fd.get('paymentType')});renderPayments();};
-  app.querySelectorAll('[data-prepay]').forEach((b)=>b.onclick=async()=>{
+  // Handlers
+  app.querySelectorAll('[data-pay]').forEach(b=>b.onclick=async()=>{const p=await idbGet('recurringPayments',b.dataset.pay);if(p){await payRecurring(p,b.dataset.date);renderPayments();}});
+  app.querySelectorAll('[data-del-rec]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить платёж?')){const p=await idbGet('recurringPayments',b.dataset.delRec);p.deletedAt=new Date().toISOString();await idbPut('recurringPayments',p);renderPayments();}});
+  app.querySelectorAll('[data-del-budget]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить бюджет?')){const x=await idbGet('budgets',b.dataset.delBudget);x.deletedAt=new Date().toISOString();await idbPut('budgets',x);renderPayments();}});
+  app.querySelectorAll('[data-del-loan]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить кредит?')){const l=await idbGet('loans',b.dataset.delLoan);l.deletedAt=new Date().toISOString();await idbPut('loans',l);renderPayments();}});
+  app.querySelectorAll('[data-del-card]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить карту?')){const c=await idbGet('creditCards',b.dataset.delCard);c.deletedAt=new Date().toISOString();await idbPut('creditCards',c);renderPayments();}});
+  app.querySelectorAll('[data-del-debt]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить долг?')){const d=await idbGet('debts',b.dataset.delDebt);d.deletedAt=new Date().toISOString();await idbPut('debts',d);renderPayments();}});
+  app.querySelectorAll('[data-prepay]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.prepay,accId=app.querySelector(`[data-loan-acc="${id}"]`)?.value;
     if(!accId)return alert('Добавьте счёт');
     const amt=parseRub(prompt('Сумма досрочного погашения, ₽:'));if(amt<=0)return;
-    const cat=cats.find((c)=>c.type==='expense'&&c.name==='Кредиты и долги');
+    const cat=cats.find(c=>c.type==='expense'&&c.name==='Кредиты и долги');
     await prepayLoan(await idbGet('loans',id),amt,accId,cat?.id);renderPayments();
   });
-  app.querySelectorAll('[data-del-loan]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить кредит?')){const l=await idbGet('loans',b.dataset.delLoan);l.deletedAt=new Date().toISOString();await idbPut('loans',l);renderPayments();}});
-
-  app.querySelector('#card-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createCard({name:fd.get('name'),limit:parseRub(fd.get('limit')),minPaymentPercent:parseFloat(fd.get('minPaymentPercent'))||5,statementDay:+fd.get('statementDay')||1,gracePeriodDays:+fd.get('gracePeriodDays')||55});renderPayments();};
-  app.querySelectorAll('[data-pay-card]').forEach((b)=>b.onclick=async()=>{
+  app.querySelectorAll('[data-pay-card]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.payCard,card=await idbGet('creditCards',id),accId=app.querySelector(`[data-card-acc="${id}"]`)?.value;
-    if(!accId)return alert('Добавьте счёт для списания');
-    const acc=accounts.find((a)=>a.id===card.accountId),debt=Math.max(0,-(await computeAccountBalance(acc.id,acc)));
+    if(!accId)return alert('Добавьте счёт');
+    const acc=accounts.find(a=>a.id===card.accountId),debt=Math.max(0,-(await computeAccountBalance(acc.id,acc)));
     if(debt<=0)return alert('Долга нет');
-    const amt=parseRub(prompt('Сумма погашения, ₽ (долг '+(debt/100).toFixed(2)+'):',(debt/100).toFixed(2)));if(amt<=0)return;
-    await createTransaction({type:'transfer',amount:amt,accountId:accId,toAccountId:card.accountId,date:today,comment:'Погашение кредитки: '+card.name});
-    renderPayments();
+    const amt=parseRub(prompt('Сумма погашения (долг '+(debt/100).toFixed(2)+'):',(debt/100).toFixed(2)));if(amt<=0)return;
+    await createTransaction({type:'transfer',amount:amt,accountId:accId,toAccountId:card.accountId,date:today,comment:'Погашение: '+card.name});renderPayments();
   });
-  app.querySelectorAll('[data-del-card]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить карту?')){const c=await idbGet('creditCards',b.dataset.delCard);c.deletedAt=new Date().toISOString();await idbPut('creditCards',c);renderPayments();}});
-
-  app.querySelector('#debt-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createDebt({name:fd.get('name'),direction:fd.get('direction'),counterparty:fd.get('counterparty'),amount:parseRub(fd.get('amount')),dueDate:fd.get('dueDate')||null});renderPayments();};
-  app.querySelectorAll('[data-repay-debt]').forEach((b)=>b.onclick=async()=>{
+  app.querySelectorAll('[data-repay-debt]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.repayDebt,accId=app.querySelector(`[data-debt-acc="${id}"]`)?.value;
     if(!accId)return alert('Добавьте счёт');
     const amt=parseRub(prompt('Сумма возврата, ₽:'));if(amt<=0)return;
     const debt=await idbGet('debts',id);
-    const cat=debt.direction==='i_owe'?cats.find((c)=>c.type==='expense'&&c.name==='Кредиты и долги'):cats.find((c)=>c.type==='income'&&c.name==='Прочий доход');
+    const cat=debt.direction==='i_owe'?cats.find(c=>c.type==='expense'&&c.name==='Кредиты и долги'):cats.find(c=>c.type==='income'&&c.name==='Прочий доход');
     await repayDebt(debt,amt,accId,cat?.id);renderPayments();
   });
-  app.querySelectorAll('[data-del-debt]').forEach((b)=>b.onclick=async()=>{if(confirm('Удалить долг?')){const d=await idbGet('debts',b.dataset.delDebt);d.deletedAt=new Date().toISOString();await idbPut('debts',d);renderPayments();}});
+
+  // Add buttons → sheets
+  app.querySelector('#add-rec').onclick=()=>openSheet(`<h3>Новый платёж</h3><form id="f" class="inline-form">
+    <label>Название<input name="name" required></label>
+    <div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required></label><label>День месяца<input name="dayOfMonth" type="number" min="1" max="31" required placeholder="1–31"></label></div>
+    <label>Категория<select name="categoryId">${expCatOpts}</select></label>
+    <label>Счёт<select name="accountId">${accOpts}</select></label>
+    <label>Периодичность<select name="periodicity"><option value="monthly">Ежемесячно</option><option value="everyNMonths">Каждые N мес.</option><option value="yearly">Ежегодно</option></select></label>
+    <label>N мес. (если «каждые N»)<input name="nMonths" type="number" min="1" placeholder="1"></label>
+    <div class="row"><label>Начало<input name="startDate" type="date" value="${today}"></label><label>Окончание<input name="endDate" type="date"></label></div>
+    <button type="submit">Добавить</button></form>`,
+    body=>{body.querySelector('#f').onsubmit=async e=>{
+      e.preventDefault();const fd=new FormData(e.target),per=fd.get('periodicity'),n=+fd.get('nMonths')||0;
+      if(per==='everyNMonths'&&n<1){alert('Укажите N');return;}
+      await createRecurring({name:fd.get('name'),amount:parseRub(fd.get('amount')),dayOfMonth:+fd.get('dayOfMonth')||1,categoryId:fd.get('categoryId'),accountId:fd.get('accountId'),periodicity:per,nMonths:n||1,startDate:fd.get('startDate'),endDate:fd.get('endDate')||null});
+      closeSheet();renderPayments();
+    };});
+
+  app.querySelector('#add-budget').onclick=()=>openSheet(`<h3>Новый бюджет</h3><form id="f" class="inline-form">
+    <label>Категория<select name="categoryId">${expCatOpts}</select></label>
+    <label>Лимит, ₽<input name="limit" inputmode="decimal" required></label>
+    <button type="submit">Добавить</button></form>`,
+    body=>{body.querySelector('#f').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);await createBudget({categoryId:fd.get('categoryId'),period:monthStr,limit:parseRub(fd.get('limit'))});closeSheet();renderPayments();};});
+
+  app.querySelector('#add-loan').onclick=()=>openSheet(`<h3>Новый кредит</h3><form id="f" class="inline-form">
+    <label>Название<input name="name" required></label>
+    <div class="row"><label>Сумма, ₽<input name="principal" inputmode="decimal" required></label><label>Ставка, %<input name="rate" inputmode="decimal" required></label></div>
+    <div class="row"><label>Срок, мес.<input name="termMonths" type="number" min="1" required></label><label>Начало<input name="startDate" type="date" value="${today}"></label></div>
+    <label>Тип платежа<select name="paymentType"><option value="annuity">Аннуитет</option><option value="differentiated">Дифференцированный</option></select></label>
+    <button type="submit">Добавить</button></form>`,
+    body=>{body.querySelector('#f').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);await createLoan({name:fd.get('name'),principal:parseRub(fd.get('principal')),rate:parseFloat(fd.get('rate'))||0,termMonths:+fd.get('termMonths')||12,startDate:fd.get('startDate'),paymentType:fd.get('paymentType')});closeSheet();renderPayments();};});
+
+  app.querySelector('#add-card').onclick=()=>openSheet(`<h3>Новая кредитка</h3><form id="f" class="inline-form">
+    <label>Название<input name="name" required></label>
+    <div class="row"><label>Лимит, ₽<input name="limit" inputmode="decimal" required></label><label>Мин. платёж, %<input name="minPaymentPercent" inputmode="decimal" required></label></div>
+    <div class="row"><label>День выписки<input name="statementDay" type="number" min="1" max="31" required placeholder="1–31"></label><label>Льготный период, дн.<input name="gracePeriodDays" type="number" min="1" required></label></div>
+    <button type="submit">Добавить</button></form>`,
+    body=>{body.querySelector('#f').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);await createCard({name:fd.get('name'),limit:parseRub(fd.get('limit')),minPaymentPercent:parseFloat(fd.get('minPaymentPercent'))||5,statementDay:+fd.get('statementDay')||1,gracePeriodDays:+fd.get('gracePeriodDays')||55});closeSheet();renderPayments();};});
+
+  app.querySelector('#add-debt').onclick=()=>openSheet(`<h3>Новый долг</h3><form id="f" class="inline-form">
+    <label>Название<input name="name" required></label>
+    <label>Направление<select name="direction"><option value="i_owe">Я должен</option><option value="owed_to_me">Мне должны</option></select></label>
+    <label>Кому / кто<input name="counterparty"></label>
+    <div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required></label><label>Срок<input name="dueDate" type="date"></label></div>
+    <button type="submit">Добавить</button></form>`,
+    body=>{body.querySelector('#f').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);await createDebt({name:fd.get('name'),direction:fd.get('direction'),counterparty:fd.get('counterparty'),amount:parseRub(fd.get('amount')),dueDate:fd.get('dueDate')||null});closeSheet();renderPayments();};});
 };
 
 const updateOfflineStatus=async()=>{
@@ -610,8 +535,8 @@ const updateOfflineStatus=async()=>{
   const reg=navigator.serviceWorker?await navigator.serviceWorker.getRegistration().catch(()=>null):null;
   const keys=await caches.keys().catch(()=>[]);
   let total=0,hasIndex=false;
-  for(const k of keys){const c=await caches.open(k),reqs=await c.keys();total+=reqs.length;reqs.forEach((r)=>{if(/\/finance\/(index\.html)?(\?|$)/.test(r.url)||/\/finance\/$/.test(r.url))hasIndex=true;});}
-  el.textContent=`SW: ${reg?.active?'активен ✓':'не активен'}, файлов в кэше: ${total}, index.html: ${hasIndex?'да ✓':'нет'}`;
+  for(const k of keys){const c=await caches.open(k),reqs=await c.keys();total+=reqs.length;reqs.forEach(r=>{if(/\/finance\/(index\.html)?(\?|$)/.test(r.url)||/\/finance\/$/.test(r.url))hasIndex=true;});}
+  el.textContent=`SW: ${reg?.active?'активен ✓':'не активен'}, файлов: ${total}, index.html: ${hasIndex?'да ✓':'нет'}`;
 };
 const warmOfflineCache=async()=>{
   const cache=await caches.open(CACHE_NAME);
@@ -621,7 +546,6 @@ const warmOfflineCache=async()=>{
   navigator.serviceWorker?.controller?.postMessage({type:'SKIP_WAITING'});
   await updateOfflineStatus();
 };
-
 const updatePinDiag=async()=>{
   const el=app.querySelector('#pin-diag');if(!el)return;
   const dbPin=await getSetting('pinEnabled',false);
@@ -630,66 +554,63 @@ const updatePinDiag=async()=>{
   const lsOn=localStorage.getItem('pinOn')||'0';
   const lsSalt=localStorage.getItem('pinSalt')?'да':'нет';
   const lsHash=localStorage.getItem('pinHash')?'да':'нет';
-  el.textContent=`PIN БД: ${dbPin?'вкл':'выкл'}, соль БД: ${dbSalt?'да':'нет'}, хэш БД: ${dbHash?'да':'нет'}; localStorage: on=${lsOn}, соль=${lsSalt}, хэш=${lsHash}`;
+  el.textContent=`PIN: ${dbPin?'вкл':'выкл'} · localStorage: ${lsOn==='1'?'вкл':'выкл'} · соль/хэш: ${lsSalt}/${lsHash}`;
 };
 
 const renderSettings=async()=>{
-  const [accounts,cats,pinOn,hide,persisted]=await Promise.all([
-    listAccounts(),ensureDefaultCategories(),isPinEnabled(),isHide(),
-    navigator.storage?.persisted?navigator.storage.persisted().catch(()=>false):false
-  ]);
-  const accHtml=accounts.map((a)=>`<div class="account"><div><div class="account-name">${esc(a.name)}</div><div class="account-role">${esc(a.type)} · ${esc(a.role)}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
-  const catHtml=cats.map((c)=>`<div class="account"><div><div class="account-name">${esc(c.name)}</div><div class="account-role">${c.type==='income'?'Доход':'Расход'}${c.mandatory?' · обязательная':''}</div></div></div>`).join('')||'<p class="muted">Нет категорий.</p>';
-  const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-secondary">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>`;
+  showFab(false);currentView='settings';
+  const [accounts,cats,pinOn,hide,persisted,chartMode,reduceMotion]=await Promise.all([listAccounts(),ensureDefaultCategories(),isPinEnabled(),isHide(),navigator.storage?.persisted?navigator.storage.persisted().catch(()=>false):false,getSetting('homeChart','bar'),getSetting('reduceMotion',false)]);
+  document.documentElement.classList.toggle('no-anim',!!reduceMotion);
+  const accHtml=accounts.map(a=>`<div class="op-row"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${esc(a.type)} · ${esc(a.role)}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
+  const catHtml=cats.map(c=>`<div class="op-row"><div class="op-em">${catEmoji(c)}</div><div class="op-info"><div class="op-name">${esc(c.name)}</div><div class="op-sub">${c.type==='income'?'Доход':'Расход'}${c.mandatory?' · обязательная':''}</div></div></div>`).join('')||'<p class="muted">Нет категорий.</p>';
+  const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>`;
 
   app.innerHTML=`<header class="top"><h1>Настройки</h1></header>
-  <div class="card"><h3>Безопасность и вид</h3>
-  <label class="toggle-row"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ${hide?'checked':''}></label>
+  <div class="card"><h3>🔒 Безопасность и вид</h3>
+  <label class="toggle"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ${hide?'checked':''}></label>
+  <label class="toggle"><span>Меньше анимаций</span><input type="checkbox" id="reduce-motion" ${reduceMotion?'checked':''}></label>
+  <label class="toggle"><span>График капитала: кольцо</span><input type="checkbox" id="chart-mode" ${chartMode==='donut'?'checked':''}></label>
   <div style="margin-top:12px">${pinBlock}</div>
   <p class="muted" style="font-size:12px;margin-top:8px" id="pin-diag">Проверка PIN…</p>
-  <p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ${persisted?'да ✓':'нет (Safari может очистить)'}</p>
-  ${persisted?'':'<button id="btn-persist" class="btn-secondary" style="margin-top:8px">Запросить постоянное хранилище</button>'}</div>
-  <div class="card"><h3>Офлайн-кэш</h3><p id="offline-status" class="muted" style="font-size:12px">Проверка…</p><button id="btn-warm-cache" class="btn-secondary" style="margin-top:8px">Обновить офлайн-кэш</button></div>
-  <div class="card"><h3>Счета</h3>${accHtml}
-  <form id="add-acc-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название счёта" required><input name="bank" placeholder="Банк (необязательно)">
-  <select name="type"><option value="debit">Дебетовая карта</option><option value="cash">Наличные</option><option value="savings">Накопительный</option><option value="creditCard">Кредитная карта</option><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="investPocket">Инвесткопилка</option><option value="deposit">Вклад</option><option value="other">Прочее</option></select>
-  <select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select>
-  <input name="initialBalance" inputmode="decimal" placeholder="Остаток, ₽"><button type="submit">Добавить счёт</button></form></div>
-  <div class="card"><h3>Категории</h3>${catHtml}
-  <form id="add-cat-form" class="inline-form" style="margin-top:12px">
-  <input name="name" placeholder="Название категории" required>
-  <select name="type"><option value="expense">Расход</option><option value="income">Доход</option></select>
-  <label class="toggle-row" style="margin:0"><span>Обязательная</span><input type="checkbox" name="mandatory"></label>
-  <button type="submit">Добавить категорию</button></form></div>
-  <div class="card"><h3>Бэкап</h3><button id="btn-export" class="btn-secondary">Экспорт JSON</button>
-  <label id="btn-import-label" class="btn-secondary" style="margin-top:8px;display:block;cursor:pointer">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label></div>${nav('#/settings')}`;
+  <p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ${persisted?'да ✓':'нет'}</p>
+  ${persisted?'':'<button id="btn-persist" class="btn-sec" style="margin-top:8px">Запросить постоянное</button>'}</div>
+  <div class="card"><h3>📶 Офлайн-кэш</h3><p id="offline-status" class="muted" style="font-size:12px">Проверка…</p><button id="btn-warm-cache" class="btn-sec" style="margin-top:8px">Обновить офлайн-кэш</button></div>
+  <div class="card"><h3>🏦 Счета</h3>${accHtml}<button id="add-acc-btn" class="btn-sec" style="margin-top:12px;width:100%">+ Добавить счёт</button></div>
+  <div class="card"><h3>🏷 Категории</h3>${catHtml}<button id="add-cat-btn" class="btn-sec" style="margin-top:12px;width:100%">+ Добавить категорию</button></div>
+  <div class="card"><h3>💾 Бэкап</h3><button id="btn-export" class="btn-sec" style="width:100%">Экспорт JSON</button>
+  <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label></div>
+  ${nav('#/settings')}`;
 
-  updateOfflineStatus();
-  updatePinDiag();
-  app.querySelector('#hide-amounts').onchange=async(e)=>{setHideLocal(e.target.checked);await setSetting('hideAmounts',e.target.checked);location.reload();};
+  updateOfflineStatus();updatePinDiag();
+  app.querySelector('#hide-amounts').onchange=async e=>{setHideLocal(e.target.checked);await setSetting('hideAmounts',e.target.checked);location.reload();};
+  app.querySelector('#reduce-motion').onchange=async e=>{await setSetting('reduceMotion',e.target.checked);document.documentElement.classList.toggle('no-anim',e.target.checked);};
+  app.querySelector('#chart-mode').onchange=async e=>{await setSetting('homeChart',e.target.checked?'donut':'bar');};
   app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
-  app.querySelector('#btn-warm-cache').onclick=async(e)=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
-  app.querySelector('#pin-set-form')?.addEventListener('submit',async(e)=>{e.preventDefault();try{await setPin(new FormData(e.target).get('pin'));pinEnabledCache=true;renderSettings();}catch(ex){alert(ex.message);}});
-  app.querySelector('#pin-disable-form')?.addEventListener('submit',async(e)=>{
-    e.preventDefault();
-    try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}
-  });
-  app.querySelector('#add-acc-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),role:fd.get('role'),initialBalance:parseRub(fd.get('initialBalance'))});renderSettings();};
-  app.querySelector('#add-cat-form').onsubmit=async(e)=>{e.preventDefault();const fd=new FormData(e.target);await createCategory({name:fd.get('name'),type:fd.get('type'),mandatory:fd.get('mandatory')==='on'});renderSettings();};
-  app.querySelector('#btn-export').onclick=()=>{
-    suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);
-    const pwd=prompt('Пароль для шифрования бэкапа (оставьте пустым — без шифрования):');if(pwd===null)return;
-    if(!pwd&&!confirm('Бэкап будет без шифрования. Продолжить?'))return;
-    doExport(pwd||'').catch((ex)=>alert('Ошибка экспорта: '+ex.message));
-  };
-  app.querySelector('#btn-import-label').onclick=()=>{suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);};
-  app.querySelector('#btn-import').onchange=async(e)=>{
-    suppressAutoLock=false;const f=e.target.files[0];if(!f)return;
-    try{if(await importBackupFile(f)){alert('Импорт выполнен. Перезагрузка.');location.reload();}}catch(ex){alert('Ошибка импорта: '+ex.message);}
-  };
+  app.querySelector('#btn-warm-cache').onclick=async e=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
+  app.querySelector('#pin-set-form')?.addEventListener('submit',async e=>{e.preventDefault();try{await setPin(new FormData(e.target).get('pin'));pinEnabledCache=true;renderSettings();}catch(ex){alert(ex.message);}});
+  app.querySelector('#pin-disable-form')?.addEventListener('submit',async e=>{e.preventDefault();try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}});
+
+  app.querySelector('#add-acc-btn').onclick=()=>openSheet(`<h3>Новый счёт</h3><form id="f" class="inline-form">
+    <label>Название<input name="name" required></label>
+    <label>Банк (Альфа / ВТБ / Сбер / Наличные / …)<input name="bank"></label>
+    <label>Тип<select name="type"><option value="debit">Дебетовая карта</option><option value="cash">Наличные</option><option value="savings">Накопительный</option><option value="creditCard">Кредитная карта</option><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="investPocket">Инвесткопилка</option><option value="deposit">Вклад</option><option value="other">Прочее</option></select></label>
+    <label>Роль<select name="role"><option value="daily">Повседневный</option><option value="pillow">Подушка</option><option value="retirement">На старость</option><option value="debt">Долг</option><option value="other">Прочее</option></select></label>
+    <label>Остаток, ₽<input name="initialBalance" inputmode="decimal" placeholder="0"></label>
+    <button type="submit">Добавить</button></form>`,
+    body=>{body.querySelector('#f').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),role:fd.get('role'),initialBalance:parseRub(fd.get('initialBalance'))});closeSheet();renderSettings();};});
+
+  app.querySelector('#add-cat-btn').onclick=()=>openSheet(`<h3>Новая категория</h3><form id="f" class="inline-form">
+    <label>Название<input name="name" required></label>
+    <label>Тип<select name="type"><option value="expense">Расход</option><option value="income">Доход</option></select></label>
+    <label class="toggle"><span>Обязательная</span><input type="checkbox" name="mandatory"></label>
+    <button type="submit">Добавить</button></form>`,
+    body=>{body.querySelector('#f').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);await createCategory({name:fd.get('name'),type:fd.get('type'),mandatory:fd.get('mandatory')==='on'});closeSheet();renderSettings();};});
+
+  app.querySelector('#btn-export').onclick=()=>{suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);const pwd=prompt('Пароль для шифрования (оставьте пустым — без):');if(pwd===null)return;if(!pwd&&!confirm('Бэкап без шифрования. Продолжить?'))return;doExport(pwd||'').catch(ex=>alert('Ошибка: '+ex.message));};
+  app.querySelector('#btn-import').onchange=async e=>{suppressAutoLock=false;const f=e.target.files[0];if(!f)return;try{if(await importBackupFile(f)){alert('Импорт выполнен. Перезагрузка.');location.reload();}}catch(ex){alert('Ошибка: '+ex.message);}};
 };
 
+// Router & lock
 const lockApp=()=>{if(isLocked||!pinEnabledCache)return;isLocked=true;renderPinLock(()=>{isLocked=false;startRouter();});};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pinEnabledCache&&!suppressAutoLock)lockApp();});
 
@@ -705,9 +626,9 @@ const route=async()=>{
 };
 const startRouter=()=>{if(!routerBound){window.addEventListener('hashchange',route);routerBound=true;}return route();};
 
-const showError=(err)=>{
+const showError=err=>{
   console.error(err);app.textContent='';
-  const w=document.createElement('div');w.className='error';
+  const w=document.createElement('div');w.className='err';
   const h=document.createElement('h2');h.textContent='Ошибка';
   const p=document.createElement('pre');p.textContent=String(err?.stack||err?.message||err);
   const b=document.createElement('button');b.textContent='Перезагрузить';b.onclick=()=>location.reload();
@@ -716,49 +637,30 @@ const showError=(err)=>{
 
 const registerSW=()=>{
   if(!('serviceWorker'in navigator))return;
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then((reg)=>{
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const upd=()=>{if(navigator.onLine)reg.update().catch(()=>{});};upd();setInterval(upd,60000);
     return navigator.serviceWorker.ready.catch(()=>{});
-  }).then((reg)=>{if(reg?.active)reg.active.postMessage({type:'SKIP_WAITING'});}).catch(()=>{});
+  }).then(reg=>{if(reg?.active)reg.active.postMessage({type:'SKIP_WAITING'});}).catch(()=>{});
 };
 
-// Синхронная проверка PIN из localStorage до открытия БД и до отрисовки основного экрана
-const lsPin = localStorage.getItem('pinOn') === '1'
-  && localStorage.getItem('pinSalt')
-  && localStorage.getItem('pinHash');
-if (lsPin) {
-  pinEnabledCache = true;
-  isLocked = true;
-  renderPinLock(() => { isLocked = false; startRouter(); });
-}
-
-window.addEventListener('error',(e)=>showError(e.error||e.message));
-window.addEventListener('unhandledrejection',(e)=>{
+// Boot
+const lsPin=localStorage.getItem('pinOn')==='1'&&localStorage.getItem('pinSalt')&&localStorage.getItem('pinHash');
+if(lsPin){pinEnabledCache=true;isLocked=true;renderPinLock(()=>{isLocked=false;startRouter();});}
+window.addEventListener('error',e=>showError(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>{
   const msg=String(e.reason?.message||e.reason||'');
   if(/sw\.js|ServiceWorker|Load failed|Failed to fetch/i.test(msg)){console.warn(msg);return;}
   showError(e.reason);
 });
-
 openDB().then(async()=>{
   registerSW();
-  const hide=await getSetting('hideAmounts',false);
-  if(typeof hide==='boolean')setHideLocal(hide);
+  const hide=await getSetting('hideAmounts',false);if(typeof hide==='boolean')setHideLocal(hide);
+  const rm=await getSetting('reduceMotion',false);if(rm)document.documentElement.classList.add('no-anim');
   if(!pinEnabledCache){
     const dbPin=await isPinEnabled();
-    if(dbPin){
-      const salt=await getSetting('pinSalt',null),hash=await getSetting('pinHash',null);
-      if(salt&&hash){
-        localStorage.setItem('pinOn','1');
-        localStorage.setItem('pinSalt',salt);
-        localStorage.setItem('pinHash',hash);
-        pinEnabledCache=true;
-        isLocked=true;
-        renderPinLock(()=>{isLocked=false;startRouter();});
-      }else{
-        await setSetting('pinEnabled',false);
-        localStorage.removeItem('pinOn');
-        pinEnabledCache=false;
-      }
+    if(dbPin){const salt=await getSetting('pinSalt',null),hash=await getSetting('pinHash',null);
+      if(salt&&hash){localStorage.setItem('pinOn','1');localStorage.setItem('pinSalt',salt);localStorage.setItem('pinHash',hash);pinEnabledCache=true;isLocked=true;renderPinLock(()=>{isLocked=false;startRouter();});}
+      else{await setSetting('pinEnabled',false);localStorage.removeItem('pinOn');pinEnabledCache=false;}
     }
   }
   if(!isLocked)startRouter();
