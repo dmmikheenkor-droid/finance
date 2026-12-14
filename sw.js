@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v7';
+const CACHE = 'finance-pwa-v8';
 
 const ASSETS = [
   './',
@@ -25,7 +25,7 @@ const ASSETS = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(ASSETS))
+      .then((c) => Promise.allSettled(ASSETS.map((u) => c.add(u))))
       .then(() => self.skipWaiting())
   );
 });
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
 
   e.respondWith(
-    fetch(request)
+    fetch(request, { cache: 'no-store' })
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
