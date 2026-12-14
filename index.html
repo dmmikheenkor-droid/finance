@@ -954,6 +954,46 @@ async function importAlfaFile(accountId,file){
   await idbPut('accounts',acc);
   return true;
 }  
+
+  const ISSUER_ICONS=[
+  [/аэрофлот|aflt/i,'#1c4e9c','✈️'],
+  [/втб|vtbr/i,'#004CBC','ВТБ'],
+  [/сбер/i,'#21A038','С'],
+  [/газпром\s*нефть/i,'#0055a5','ГН'],
+  [/газпром/i,'#0055a5','Г'],
+  [/лукойл|lkoh/i,'#e30613','Л'],
+  [/роснефть|rosn/i,'#f5a623','Р'],
+  [/норникель|gmkn|gmnk/i,'#7c8b99','Н'],
+  [/сургут/i,'#0055a5','СН'],
+  [/транснефть/i,'#0055a5','ТН'],
+  [/фосагро/i,'#009a44','Ф'],
+  [/сибур/i,'#00a0a0','С'],
+  [/полюс/i,'#f5a623','П'],
+  [/ржд/i,'#e30613','РЖД'],
+  [/офз|минфин/i,'#1f9d55','🦅'],
+  [/икс\s*5/i,'#e30613','5'],
+  [/ммк|магнитогор/i,'#e30613','ММК'],
+  [/русагро|rusagro/i,'#009a44','Р'],
+  [/мд\s*медикал/i,'#0055a5','М'],
+  [/эн\+/i,'#7c8b99','Э'],
+  [/нмтп/i,'#0055a5','Н'],
+  [/совкомфлот/i,'#0055a5','С'],
+  [/ростелеком/i,'#6a3d9a','Р'],
+  [/ленэнерго/i,'#f5a623','Л'],
+  [/акрон/i,'#009a44','А'],
+  [/главторг/i,'#7c8b99','Г'],
+  [/ros\s*agro/i,'#009a44','R']
+];
+const getIssuerIcon=p=>{
+  const t=(p.name||'')+' '+(p.ticker||'');
+  for(const [re,color,label] of ISSUER_ICONS){if(re.test(t))return {color,label};}
+  return {color:'#64748b',label:((p.name||p.ticker||'?').trim()[0]||'?').toUpperCase()};
+};
+const issIconHtml=p=>{
+  const ic=getIssuerIcon(p);
+  if(/[\u{1F300}-\u{1FAFF}]/u.test(ic.label))return `<div class="iss-ico emoji">${ic.label}</div>`;
+  return `<div class="iss-ico" style="background:${ic.color}">${esc(ic.label)}</div>`;
+};
   
 const renderSettings=async()=>{
   showFab(false);
