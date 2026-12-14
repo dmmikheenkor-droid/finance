@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v22';
+const CACHE = 'finance-pwa-v23';
 const BASE = new URL('./', self.location.href).href;
 const ASSETS = [BASE, BASE+'index.html', BASE+'manifest.webmanifest', BASE+'icons/icon.svg'];
 self.addEventListener('install', (e) => {
