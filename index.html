@@ -1029,8 +1029,6 @@ async function importAlfaFile(accountId,file){
   const acc=await idbGet('accounts',accountId);
   if(!acc)throw new Error('Счёт не найден');
   if(!confirm('Найдено позиций: '+parsed.positions.length+', движений: '+parsed.cashflows.length+'.\nОбновить позиции и добавить движения в счёт «'+acc.name+'»?'))return false;
-
-  // Позиции из отчёта — актуальный срез на конец периода
   const existing=await idbAll('positions').then(a=>a.filter(x=>x.accountId===accountId&&!x.deletedAt));
   const matchedIds=new Set();
   for(const p of parsed.positions){
@@ -1038,27 +1036,13 @@ async function importAlfaFile(accountId,file){
     if(ex)matchedIds.add(ex.id);
     await upsertPosition({...p,id:ex?.id,accountId,avgPrice:ex?.avgPrice||p.currentPrice});
   }
-  // Если бумаги были, но пропали из отчёта — обнуляем количество (закрыта позиция)
-  for(const ex of existing){
-    if(!matchedIds.has(ex.id)&&(+ex.qty||0)>0){
-      ex.qty=0;ex.updatedAt=new Date().toISOString();await idbPut('positions',ex);
-    }
-  }
-
-  // Добавляем движения с дедупликацией по externalId
-  for(const cf of parsed.cashflows){
-    await addCashflow({...cf,accountId});
-  }
-
-  // Сверяем RUB-остаток: computeCash = initialCash + sum(все движения) = parsed.rubEnd
+  for(const ex of existing){if(!matchedIds.has(ex.id)&&(+ex.qty||0)>0){ex.qty=0;ex.updatedAt=new Date().toISOString();await idbPut('positions',ex);}}
+  for(const cf of parsed.cashflows){await addCashflow({...cf,accountId});}
   const allCfs=await listCashflows({accountId});
-  let sum=0;
-  allCfs.forEach(x=>{const t=CF_TYPES[x.type];if(t)sum+=t.sign*(+x.amount||0);});
-  acc.initialCash=parsed.rubEnd-sum;
-  acc.updatedAt=new Date().toISOString();
-  await idbPut('accounts',acc);
+  let sum=0;allCfs.forEach(x=>{const t=CF_TYPES[x.type];if(t)sum+=t.sign*(+x.amount||0);});
+  acc.initialCash=parsed.rubEnd-sum;acc.updatedAt=new Date().toISOString();await idbPut('accounts',acc);
   return true;
-}  
+}
 
   const ISSUER_ICONS=[
   [/аэрофлот|aflt/i,'#1c4e9c','✈️'],
