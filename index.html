@@ -267,7 +267,7 @@ const computeCash=(acc,cfs)=>{
   });
   return c;
 };
-const positionsValue=(poss)=>poss.reduce((s,p)=>s+(+p.qty||0)*(+p.currentPrice||0),0);
+const positionsValue=(poss)=>poss.reduce((s,p)=>s+(+p.qty||0)*(+p.currentPrice||0)*100,0);
 const accountValue=(acc,cfs,positions)=>{
   const cash=computeCash(acc,cfs);
   if(acc.type==='goal')return cash;
