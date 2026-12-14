@@ -961,7 +961,7 @@ const renderSettings=async()=>{
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
   const accHtml=accounts.map(a=>`<div class="op-row" data-setacc="${esc(a.id)}"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${ATYPES[a.type]||''} · ${AROLES[a.role]||''}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
   const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>`;
-  app.innerHTML=`<header class="top"><h1>Настройки</h1></header>
+  app.innerHTML=`<header class="top"><h1>Настройки <span style="font-size:11px;color:var(--muted);font-weight:400">v27</span></h1></header>
   <div class="card"><h3>🔒 Безопасность и вид</h3>
   <label class="toggle"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ${hide?'checked':''}></label>
   <label class="toggle"><span>Меньше анимаций</span><input type="checkbox" id="reduce-motion" ${reduceMotion?'checked':''}></label>
