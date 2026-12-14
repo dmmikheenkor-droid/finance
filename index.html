@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Финансы">
@@ -12,32 +13,20 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <style>
     :root {
-      --bg: #f4f4f8;
-      --surface: #ffffff;
-      --text: #111;
-      --muted: #666;
-      --border: #e3e3ea;
-      --accent: #3b6cf6;
-      --danger: #d33;
-      --radius: 14px;
+      --bg: #f4f4f8; --surface: #ffffff; --text: #111; --muted: #666;
+      --border: #e3e3ea; --accent: #3b6cf6; --danger: #d33; --radius: 14px;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0f0f1a;
-        --surface: #1a1a2e;
-        --text: #eee;
-        --muted: #999;
-        --border: #2a2a3e;
-        --accent: #6b8fff;
-        --danger: #ff5c5c;
+        --bg: #0f0f1a; --surface: #1a1a2e; --text: #eee; --muted: #999;
+        --border: #2a2a3e; --accent: #6b8fff; --danger: #ff5c5c;
       }
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0;
-      background: var(--bg); color: var(--text);
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text",
         "Helvetica Neue", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -56,8 +45,10 @@
     .card h3 { margin: 0 0 12px; font-size: 16px; }
     .capital .label { color: var(--muted); font-size: 14px; }
     .capital .value { font-size: 28px; font-weight: 600; margin-top: 4px; }
-    .section-title { font-size: 15px; color: var(--muted);
-      margin: 24px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+    .section-title {
+      font-size: 15px; color: var(--muted); margin: 24px 0 8px;
+      text-transform: uppercase; letter-spacing: .04em;
+    }
     .account {
       display: flex; justify-content: space-between; align-items: center;
       background: var(--surface); padding: 14px 16px; border-radius: var(--radius);
@@ -118,6 +109,15 @@
   <div id="app">
     <div style="color: var(--muted)">Загрузка…</div>
   </div>
-  <script type="module" src="js/app.js"></script>
+  <script>
+    window.addEventListener('error', function (e) {
+      var app = document.getElementById('app');
+      if (app && app.innerHTML.indexOf('Загрузка') !== -1) {
+        app.innerHTML = '<div style="padding:16px;color:#f66">Ошибка загрузки: ' +
+          (e.message || (e.target && e.target.src) || 'неизвестно') + '</div>';
+      }
+    }, true);
+  </script>
+  <script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>
