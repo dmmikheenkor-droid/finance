@@ -1,10 +1,11 @@
-const CACHE = 'finance-pwa-v18';
-const SCOPE = self.registration.scope;
+const CACHE = 'finance-pwa-v19';
+const BASE = new URL('./', self.location.href).href;
+
 const ASSETS = [
-  new URL('./', SCOPE).href,
-  new URL('./index.html', SCOPE).href,
-  new URL('./manifest.webmanifest', SCOPE).href,
-  new URL('./icons/icon.svg', SCOPE).href
+  BASE,
+  BASE + 'index.html',
+  BASE + 'manifest.webmanifest',
+  BASE + 'icons/icon.svg'
 ];
 
 self.addEventListener('install', (e) => {
@@ -62,8 +63,8 @@ self.addEventListener('fetch', (e) => {
       }
       return res;
     } catch (err) {
-      return (await caches.match(new URL('./index.html', SCOPE).href, { ignoreSearch: true }))
-        || (await caches.match(new URL('./', SCOPE).href, { ignoreSearch: true }))
+      return (await caches.match(BASE + 'index.html', { ignoreSearch: true }))
+        || (await caches.match(BASE, { ignoreSearch: true }))
         || new Response('Офлайн', { status: 503 });
     }
   })());
