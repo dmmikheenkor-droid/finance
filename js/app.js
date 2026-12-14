@@ -1,7 +1,14 @@
 import { openDB } from './db/index.js';
 import { listAccounts } from './models/account.js';
+import { ensureDefaultCategories } from './models/category.js';
+import { getSetting } from './models/settings.js';
+import { isHideAmounts } from './ui/format.js';
 import { renderHome } from './views/home.js';
 import { renderOnboarding } from './views/onboarding.js';
+import { renderTransactions } from './views/transactions.js';
+import { renderSettings } from './views/settings.js';
+import { renderPinLock } from './views/pin.js';
+import { isPinEnabled } from './services/pin.js';
 
 const app = document.getElementById('app');
 
@@ -11,36 +18,46 @@ async function main() {
     setupGlobalErrors();
     registerSW();
     noteStandaloneMode();
-    window.addEventListener('hashchange', route);
 
-    const accounts = await listAccounts();
-    if (accounts.length === 0) {
-      renderOnboarding(app, () => route());
-    } else {
-      await route();
+    // Восстановить локальный флаг скрытия сумм из IndexedDB
+    const hide = await getSetting('hideAmounts', false);
+    if (typeof hide === 'boolean') {
+      localStorage.setItem('hideAmounts', hide ? '1' : '0');
     }
+
+    if (await isPinEnabled()) {
+      renderPinLock(app, () => startRouter());
+      return;
+    }
+    await startRouter();
   } catch (e) {
     showError(e);
   }
 }
 
-async function route() {
-  const hash = window.location.hash || '#/home';
-  if (hash === '#/transactions') { renderStub('Операции'); return; }
-  if (hash === '#/settings') { renderStub('Настройки'); return; }
-  await renderHome(app);
+async function startRouter() {
+  window.addEventListener('hashchange', route);
+  await route();
 }
 
-function renderStub(title) {
-  app.innerHTML = `
-    <header class="top"><h1>${title}</h1></header>
-    <div class="card"><p class="muted">Появится в следующем обновлении.</p></div>
-    <nav class="bottom-nav">
-      <a href="#/home">Главная</a>
-      <a href="#/transactions">Операции</a>
-      <a href="#/settings">Настройки</a>
-    </nav>
-  `;
+async function route() {
+  const hash = window.location.hash || '#/home';
+  if (hash === '#/transactions') {
+    await renderTransactions(app);
+    return;
+  }
+  if (hash === '#/settings') {
+    await renderSettings(app);
+    return;
+  }
+
+  const accounts = await listAccounts();
+  if (accounts.length === 0) {
+    renderOnboarding(app, () => route());
+    return;
+  }
+  await ensureDefaultCategories();
+  await renderHome(app);
 }
 
 function setupGlobalErrors() {
@@ -59,7 +76,7 @@ function showError(err) {
 }
 
 function registerSW() {
- if ('serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator) {
     navigator.serviceWorker
       .register('./sw.js', { updateViaCache: 'none' })
       .then((reg) => {

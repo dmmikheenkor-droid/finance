@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v6';
+const CACHE = 'finance-pwa-v7';
 
 const ASSETS = [
   './',
@@ -11,11 +11,15 @@ const ASSETS = [
   './js/models/account.js',
   './js/models/category.js',
   './js/models/transaction.js',
+  './js/models/settings.js',
+  './js/services/pin.js',
+  './js/services/backup.js',
   './js/views/home.js',
   './js/views/onboarding.js',
+  './js/views/transactions.js',
+  './js/views/settings.js',
+  './js/views/pin.js',
   './icons/icon.svg',
-  './test/moex.html',
-  './icons/generate.html',
 ];
 
 self.addEventListener('install', (e) => {
@@ -41,10 +45,8 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Внешние запросы (MOEX и т.п.) не кэшируем
   if (url.origin !== self.location.origin) return;
 
-  // Network-first: свежие файлы с сервера, офлайн — из кэша
   e.respondWith(
     fetch(request)
       .then((res) => {

@@ -54,6 +54,24 @@ export async function listTransactions(filter = {}) {
   });
 }
 
+export async function deleteTransaction(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(STORE, 'readwrite');
+    const store = t.objectStore(STORE);
+    const req = store.get(id);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const existing = req.result;
+      if (!existing) return resolve();
+      existing.deletedAt = new Date().toISOString();
+      existing.updatedAt = existing.deletedAt;
+      store.put(existing);
+      t.oncomplete = () => resolve();
+    };
+  });
+}
+
 export async function computeAccountBalance(accountId, account) {
   let balance = account?.initialBalance || 0;
   const own = await listTransactions({ accountId });

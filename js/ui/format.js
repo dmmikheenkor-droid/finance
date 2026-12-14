@@ -1,4 +1,13 @@
+export function isHideAmounts() {
+  return localStorage.getItem('hideAmounts') === '1';
+}
+
+export function setHideAmountsLocal(v) {
+  localStorage.setItem('hideAmounts', v ? '1' : '0');
+}
+
 export function fmtMoney(kopecks) {
+  if (isHideAmounts()) return '••• ₽';
   const rub = (kopecks || 0) / 100;
   return new Intl.NumberFormat('ru-RU', {
     style: 'currency',
