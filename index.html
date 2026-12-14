@@ -790,19 +790,29 @@ if (swEl) {
             pinForm.addEventListener('submit', function (e) {
               e.preventDefault();
               var pin = new FormData(e.target).get('pin');
-              setPin(pin).then(function () { return renderSettings(container); })
-                .catch(function (err) { alert(err.message); });
+              setPin(pin).then(function () {
+                pinEnabledCache = true;
+                return renderSettings(container);
+              }).catch(function (err) { alert(err.message); });
             });
           }
           var pinDis = container.querySelector('#pin-disable');
           if (pinDis) {
             pinDis.addEventListener('click', function () {
+              suppressAutoLock = true;
               var pin = prompt('Введите текущий PIN для отключения');
-              if (!pin) return;
+              if (!pin) { suppressAutoLock = false; return; }
               verifyPin(pin).then(function (ok) {
-                if (!ok) { alert('Неверный PIN'); return; }
-                return disablePin().then(function () { return renderSettings(container); });
-              }).catch(function (err) { alert(err.message); });
+                if (!ok) { suppressAutoLock = false; alert('Неверный PIN'); return; }
+                return disablePin().then(function () {
+                  pinEnabledCache = false;
+                  suppressAutoLock = false;
+                  return renderSettings(container);
+                });
+              }).catch(function (err) {
+                suppressAutoLock = false;
+                alert(err.message);
+              });
             });
           }
 
@@ -825,8 +835,17 @@ if (swEl) {
             }).then(function () { return renderSettings(container); });
           });
 
-          container.querySelector('#btn-export').addEventListener('click', exportBackup);
+           container.querySelector('#btn-export').addEventListener('click', function () {
+            suppressAutoLock = true;
+            setTimeout(function () { suppressAutoLock = false; }, 15000);
+            exportBackup();
+          });
+          container.querySelector('#btn-import').addEventListener('click', function () {
+            suppressAutoLock = true;
+            setTimeout(function () { suppressAutoLock = false; }, 60000);
+          });
           container.querySelector('#btn-import').addEventListener('change', function (e) {
+            suppressAutoLock = false;
             var file = e.target.files[0];
             if (!file) return;
             importBackupFile(file).then(function (done) {
