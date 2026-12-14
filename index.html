@@ -837,6 +837,26 @@ if (swEl) {
     }
 
     // ---- Router & Errors ----
+    var pinEnabledCache = false;
+    var isLocked = false;
+    var routerBound = false;
+    var suppressAutoLock = false;
+
+    function lockApp() {
+      if (isLocked || !pinEnabledCache) return;
+      isLocked = true;
+      renderPinLock(app, function () {
+        isLocked = false;
+        startRouter();
+      });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden' && pinEnabledCache && !suppressAutoLock) {
+        lockApp();
+      }
+    });
+
     function route() {
       var hash = window.location.hash || '#/home';
       if (hash === '#/transactions') return renderTransactions(app);
@@ -851,7 +871,10 @@ if (swEl) {
     }
 
     function startRouter() {
-      window.addEventListener('hashchange', route);
+      if (!routerBound) {
+        window.addEventListener('hashchange', route);
+        routerBound = true;
+      }
       return route();
     }
 
@@ -872,34 +895,45 @@ if (swEl) {
     }
 
     function registerSW() {
-      if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      .then(function (reg) {
-        reg.update();
-        setInterval(function () { reg.update(); }, 60000);
-        return navigator.serviceWorker.ready;
-      })
-      .then(function (reg) {
-        if (reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
-      })
-      .catch(console.error);
-  }
-}
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(function (reg) {
+          var doUpdate = function () {
+            if (navigator.onLine) reg.update().catch(function () {});
+          };
+          doUpdate();
+          setInterval(doUpdate, 60000);
+          return navigator.serviceWorker.ready.catch(function () {});
+        })
+        .then(function (reg) {
+          if (reg && reg.active) reg.active.postMessage({ type: 'SKIP_WAITING' });
+        })
+        .catch(function () {});
+    }
 
     // ---- Init ----
     openDB().then(function () {
       window.addEventListener('error', function (e) { showError(e.error || e.message); });
-      window.addEventListener('unhandledrejection', function (e) { showError(e.reason); });
+      window.addEventListener('unhandledrejection', function (e) {
+        var msg = String((e.reason && (e.reason.message || e.reason)) || '');
+        if (/sw\.js|ServiceWorker|Load failed|Failed to fetch/i.test(msg)) {
+          console.warn('Фоновое предупреждение:', msg);
+          return;
+        }
+        showError(e.reason);
+      });
       registerSW();
       return getSetting('hideAmounts', false);
     }).then(function (hide) {
       if (typeof hide === 'boolean') setHideAmountsLocal(hide);
       return isPinEnabled();
     }).then(function (pinOn) {
-      if (pinOn) return renderPinLock(app, startRouter);
+      pinEnabledCache = !!pinOn;
+      if (pinOn) {
+        isLocked = true;
+        return renderPinLock(app, function () { isLocked = false; startRouter(); });
+      }
       return startRouter();
     }).catch(showError);
   })();
   </script>
-</body>
-</html>
