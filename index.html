@@ -221,18 +221,19 @@ const createAccount=async d=>{
 };
 const upsertPosition=async d=>{
   let p=d.id?await idbGet('positions',d.id):null;
-  if(!p){
-    p=await idbAll('positions').then(a=>a.find(x=>x.accountId===d.accountId&&x.ticker===d.ticker&&!x.deletedAt));
-  }
+  if(!p){p=await idbAll('positions').then(a=>a.find(x=>x.accountId===d.accountId&&(x.ticker===d.ticker||(d.isin&&x.isin===d.isin))&&!x.deletedAt));}
   const now=new Date().toISOString();
-  const obj={...p,...d,id:p?.id||newId(),createdAt:p?.createdAt||now,updatedAt:now,deletedAt:null,qty:+d.qty||0,avgPrice:+d.avgPrice||0,currentPrice:+d.currentPrice||0};
+  const obj={...p,...d,id:p?.id||newId(),isin:d.isin||p?.isin||null,createdAt:p?.createdAt||now,updatedAt:now,deletedAt:null,qty:+d.qty||0,avgPrice:+d.avgPrice||0,currentPrice:+d.currentPrice||0};
   await idbPut('positions',obj);return obj;
 };
 const addCashflow=async d=>{
   const now=new Date().toISOString();
-  const cf={id:newId(),accountId:d.accountId,type:d.type,amount:d.amount,date:d.date||dateStr(new Date()),comment:String(d.comment||''),ticker:d.ticker||null,qty:d.qty||null,price:d.price||null,createdAt:now,updatedAt:now,deletedAt:null};
+  if(d.externalId){
+    const ex=await idbAll('cashflows').then(a=>a.find(x=>x.externalId===d.externalId&&!x.deletedAt));
+    if(ex)return ex;
+  }
+  const cf={id:newId(),accountId:d.accountId,type:d.type,amount:d.amount,date:d.date||dateStr(new Date()),comment:String(d.comment||''),ticker:d.ticker||null,isin:d.isin||null,qty:d.qty||null,price:d.price||null,externalId:d.externalId||null,createdAt:now,updatedAt:now,deletedAt:null};
   await idbAdd('cashflows',cf);
-  // dividend/coupon update position lastDividend if ticker & qty
   if((d.type==='dividend'||d.type==='coupon')&&d.ticker){
     const pos=await idbAll('positions').then(a=>a.find(x=>x.accountId===d.accountId&&x.ticker===d.ticker&&!x.deletedAt));
     if(pos&&d.type==='dividend'&&(+pos.qty)>0){
