@@ -1144,8 +1144,6 @@ const renderSettings=async()=>{
   showFab(false);
   const [accounts,pinOn,hide,persisted,chartMode,reduceMotion]=await Promise.all([listAccounts(),isPinEnabled(),isHide(),navigator.storage?.persisted?navigator.storage.persisted().catch(()=>false):false,getSetting('homeChart','bar'),getSetting('reduceMotion',false)]);
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
-  const verEl=document.getElementById('app-version');
-if(verEl)verEl.textContent=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa-/,'');
   const accHtml=accounts.map(a=>`<div class="op-row" data-setacc="${esc(a.id)}"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${ATYPES[a.type]||''} · ${AROLES[a.role]||''}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
   const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>`;
   app.innerHTML=`<header class="top"><h1>Настройки <span id="app-version" style="font-size:11px;color:var(--muted);font-weight:400"></span></h1></header>
@@ -1169,6 +1167,8 @@ if(verEl)verEl.textContent=(localStorage.getItem('appVersion')||'').replace(/^fi
   ${nav('#/settings')}`;
 
   updateOfflineStatus();updatePinDiag();
+  const verEl=app.querySelector('#app-version');
+if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa-/,'');verEl.textContent=v||'…';}
   app.querySelector('#hide-amounts').onchange=async e=>{setHideLocal(e.target.checked);await setSetting('hideAmounts',e.target.checked);location.reload();};
   app.querySelector('#reduce-motion').onchange=async e=>{await setSetting('reduceMotion',e.target.checked);document.documentElement.classList.toggle('no-anim',e.target.checked);};
   app.querySelector('#chart-mode').onchange=async e=>{await setSetting('homeChart',e.target.checked?'donut':'bar');};
