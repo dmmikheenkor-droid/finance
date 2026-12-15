@@ -14,7 +14,21 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
 :root{--bg:#f3f5fb;--surf:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--acc:#6366f1;--ok:#10b981;--red:#ef4444;--warn:#f59e0b;--viol:#8b5cf6;--teal:#14b8a6;--r:16px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--surf:#151c33;--text:#e2e8f0;--muted:#94a3b8;--border:#243049;--acc:#818cf8;--ok:#34d399;--red:#fb7185;--warn:#fb923c;--viol:#a78bfa;--teal:#2dd4bf}}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#101114;
+    --surf:#1a1b1f;
+    --text:#f2f3f5;
+    --muted:#8e929a;
+    --border:rgba(255,255,255,.06);
+    --acc:#818cf8;
+    --ok:#34d399;
+    --red:#fb7185;
+    --warn:#fb923c;
+    --viol:#a78bfa;
+    --teal:#2dd4bf;
+  }
+}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;min-height:100vh;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 #app{max-width:640px;margin:0 auto;overflow-x:hidden;padding:calc(28px + var(--st)) 16px calc(110px + var(--sb))}
