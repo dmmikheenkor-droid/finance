@@ -563,11 +563,11 @@ const openAccountSheet=async acc=>{
   });
 
   // Облигации
-  const bondRows=sortByValue(groups.bond).map(p=>{
+    const bondRows=sortByValue(groups.bond).map(p=>{
     const pv=(+p.qty||0)*(+p.currentPrice||0)*100;
     const pct=p.pricePercent!=null?p.pricePercent:(+p.currentPrice||0)/10;
-    const sub=`${fmtQty(p.qty)} шт · ${pct.toLocaleString('ru-RU',{maximumFractionDigits:3})} %`;
-    const extra=(+p.nkd||0)>0?`НКД ${fmtMoney(Math.round(p.nkd*100))}`:null;
+    const sub=`${fmtQty(p.qty)} шт · ${Math.round(pct)} %`;
+    const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
     return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,extra);
   });
 
