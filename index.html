@@ -749,7 +749,7 @@ const renderForecast=async()=>{
   const rows=[];
   for(let i=0;i<8;i++){
     const y=nowY+i;
-    rows.push(`<div class="op-row"><div class="op-info"><div class="op-name">${y}</div></div><div class="op-amt inc">${fmtMoney(Math.round(allAnnual*Math.pow(1+(goal.realTerms?rr:rr),i)*100))}/год</div></div>`);
+    rows.push(`<div class="op-row"><div class="op-info"><div class="op-name">${y}</div></div><div class="op-amt inc">${fmtMoney(allAnnual*Math.pow(1+rr,i))}/год</div></div>`);
   }
 
   app.innerHTML=`<header class="top"><h1>Прогноз</h1></header>
