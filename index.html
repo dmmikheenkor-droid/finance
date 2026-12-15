@@ -309,9 +309,34 @@ function openSheet(html,onReady){sheetBody.innerHTML=html;sheetOv.classList.add(
 function closeSheet(){
   if(!sheetOv.classList.contains('open'))return;
   sheetOv.classList.remove('open');
-  setTimeout(()=>{try{route();}catch(e){}},0);
+  setTimeout(()=>{try{route();}catch(e){}},50);
 }
 sheetOv.addEventListener('click',e=>{if(e.target===sheetOv)closeSheet();});
+(function(){
+  const sheetEl=sheetOv.querySelector('.sheet');
+  if(!sheetEl)return;
+  let sy=null,sx=null;
+  sheetEl.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)return;
+    if(sheetEl.scrollTop>0){sy=null;return;}
+    const t=e.target;
+    if(t&&/^(INPUT|SELECT|TEXTAREA|OPTION|BUTTON)$/.test(t.tagName)){sy=null;return;}
+    sy=e.touches[0].clientY;sx=e.touches[0].clientX;
+  },{passive:true});
+  sheetEl.addEventListener('touchmove',e=>{
+    if(sy==null||e.touches.length!==1)return;
+    const dy=e.touches[0].clientY-sy;
+    if(dy>0&&sheetEl.scrollTop<=0){e.preventDefault();}
+  },{passive:false});
+  sheetEl.addEventListener('touchend',e=>{
+    if(sy==null)return;
+    const dy=e.changedTouches[0].clientY-sy;
+    const dx=Math.abs(e.changedTouches[0].clientX-sx);
+    sy=null;
+    if(dy>70&&dy>dx)closeSheet();
+  },{passive:true});
+  sheetEl.addEventListener('touchcancel',()=>{sy=null;},{passive:true});
+})();
 
 const sheetEl=sheetOv.querySelector('.sheet');
 let _sheetTouchY=null;
