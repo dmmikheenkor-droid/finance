@@ -5,13 +5,12 @@ const ASSETS = [
   BASE + 'icons/icon.svg', BASE + 'libs/xlsx.full.min.js'
 ];
 const ICON_ASSETS = [
-  'SU.png','Rubl.png','CNY.png','USD.png',
-  'AFLT.png','VTBR.png','GAZP.png','GAZPN.png','SBER.png','LKOH.png','ROSN.png','GMKN.png',
-  'SNGS.png','TRNFP.png','PHOR.png','SIBUR.png','PLZL.png','RZD.png','X5.png','MMK.png',
-  'MAGN.png','RUSAGRO.png','MDMG.png','ENPLUS.png','NMTP.png','FLOT.png','RTKM.png',
-  'LSNGP.png','AKRN.png','GLAV.png'
+  'SU.png','Rubl.png','RUB.png','CNY.png','USD.png',
+  'AFLT.png','VTBR.png','SBER.png','LKOH.png','GAZPN.png','SIBN.png',
+  'ROSN.png','GMKN.png','SNGSP.png','TRNFP.png','PHOR.png','PLZL.png',
+  'RZD.png','X5.png','MMK.png','MAGN.png','MDMG.png','NMTP.png','FLOT.png',
+  'RTKMP.png','LSNG.png','ENPG.png','RAGR.png','RU000A10CMR3.png','RU000A10F108.png'
 ].map(f => BASE + 'icons/issuers/' + f);
-
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
