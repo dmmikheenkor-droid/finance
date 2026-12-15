@@ -975,8 +975,9 @@ async function parseAlfaWorkbook(file){
       }
       continue;
     }
-    if(isIsin(colG)&&lastPos){lastPos.isin=colG;lastPos.ticker=colG;continue;}
+        if(isIsin(colG)&&lastPos){lastPos.isin=colG;lastPos.ticker=colG;continue;}
     if(curClass&&qtyEnd>0){
+      if(isExcludedPosition(colG,null)){lastPos=null;continue;}
       const perUnit=costEnd/qtyEnd;
       const p={ticker:normTicker(colG)||colG,name:colG,assetClass:curClass,qty:qtyEnd,currentPrice:perUnit,isin:null};
       if(curClass==='bond'){p.nominal=1000;p.pricePercent=perUnit/10;}
