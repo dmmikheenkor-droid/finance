@@ -500,32 +500,114 @@ const renderOnboarding=onDone=>{
 };
 const renderPinLock=onUnlock=>{
   showFab(false);
+  try{window.scrollTo(0,0);}catch(e){}
   if(window._pcKeyHandler){document.removeEventListener('keydown',window._pcKeyHandler);window._pcKeyHandler=null;}
-  if(!document.getElementById('pc-style')){
-    const st=document.createElement('style');
-    st.id='pc-style';
-    st.textContent=`
-.passcode-screen{position:fixed;inset:0;z-index:300;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(56px + var(--st)) 24px calc(36px + var(--sb))}
-.passcode-top{display:flex;flex-direction:column;align-items:center;margin-top:12px}
-.passcode-title{font-size:16px;color:var(--text);margin-bottom:28px;font-weight:400}
-.passcode-dots{display:flex;gap:18px;align-items:center;justify-content:center;height:14px;margin-bottom:10px}
-.pc-dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.22);transition:background .12s,transform .12s}
-@media(prefers-color-scheme:light){.pc-dot{background:rgba(0,0,0,.2)}}
-.pc-dot.on{background:var(--text);transform:scale(1.06)}
-.passcode-err{min-height:18px;font-size:13px;color:var(--red);text-align:center}
-.passcode-pad{display:grid;grid-template-columns:repeat(3,clamp(64px,20vw,76px));gap:16px clamp(18px,6vw,26px);justify-content:center;align-items:center;width:100%;max-width:320px;margin:auto 0 8px}
-.pc-key{width:clamp(64px,20vw,76px);height:clamp(64px,20vw,76px);border-radius:50%;border:none;background:rgba(255,255,255,.09);color:var(--text);font-size:30px;font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
-@media(prefers-color-scheme:light){.pc-key{background:rgba(0,0,0,.06)}}
-.pc-key:active{transform:scale(.94);background:rgba(255,255,255,.18)}
-@media(prefers-color-scheme:light){.pc-key:active{background:rgba(0,0,0,.12)}}
-.pc-key.pc-fn{background:transparent;font-size:22px;color:var(--muted)}
+  let st=document.getElementById('pc-style');
+  if(!st){st=document.createElement('style');st.id='pc-style';document.head.appendChild(st);}
+  st.textContent=`
+.passcode-screen{position:fixed;inset:0;z-index:300;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(24px + var(--st)) 24px calc(24px + var(--sb));height:100vh;height:100dvh;overflow:hidden;touch-action:none}
+.passcode-top{display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
+.passcode-title{font-size:15px;color:rgba(255,255,255,.55);margin-bottom:18px;font-weight:400}
+.passcode-dots{display:flex;gap:16px;align-items:center;justify-content:center;height:12px}
+.pc-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .12s,transform .12s}
+.pc-dot.on{background:rgba(255,255,255,.85);transform:scale(1.05)}
+.passcode-err{min-height:18px;font-size:13px;color:var(--red);text-align:center;margin-top:10px}
+.passcode-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center;align-items:center;width:100%;max-width:270px;margin:0}
+.pc-key{width:72px;height:72px;border-radius:50%;border:none;background:#1c1c1e;color:rgba(255,255,255,.85);font-size:28px;font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
+.pc-key:active{transform:scale(.94);background:#2c2c2e}
+.pc-key.pc-fn{background:transparent;font-size:20px;color:rgba(255,255,255,.55)}
 .pc-key.pc-fn:active{background:transparent;opacity:.6}
-.pc-key.pc-ok{color:var(--text);font-size:24px}
+.pc-key.pc-ok{color:rgba(255,255,255,.85);font-size:22px;background:transparent}
 .pc-key[disabled]{opacity:.4}
 @keyframes pcShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 .passcode-dots.shake{animation:pcShake .45s cubic-bezier(.36,.07,.19,.97) both}`;
-    document.head.appendChild(st);
-  }
+
+  let pin='',busy=false;
+  const savedLen=+(localStorage.getItem('pinLen')||0);
+  const pinLen=savedLen>=4&&savedLen<=8?savedLen:0;
+
+  app.innerHTML=`<div class="passcode-screen" id="pc-screen">
+    <div class="passcode-top">
+      <div class="passcode-title">Введите код</div>
+      <div class="passcode-dots" id="pc-dots"></div>
+      <div class="passcode-err" id="pc-err"></div>
+    </div>
+    <div class="passcode-pad" id="pc-pad">
+      ${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" class="pc-key" data-k="${n}">${n}</button>`).join('')}
+      <button type="button" class="pc-key pc-fn" id="pc-del" data-k="del">⌫</button>
+      <button type="button" class="pc-key" data-k="0">0</button>
+      <button type="button" class="pc-key pc-fn pc-ok" id="pc-ok" data-k="ok">✓</button>
+    </div>
+  </div>`;
+
+  const dotsEl=app.querySelector('#pc-dots');
+  const errEl=app.querySelector('#pc-err');
+  const delBtn=app.querySelector('#pc-del');
+  const okBtn=app.querySelector('#pc-ok');
+  const padEl=app.querySelector('#pc-pad');
+
+  const renderDots=()=>{
+    const total=pinLen?pinLen:Math.max(4,pin.length);
+    let h='';
+    for(let i=0;i<total;i++)h+=`<span class="pc-dot${i<pin.length?' on':''}"></span>`;
+    dotsEl.innerHTML=h;
+    delBtn.style.visibility=(pin.length>0&&!busy)?'visible':'hidden';
+    const canOk=pin.length>=4&&(!pinLen||pin.length===pinLen)&&!busy;
+    okBtn.style.visibility=canOk?'visible':'hidden';
+  };
+  const updateButtons=()=>{padEl.querySelectorAll('.pc-key').forEach(b=>b.disabled=busy);};
+  const shake=()=>{dotsEl.classList.remove('shake');void dotsEl.offsetWidth;dotsEl.classList.add('shake');};
+
+  const submit=async()=>{
+    if(busy||pin.length<4||(pinLen&&pin.length!==pinLen))return;
+    busy=true;updateButtons();renderDots();errEl.textContent='';
+    try{
+      const ok=await verifyPin(pin);
+      if(ok){
+        localStorage.setItem('pinLen',String(pin.length));
+        setSetting('pinLen',String(pin.length)).catch(()=>{});
+        if(window._pcKeyHandler){document.removeEventListener('keydown',window._pcKeyHandler);window._pcKeyHandler=null;}
+        try{window.scrollTo(0,0);}catch(e){}
+        onUnlock();
+        return;
+      }
+      errEl.textContent='Неверный PIN';shake();
+      setTimeout(()=>{pin='';busy=false;updateButtons();renderDots();},260);
+    }catch(ex){
+      errEl.textContent=ex.message;shake();
+      setTimeout(()=>{pin='';busy=false;updateButtons();renderDots();},260);
+    }
+  };
+
+  const press=k=>{
+    if(busy)return;
+    errEl.textContent='';
+    if(k==='del'){pin=pin.slice(0,-1);renderDots();return;}
+    if(k==='ok'){submit();return;}
+    if(!/^\d$/.test(k))return;
+    if(pin.length>=8)return;
+    if(pinLen&&pin.length>=pinLen)return;
+    pin+=k;
+    renderDots();
+    if(pinLen&&pin.length===pinLen){setTimeout(()=>{if(pin.length===pinLen)submit();},90);}
+  };
+
+  padEl.onclick=e=>{
+    const b=e.target.closest('.pc-key');
+    if(!b||b.disabled)return;
+    press(b.dataset.k);
+  };
+
+  window._pcKeyHandler=e=>{
+    if(!document.getElementById('pc-screen'))return;
+    if(/^\d$/.test(e.key)){press(e.key);}
+    else if(e.key==='Backspace'){e.preventDefault();press('del');}
+    else if(e.key==='Enter'){e.preventDefault();press('ok');}
+  };
+  document.addEventListener('keydown',window._pcKeyHandler);
+
+  renderDots();updateButtons();
+};
 
   let pin='',busy=false;
   const savedLen=+(localStorage.getItem('pinLen')||0);
