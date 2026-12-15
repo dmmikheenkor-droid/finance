@@ -1205,7 +1205,27 @@ const route=async()=>{
 };
 const startRouter=()=>{if(!routerBound){window.addEventListener('hashchange',route);routerBound=true;}return route();};
 const showError=err=>{console.error(err);app.textContent='';const w=document.createElement('div');w.className='err';const h=document.createElement('h2');h.textContent='Ошибка';const p=document.createElement('pre');p.textContent=String(err?.stack||err?.message||err);const b=document.createElement('button');b.textContent='Перезагрузить';b.onclick=()=>location.reload();w.append(h,p,b);app.appendChild(w);};
-const registerSW=()=>{if(!('serviceWorker'in navigator))return;navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{const upd=()=>{if(navigator.onLine)reg.update().catch(()=>{});};upd();setInterval(upd,60000);return navigator.serviceWorker.ready.catch(()=>{});}).then(reg=>{if(reg?.active)reg.active.postMessage({type:'SKIP_WAITING'});}).catch(()=>{});};
+const registerSW=()=>{
+  if(!('serviceWorker' in navigator))return;
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    const upd=()=>{if(navigator.onLine)reg.update().catch(()=>{});};
+    upd();setInterval(upd,60000);
+    return navigator.serviceWorker.ready.catch(()=>{});
+  }).then(reg=>{
+    if(reg?.active){
+      reg.active.postMessage({type:'SKIP_WAITING'});
+      const ch=new MessageChannel();
+      ch.port1.onmessage=(e)=>{
+        if(e.data?.version){
+          localStorage.setItem('appVersion',e.data.version);
+          const el=document.getElementById('app-version');
+          if(el)el.textContent=e.data.version.replace(/^finance-pwa-/,'');
+        }
+      };
+      reg.active.postMessage({type:'GET_VERSION'},[ch.port2]);
+    }
+  }).catch(()=>{});
+};
 
 // Swipe tabs
 const SWIPE_TABS=['#/home','#/cashflows','#/forecast','#/settings'];let _sw=null;
