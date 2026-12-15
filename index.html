@@ -390,7 +390,15 @@ const setPin=async pin=>{
   localStorage.setItem('pinLen',String(pin).length);
 };
 const verifyPin=async pin=>{const a=+(localStorage.getItem('pinFailAttempts')||0),lu=+(localStorage.getItem('pinLockedUntil')||0);if(Date.now()<lu)throw new Error('Подождите '+Math.ceil((lu-Date.now())/1000)+' с.');const salt=localStorage.getItem('pinSalt')||await getSetting('pinSalt',null);const exp=localStorage.getItem('pinHash')||await getSetting('pinHash',null);if(!salt||!exp)return false;const act=await derivePin(pin,salt,310000);if(act===exp){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil','0');return true;}const n=a+1;if(n>=5){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil',String(Date.now()+30000));}else localStorage.setItem('pinFailAttempts',String(n));return false;};
-const disablePin=async()=>{await setSetting('pinEnabled',false);await setSetting('pinHash',null);await setSetting('pinSalt',null);localStorage.removeItem('pinOn');localStorage.removeItem('pinSalt');localStorage.removeItem('pinHash');};
+const disablePin=async()=>{
+  await setSetting('pinEnabled',false);
+  await setSetting('pinHash',null);
+  await setSetting('pinSalt',null);
+  localStorage.removeItem('pinOn');
+  localStorage.removeItem('pinSalt');
+  localStorage.removeItem('pinHash');
+  localStorage.removeItem('pinLen');
+};
 
 // Backup
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
