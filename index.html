@@ -338,21 +338,6 @@ sheetOv.addEventListener('click',e=>{if(e.target===sheetOv)closeSheet();});
   sheetEl.addEventListener('touchcancel',()=>{sy=null;},{passive:true});
 })();
 
-const sheetEl=sheetOv.querySelector('.sheet');
-let _sheetTouchY=null;
-sheetEl.addEventListener('touchstart',e=>{
-  if(e.touches.length!==1||sheetEl.scrollTop>0){_sheetTouchY=null;return;}
-  const t=e.target;
-  if(t&&/^(INPUT|SELECT|TEXTAREA|OPTION)$/.test(t.tagName)){_sheetTouchY=null;return;}
-  _sheetTouchY=e.touches[0].clientY;
-},{passive:true});
-sheetEl.addEventListener('touchend',e=>{
-  if(_sheetTouchY==null)return;
-  const dy=e.changedTouches[0].clientY-_sheetTouchY;_sheetTouchY=null;
-  if(dy>80)closeSheet();
-},{passive:true});
-sheetEl.addEventListener('touchcancel',()=>{_sheetTouchY=null;},{passive:true});
-
 // PIN & crypto (same as v20/v22)
 const bufToHex=buf=>Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
 const hexToBuf=hex=>{const a=new Uint8Array(hex.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(hex.substr(i*2,2),16);return a;};
