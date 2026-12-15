@@ -289,9 +289,9 @@ const annualIncomeEstimate=(acc,positions,taxRate)=>{
   positions.filter(p=>p.accountId===acc.id&&!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
     const q=+p.qty||0;
     if(p.assetClass==='bond'){
-      inc+=q*(+p.nominal||1000)*((+p.couponRate||0)/100);
+      inc+=q*(+p.nominal||1000)*((+p.couponRate||0)/100)*100;
     }else{
-      inc+=q*(+p.lastDividend||0)*(+p.dividendFreq||1);
+      inc+=q*(+p.lastDividend||0)*(+p.dividendFreq||1)*100;
     }
   });
   return inc*(acc.taxMode==='net'?1-(taxRate||13)/100:1);
