@@ -543,15 +543,17 @@ const openAccountSheet=async acc=>{
 
   // Валюта
   const curRows=[];
-  if(acc.type!=='goal'&&cash!==0){
-    curRows.push({html:`<div class="iss-ico emoji">🇷🇺</div>`,title:'Рубль РФ',sub:'Денежная позиция на счёте',pv:Math.abs(cash),id:null,extra:null});
+   if(acc.type!=='goal'&&cash!==0){
+    curRows.push({html:issImgHtml('Rubl.png','🇷🇺','#1f9d55'),title:'Рубль РФ',sub:'Денежная позиция на счёте',pv:Math.abs(cash),id:null,extra:null});
   }
   sortByValue(groups.currency).forEach(p=>{
     const t=(p.ticker||'').toUpperCase();
+    const file=t==='USD'?'USD.png':t==='CNY'?'CNY.png':t==='RUB'?'Rubl.png':null;
     const em=t==='USD'?'🇺🇸':t==='CNY'?'🇨🇳':t==='EUR'?'🇪🇺':'💱';
+    const bg=t==='USD'?'#1f4e9c':t==='CNY'?'#d93025':'#64748b';
     const sign=t==='USD'?'$':t==='CNY'?'¥':t==='EUR'?'€':'';
     const sub=`${fmtQty(p.qty)} ${sign} · ${fmtMoney(Math.round((+p.currentPrice||0)*100))}`;
-    curRows.push({html:`<div class="iss-ico emoji">${em}</div>`,title:p.name||t,sub,pv:(+p.qty||0)*(+p.currentPrice||0)*100,id:p.id,extra:null});
+    curRows.push({html:issImgHtml(file,em,bg),title:p.name||t,sub,pv:(+p.qty||0)*(+p.currentPrice||0)*100,id:p.id,extra:null});
   });
 
   // Акции
