@@ -542,10 +542,10 @@ const openAccountSheet=async acc=>{
     return n.toLocaleString('ru-RU',{maximumFractionDigits:2});
   };
   const rowHtml=(icoHtml,title,sub,pv,id,extraRight)=>{
-    const actions=id?`<button class="btn-ok" data-epos="${esc(id)}">✎</button><button class="btn-mini" data-dpos="${esc(id)}">×</button>`:'';
-    const right=extraRight?`<div style="text-align:right"><div class="op-amt">${fmtMoney(Math.round(pv))}</div><div style="font-size:11px;color:#3b82f6;margin-top:2px">${extraRight}</div></div>`:`<div class="op-amt">${fmtMoney(Math.round(pv))}</div>`;
-    return `<div class="op-row">${icoHtml}<div class="op-info"><div class="op-name">${esc(title)}</div><div class="op-sub">${esc(sub)}</div></div>${right}${actions}</div>`;
-  };
+  const actions=id?`<button class="btn-ok" data-epos="${esc(id)}" style="background:transparent;border:none;padding:2px 5px;opacity:.45;font-size:14px">✎</button><button class="btn-mini" data-dpos="${esc(id)}" style="background:transparent;border:none;padding:2px 5px;opacity:.45;font-size:16px">×</button>`:'';
+  const right=extraRight?`<div style="text-align:right;flex-shrink:0"><div class="op-amt">${fmtMoney(Math.round(pv))}</div><div style="font-size:12px;color:#60a5fa;margin-top:2px">${esc(extraRight)}</div></div>`:`<div class="op-amt">${fmtMoney(Math.round(pv))}</div>`;
+  return `<div class="op-row">${icoHtml}<div class="op-info"><div class="op-name">${esc(title)}</div><div class="op-sub">${esc(sub)}</div></div>${right}${actions}</div>`;
+};
 
   const groups={currency:[],stock:[],bond:[],other:[]};
   positions.forEach(p=>{
