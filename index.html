@@ -37,7 +37,13 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:
 .card h3{margin:0 0 12px;font-size:15px;color:var(--muted);font-weight:600}
 .sec-title{font-size:12px;color:var(--muted);margin:24px 0 8px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .hero{background:linear-gradient(135deg,#6366f1,#8b5cf6,#d946ef);color:#fff;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(99,102,241,.35);position:relative;overflow:hidden}
-@media(prefers-color-scheme:dark){.hero{background:linear-gradient(135deg,#312e81,#6d28d9,#a21caf);box-shadow:0 8px 24px rgba(139,92,246,.3)}}
+@media(prefers-color-scheme:dark){
+  .card{border:none;background:transparent;padding:8px 0}
+  .sheet{background:#16171a}
+  .sheet-handle{background:rgba(255,255,255,.18)}
+  .sheet-body h3{color:var(--text)}
+  .grp-head:first-child{padding-top:6px}
+}
 .hero-lbl{font-size:13px;opacity:.85}
 .hero-val{font-size:32px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
 .acc{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;margin-bottom:10px;position:relative;overflow:hidden;color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.08);cursor:pointer}
