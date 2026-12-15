@@ -723,16 +723,18 @@ const renderForecast=async()=>{
   const [accounts,positions,cfs,schedules,goal,goals]=await Promise.all([listAccounts(),listPositions(),listCashflows(),listSchedules(),ensureRetirement(),listGoals()]);
   const linked=accounts.filter(a=>a.goalId===RET_ID);
   const vals=await Promise.all(linked.map(async a=>({a,val:accountValue(a,cfs,positions),fc:forecastAccount(a,goal,positions,schedules.filter(s=>s.accountId===a.id),cfs)})));
-  const currentTotal=vals.reduce((s,x)=>s+x.val,0);
+    const currentTotal=vals.reduce((s,x)=>s+x.val,0);
   const projectedFV=vals.reduce((s,x)=>s+x.fc.fv,0);
   const estAnnualIncome=vals.reduce((s,x)=>s+x.fc.incomeAnnual,0);
   const monthlyIncome=estAnnualIncome/12;
-  const reqCap=(+goal.monthlyIncome||0)*12/((+goal.withdrawalRate||5)/100);
-  const progCap=reqCap>0?Math.min(100,Math.round(currentTotal/reqCap*100)):0;
-  const progInc=(+goal.monthlyIncome)>0?Math.min(100,Math.round(monthlyIncome/+goal.monthlyIncome*100)):0;
+  const swr=(+goal.withdrawalRate||5)/100;
+  const reqCapKop=(+goal.monthlyIncome||0)*12/swr*100;
+  const targetMonthKop=(+goal.monthlyIncome||0)*100;
+  const progCap=reqCapKop>0?Math.min(100,Math.round(currentTotal/reqCapKop*100)):0;
+  const progInc=targetMonthKop>0?Math.min(100,Math.round(monthlyIncome/targetMonthKop*100)):0;
   const nowY=new Date().getFullYear(),years=Math.max(0,(+goal.targetYear||nowY)-nowY);
   const rr=goal.realTerms?(1+(+goal.expectedReturn||8)/100)/(1+(+goal.inflation||0)/100)-1:(+goal.expectedReturn||8)/100;
-  const needMonthly=reqCap>0&&years>0?Math.max(0,(reqCap-currentTotal*Math.pow(1+rr,years))*((rr/12)>0?(rr/12)/(Math.pow(1+rr/12,years*12)-1):1/(years*12))):0;
+  const needMonthly=reqCapKop>0&&years>0?Math.max(0,(reqCapKop-currentTotal*Math.pow(1+rr,years))*((rr/12)>0?(rr/12)/(Math.pow(1+rr/12,years*12)-1):1/(years*12))):0;
 
   const customHtml=goals.filter(g=>g.type==='custom').map(g=>{
     const accs=accounts.filter(a=>a.goalId===g.id);
