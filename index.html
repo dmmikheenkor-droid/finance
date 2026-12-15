@@ -556,9 +556,9 @@ const openAccountSheet=async acc=>{
   });
 
   // Акции
-  const stockRows=sortByValue(groups.stock).map(p=>{
+    const stockRows=sortByValue(groups.stock).map(p=>{
     const pv=(+p.qty||0)*(+p.currentPrice||0)*100;
-    const sub=`${fmtQty(p.qty)} шт · ${fmtMoney(Math.round((+p.currentPrice||0)*100))}/шт`;
+    const sub=`${fmtQty(p.qty)} шт · ${fmtMoneyInt(Math.round((+p.currentPrice||0)*100))}/шт`;
     return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,null);
   });
 
