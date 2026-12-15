@@ -315,27 +315,52 @@ sheetOv.addEventListener('click',e=>{if(e.target===sheetOv)closeSheet();});
 (function(){
   const sheetEl=sheetOv.querySelector('.sheet');
   if(!sheetEl)return;
-  let sy=null,sx=null;
+  let sy=null,sx=null,startTime=0,dragging=false;
+  const CLOSE_THRESHOLD=100;
+  const VELOCITY_THRESHOLD=0.6;
+
   sheetEl.addEventListener('touchstart',e=>{
-    if(e.touches.length!==1)return;
+    if(e.touches.length!==1){sy=null;return;}
     if(sheetEl.scrollTop>0){sy=null;return;}
     const t=e.target;
     if(t&&/^(INPUT|SELECT|TEXTAREA|OPTION|BUTTON)$/.test(t.tagName)){sy=null;return;}
-    sy=e.touches[0].clientY;sx=e.touches[0].clientX;
+    sy=e.touches[0].clientY;
+    sx=e.touches[0].clientX;
+    startTime=Date.now();
+    dragging=false;
   },{passive:true});
+
   sheetEl.addEventListener('touchmove',e=>{
     if(sy==null||e.touches.length!==1)return;
     const dy=e.touches[0].clientY-sy;
-    if(dy>0&&sheetEl.scrollTop<=0){e.preventDefault();}
+    const dx=Math.abs(e.touches[0].clientX-sx);
+    if(dy<=0)return;
+    if(dy<=dx)return;
+    if(sheetEl.scrollTop>0){sy=null;return;}
+    e.preventDefault();
+    dragging=true;
+    sheetEl.style.transition='none';
+    sheetEl.style.transform='translateY('+dy+'px)';
   },{passive:false});
-  sheetEl.addEventListener('touchend',e=>{
+
+  const finish=e=>{
     if(sy==null)return;
     const dy=e.changedTouches[0].clientY-sy;
-    const dx=Math.abs(e.changedTouches[0].clientX-sx);
+    const dt=Math.max(Date.now()-startTime,1);
+    const velocity=dy/dt;
+    const shouldClose=dragging&&(dy>CLOSE_THRESHOLD||velocity>VELOCITY_THRESHOLD);
     sy=null;
-    if(dy>70&&dy>dx)closeSheet();
+    sheetEl.style.transition='';
+    sheetEl.style.transform='';
+    if(shouldClose)closeSheet();
+  };
+
+  sheetEl.addEventListener('touchend',finish,{passive:true});
+  sheetEl.addEventListener('touchcancel',()=>{
+    sy=null;
+    sheetEl.style.transition='';
+    sheetEl.style.transform='';
   },{passive:true});
-  sheetEl.addEventListener('touchcancel',()=>{sy=null;},{passive:true});
 })();
 
 // PIN & crypto (same as v20/v22)
