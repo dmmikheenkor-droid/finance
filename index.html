@@ -592,15 +592,15 @@ const openAccountSheet=async acc=>{
     return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,null);
   });
 
-  const sectionHtml=(key,label,emoji,itemsHtml)=>{
-    const isCollapsed=!!collapsed[key];
-    const body=itemsHtml||'<div class="grp-empty">Нет позиций.</div>';
-    return `<div class="grp-head ${isCollapsed?'collapsed':''}" data-grp="${key}">
-      <span class="grp-title">${emoji} ${label}</span>
-      <span class="arrow">▾</span>
-    </div>
-    <div class="grp-body" data-grp-body="${key}" style="${isCollapsed?'display:none':''}">${body}</div>`;
-  };
+  const sectionHtml=(key,label,itemsHtml)=>{
+  const isCollapsed=!!collapsed[key];
+  const body=itemsHtml||'<div class="grp-empty">Нет позиций.</div>';
+  return `<div class="grp-head ${isCollapsed?'collapsed':''}" data-grp="${key}">
+    <span class="grp-title">${label}</span>
+    <span class="arrow">⌃</span>
+  </div>
+  <div class="grp-body" data-grp-body="${key}" style="${isCollapsed?'display:none':''}">${body}</div>`;
+};
 
   const curHtml=curRows.map(x=>rowHtml(x.html,x.title,x.sub,x.pv,x.id,x.extra)).join('');
   const sectionsHtml =
