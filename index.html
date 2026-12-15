@@ -1354,7 +1354,13 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
 };
 
 // Router & lock
-const lockApp=()=>{if(isLocked||!pinEnabledCache)return;isLocked=true;renderPinLock(()=>{isLocked=false;startRouter();});};
+cconst lockApp=()=>{
+  if(isLocked||!pinEnabledCache)return;
+  try{sheetOv.classList.remove('open');}catch(e){}
+  try{window.scrollTo(0,0);}catch(e){}
+  isLocked=true;
+  renderPinLock(()=>{isLocked=false;startRouter();});
+};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pinEnabledCache&&!suppressAutoLock)lockApp();});
 const route=async()=>{
   const hash=window.location.hash||'#/home';
