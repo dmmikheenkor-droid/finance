@@ -1,15 +1,25 @@
-const CACHE = 'finance-pwa-v35';
+const CACHE = 'finance-pwa-v36';
 const BASE = new URL('./', self.location.href).href;
 const ASSETS = [
   BASE, BASE + 'index.html', BASE + 'manifest.webmanifest',
   BASE + 'icons/icon.svg', BASE + 'libs/xlsx.full.min.js'
 ];
+const ICON_ASSETS = [
+  'SU.png','Rubl.png','CNY.png','USD.png',
+  'AFLT.png','VTBR.png','GAZP.png','GAZPN.png','SBER.png','LKOH.png','ROSN.png','GMKN.png',
+  'SNGS.png','TRNFP.png','PHOR.png','SIBUR.png','PLZL.png','RZD.png','X5.png','MMK.png',
+  'MAGN.png','RUSAGRO.png','MDMG.png','ENPLUS.png','NMTP.png','FLOT.png','RTKM.png',
+  'LSNGP.png','AKRN.png','GLAV.png'
+].map(f => BASE + 'icons/issuers/' + f);
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    for (const url of ASSETS) {
-      try { const r = await fetch(url, { cache: 'reload' }); if (r && r.ok) await cache.put(url, r.clone()); } catch {}
+    for (const url of [...ASSETS, ...ICON_ASSETS]) {
+      try {
+        const r = await fetch(url, { cache: 'reload' });
+        if (r && r.ok) await cache.put(url, r.clone());
+      } catch {}
     }
     await self.skipWaiting();
   })());
@@ -35,20 +45,32 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
   e.respondWith((async () => {
     const cached = await caches.match(request, { ignoreSearch: true });
     if (cached) {
       if (navigator.onLine) e.waitUntil((async () => {
-        try { const r = await fetch(new Request(request.url, { cache: 'no-store' })); if (r && r.ok) { const c = await caches.open(CACHE); await c.put(request, r.clone()); } } catch {}
+        try {
+          const r = await fetch(new Request(request.url, { cache: 'no-store' }));
+          if (r && r.ok) {
+            const c = await caches.open(CACHE);
+            await c.put(request, r.clone());
+          }
+        } catch {}
       })());
       return cached;
     }
     try {
       const r = await fetch(request);
-      if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(request, copy)); }
+      if (r && r.ok) {
+        const copy = r.clone();
+        caches.open(CACHE).then(c => c.put(request, copy));
+      }
       return r;
     } catch {
-      return (await caches.match(BASE + 'index.html', { ignoreSearch: true })) || (await caches.match(BASE, { ignoreSearch: true })) || new Response('Офлайн', { status: 503 });
+      return (await caches.match(BASE + 'index.html', { ignoreSearch: true }))
+        || (await caches.match(BASE, { ignoreSearch: true }))
+        || new Response('Офлайн', { status: 503 });
     }
   })());
 });
