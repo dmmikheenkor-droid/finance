@@ -707,7 +707,7 @@ const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
   let r=(+goal.expectedReturn||8)/100;
   const rr=goal.realTerms?(1+r)/(1+infl)-1:r;
   const rm=rr/12,n=years*12;
-  const yieldRate=V>0?(incomeAnnual*100)/V:0;
+  const yieldRate=V>0?incomeAnnual/V:0;
   if(acc.reinvest!==false){
     const fv=V*Math.pow(1+rr,years)+(rr>0?depM*((Math.pow(1+rr/12,years*12)-1)/(rr/12)):depM*years*12);
     return {V,depM,incomeAnnual,fv,incomeAtTarget:incomeAnnual*Math.pow(1+rr,years)};
