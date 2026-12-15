@@ -754,13 +754,13 @@ const renderForecast=async()=>{
 
   app.innerHTML=`<header class="top"><h1>Прогноз</h1></header>
   <section class="card"><h3>Цель «На старость»</h3>
-    <div class="value">${fmtMoney(Math.round(projectedFV*100))}</div>
+    <div class="value">${fmtMoney(projectedFV)}</div>
     <div class="muted" style="font-size:12px;margin-top:4px">Прогноз капитала к ${goal.targetYear}${goal.realTerms?' (в сегодняшних ₽)':''}</div>
-    <div class="op-sub" style="margin-top:8px">Текущий капитал цели: ${fmtMoney(currentTotal)} из ${fmtMoney(Math.round(reqCap*100))}</div>
+    <div class="op-sub" style="margin-top:8px">Текущий капитал цели: ${fmtMoney(currentTotal)} из ${fmtMoney(reqCapKop)}</div>
     <div class="prog ${progCap>=100?'':progCap>=70?'mid':'bad'}"><div style="width:${progCap}%"></div></div>
-    <div class="op-sub" style="margin-top:8px">Пассивный доход (оценка): ${fmtMoney(Math.round(monthlyIncome*100))}/мес из ${fmtMoney(+goal.monthlyIncome||0)}/мес</div>
+    <div class="op-sub" style="margin-top:8px">Пассивный доход (оценка): ${fmtMoney(monthlyIncome)}/мес из ${fmtMoney(targetMonthKop)}/мес</div>
     <div class="prog ${progInc>=100?'':progInc>=70?'mid':'bad'}"><div style="width:${progInc}%"></div></div>
-    <div class="op-sub" style="margin-top:8px">Нужно откладывать: ${fmtMoney(Math.round(needMonthly*100))}/мес (при доходности ${goal.expectedReturn}%${goal.realTerms?', инфляции '+goal.inflation+'%':''})</div>
+    <div class="op-sub" style="margin-top:8px">Нужно откладывать: ${fmtMoney(needMonthly)}/мес (при доходности ${goal.expectedReturn}%${goal.realTerms?', инфляции '+goal.inflation+'%':''})</div>
     <button class="btn-sec" id="edit-ret" style="width:100%;margin-top:12px">Настроить цель</button>
     <button class="btn-sec" id="link-acc" style="width:100%;margin-top:8px">Привязать счета (${linked.length})</button>
   </section>
