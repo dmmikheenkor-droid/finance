@@ -23,7 +23,12 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
-self.addEventListener('message', (e) => { if (e.data?.type === 'SKIP_WAITING') self.skipWaiting(); });
+self.addEventListener('message', (e) => {
+  if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data?.type === 'GET_VERSION' && e.ports?.[0]) {
+    e.ports[0].postMessage({version: CACHE});
+  }
+});
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
