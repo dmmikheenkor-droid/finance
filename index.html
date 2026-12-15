@@ -583,7 +583,7 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
 
   const sectionHtml=(key,label,itemsHtml)=>{
   const isCollapsed=!!collapsed[key];
-  const body=itemsHtml||'<div class="grp-empty">Нет позиций.</div>';
+    const body=(Array.isArray(itemsHtml)?itemsHtml.join(''):itemsHtml)||'<div class="grp-empty">Нет позиций.</div>';
   return `<div class="grp-head ${isCollapsed?'collapsed':''}" data-grp="${key}">
     <span class="grp-title">${label}</span>
     <span class="arrow">⌃</span>
