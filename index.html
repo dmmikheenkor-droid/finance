@@ -1104,46 +1104,52 @@ async function importAlfaFile(accountId,file){
   return true;
 }
 
-  const ISSUER_ICONS=[
-  [/аэрофлот|aflt|ru0009062285/i,'#1c4e9c','✈️','AFLT.png'],
-  [/втб|vtbr|ru000a0jp5v6/i,'#004CBC','ВТБ','VTBR.png'],
-  [/сбер|sber|ru0009029540|ru0009029557/i,'#21A038','С','SBER.png'],
-  [/газпром\s*нефть|gazpn|sibn|ru0009062467/i,'#0055a5','ГН','GAZPN.png'],
-  [/газпром|gazp|ru0007661625/i,'#0055a5','Г','GAZP.png'],
-  [/лукойл|lkoh|ru0009024277/i,'#e30613','Л','LKOH.png'],
-  [/роснефть|rosn|ru000a0j2q06/i,'#f5a623','Р','ROSN.png'],
-  [/норникель|gmkn|gmnk|ru0007288411/i,'#7c8b99','Н','GMKN.png'],
-  [/сургут|sngs|ru0009029524/i,'#0055a5','СН','SNGS.png'],
-  [/транснефть|trnfp|ru0009091573/i,'#0055a5','ТН','TRNFP.png'],
-  [/фосагро|phor|ru000a0jrkt8/i,'#009a44','Ф','PHOR.png'],
-  [/сибур|sibur|ru000a10cmr3/i,'#00a0a0','С','SIBUR.png'],
-  [/полюс|plzl|ru000a0jnaa8|ru000a10fgv0/i,'#f5a623','П','PLZL.png'],
-  [/ржд|rzd|ru000a10e8p0/i,'#e30613','РЖД','RZD.png'],
-  [/офз|минфин|su262|ru000a1038v6|ru000a106e90|ru000a1074g2|ru000a108ef8|ru000a108eh4|ru000a10bvh7|ru000a10d4y2|ru000a10d517|ru000a10d533/i,'#1f9d55','🦅','SU.png'],
-  [/икс\s*5|x5|ru000a108x38/i,'#e30613','5','X5.png'],
-  [/ммк|магнитогор|magn|mmk|ru0009084396/i,'#e30613','ММК','MMK.png'],
-  [/русагро|rusagro|ru000a0jquz6|us7496552057|ros\s*agro/i,'#009a44','Р','RUSAGRO.png'],
-  [/мд\s*медикал|mdmg|ru000a108kl3/i,'#0055a5','М','MDMG.png'],
-  [/эн\+|enplus|ru000a100k72/i,'#7c8b99','Э','ENPLUS.png'],
-  [/нмтп|nmtp|ru0009084446/i,'#0055a5','Н','NMTP.png'],
-  [/совкомфлот|flot|ru000a0jxnu8/i,'#0055a5','С','FLOT.png'],
-  [/ростелеком|rtkm|ru0009046700/i,'#6a3d9a','Р','RTKM.png'],
-  [/ленэнерго|lsngp|ru0009092134/i,'#f5a623','Л','LSNGP.png'],
-  [/акрон|akrn|ru000a10f108/i,'#009a44','А','AKRN.png'],
-  [/главторг|glav|ru000a1049p5/i,'#7c8b99','Г','GLAV.png']
+ const ISSUER_ICONS=[
+  {re:/аэрофлот|aflt|ru0009062285/i,color:'#1c4e9c',label:'✈️',files:['AFLT.png']},
+  {re:/втб|vtbr|ru000a0jp5v6/i,color:'#004CBC',label:'ВТБ',files:['VTBR.png']},
+  {re:/сбер|sber|ru0009029540|ru0009029557/i,color:'#21A038',label:'С',files:['SBER.png']},
+  {re:/газпром\s*нефть|sibn|ru0009062467/i,color:'#0055a5',label:'ГН',files:['SIBN.png']},
+  {re:/газпром|gazp|ru0007661625/i,color:'#0055a5',label:'Г',files:['GAZPN.png']},
+  {re:/лукойл|lkoh|ru0009024277/i,color:'#e30613',label:'Л',files:['LKOH.png']},
+  {re:/роснефть|rosn|ru000a0j2q06/i,color:'#f5a623',label:'Р',files:['ROSN.png']},
+  {re:/норникель|gmkn|gmnk|ru0007288411/i,color:'#7c8b99',label:'Н',files:['GMKN.png']},
+  {re:/сургут|sngs|sngsp|ru0009029524/i,color:'#0055a5',label:'СН',files:['SNGSP.png']},
+  {re:/транснефть|trnfp|ru0009091573/i,color:'#0055a5',label:'ТН',files:['TRNFP.png']},
+  {re:/фосагро|phor|ru000a0jrkt8|ru000a10eer6/i,color:'#009a44',label:'Ф',files:['PHOR.png']},
+  {re:/сибур|sibur|ru000a10cmr3/i,color:'#00a0a0',label:'С',files:['RU000A10CMR3.png']},
+  {re:/полюс|plzl|ru000a0jnaa8|ru000a10fgv0/i,color:'#f5a623',label:'П',files:['PLZL.png']},
+  {re:/ржд|rzd|ru000a10e8p0/i,color:'#e30613',label:'РЖД',files:['RZD.png']},
+  {re:/офз|минфин|su262|ru000a1038v6|ru000a106e90|ru000a1074g2|ru000a108ef8|ru000a108eh4|ru000a10bvh7|ru000a10d4y2|ru000a10d517|ru000a10d533/i,color:'#1f9d55',label:'🦅',files:['SU.png']},
+  {re:/икс\s*5|x5|ru000a108x38/i,color:'#e30613',label:'5',files:['X5.png']},
+  {re:/ммк|магнитогор|magn|mmk|ru0009084396/i,color:'#e30613',label:'ММК',files:['MMK.png','MAGN.png']},
+  {re:/мд\s*медикал|mdmg|ru000a108kl3/i,color:'#0055a5',label:'М',files:['MDMG.png']},
+  {re:/эн\+|enpg|ru000a100k72/i,color:'#7c8b99',label:'Э',files:['ENPG.png']},
+  {re:/нмтп|nmtp|ru0009084446/i,color:'#0055a5',label:'Н',files:['NMTP.png']},
+  {re:/совкомфлот|flot|ru000a0jxnu8/i,color:'#0055a5',label:'С',files:['FLOT.png']},
+  {re:/ростелеком|rtkmp|ru0009046700/i,color:'#6a3d9a',label:'Р',files:['RTKMP.png']},
+  {re:/россети|ленэнерго|lsng|ru0009092134/i,color:'#f5a623',label:'Л',files:['LSNG.png']},
+  {re:/акрон|akrn|ru000a10f108/i,color:'#009a44',label:'А',files:['RU000A10F108.png']},
+  {re:/русагро|rusagro|ragr|ru000a0jquz6/i,color:'#009a44',label:'Р',files:['RAGR.png']}
 ];
+const EXCLUDED_POSITIONS=[/ros\s*agro\s*plc/i,/главторг/i,/us7496552057/i,/ru000a1049p5/i];
+const isExcludedPosition=(name,isin)=>{const s=(name||'')+' '+(isin||'');return EXCLUDED_POSITIONS.some(re=>re.test(s));};
+
 const getIssuerIcon=p=>{
   const t=(p.name||'')+' '+(p.ticker||'');
-  for(const [re,color,label,file] of ISSUER_ICONS){if(re.test(t))return {color,label,file};}
-  return {color:'#64748b',label:((p.name||p.ticker||'?').trim()[0]||'?').toUpperCase(),file:null};
+  for(const it of ISSUER_ICONS){if(it.re.test(t))return it;}
+  return {color:'#64748b',label:((p.name||p.ticker||'?').trim()[0]||'?').toUpperCase(),files:[]};
 };
-const issImgHtml=(file,label,bg)=>{
+const issImgHtml=(files,label,bg)=>{
   const isEmoji=/[\u{1F300}-\u{1FAFF}]/u.test(label);
-  return `<div class="iss-ico" style="background:${bg||'#64748b'}"><span class="iss-fb${isEmoji?' emoji':''}">${esc(label)}</span>${file?`<img src="icons/issuers/${esc(file)}" alt="" onerror="this.remove()">`:''}</div>`;
+  const arr=Array.isArray(files)?files:(files?[files]:[]);
+  const img=arr.length
+    ? `<img src="icons/issuers/${esc(arr[0])}" data-files="${esc(arr.join('|'))}" data-idx="0" alt="" onload="this.previousElementSibling.style.visibility='hidden'" onerror="(function(el){var f=(el.dataset.files||'').split('|');var i=(+el.dataset.idx||0)+1;if(i<f.length){el.dataset.idx=i;el.src='icons/issuers/'+f[i];}else{el.remove();}})(this)">`
+    : '';
+  return `<div class="iss-ico"><span class="iss-fb${isEmoji?' emoji':''}" style="background:${bg||'#64748b'}">${esc(label)}</span>${img}</div>`;
 };
 const issIconHtml=p=>{
   const ic=getIssuerIcon(p);
-  return issImgHtml(ic.file,ic.label,ic.color);
+  return issImgHtml(ic.files,ic.label,ic.color);
 };
   
 const renderSettings=async()=>{
