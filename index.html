@@ -481,10 +481,92 @@ const renderOnboarding=onDone=>{
 };
 const renderPinLock=onUnlock=>{
   showFab(false);
-  app.innerHTML=`<div class="onboarding"><h1>Вход</h1><p class="muted">Введите PIN</p>
-  <form id="pin-form" class="inline-form"><label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" required autofocus></label>
-  <div id="pin-error" class="muted" style="color:var(--red)"></div><button type="submit">Войти</button></form></div>`;
-  app.querySelector('#pin-form').onsubmit=async e=>{e.preventDefault();const pin=new FormData(e.target).get('pin'),err=app.querySelector('#pin-error');err.textContent='';try{if(await verifyPin(pin))onUnlock();else err.textContent='Неверный PIN';}catch(ex){err.textContent=ex.message;}};
+  if(window._pcKeyHandler){document.removeEventListener('keydown',window._pcKeyHandler);window._pcKeyHandler=null;}
+  let pin='',busy=false;
+  const savedLen=+(localStorage.getItem('pinLen')||0);
+  const pinLen=savedLen>=4&&savedLen<=8?savedLen:0;
+
+  app.innerHTML=`<div class="passcode-screen" id="pc-screen">
+    <div class="passcode-top">
+      <div class="passcode-title">Введите код</div>
+      <div class="passcode-dots" id="pc-dots"></div>
+      <div class="passcode-err" id="pc-err"></div>
+    </div>
+    <div class="passcode-pad" id="pc-pad">
+      ${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" class="pc-key" data-k="${n}">${n}</button>`).join('')}
+      <button type="button" class="pc-key pc-fn" id="pc-del" data-k="del">⌫</button>
+      <button type="button" class="pc-key" data-k="0">0</button>
+      <button type="button" class="pc-key pc-fn pc-ok" id="pc-ok" data-k="ok">✓</button>
+    </div>
+  </div>`;
+
+  const dotsEl=app.querySelector('#pc-dots');
+  const errEl=app.querySelector('#pc-err');
+  const delBtn=app.querySelector('#pc-del');
+  const okBtn=app.querySelector('#pc-ok');
+  const padEl=app.querySelector('#pc-pad');
+
+  const renderDots=()=>{
+    const total=pinLen?pinLen:Math.max(4,pin.length);
+    let h='';
+    for(let i=0;i<total;i++)h+=`<span class="pc-dot${i<pin.length?' on':''}"></span>`;
+    dotsEl.innerHTML=h;
+    delBtn.style.visibility=(pin.length>0&&!busy)?'visible':'hidden';
+    const canOk=pin.length>=4&&(!pinLen||pin.length===pinLen)&&!busy;
+    okBtn.style.visibility=canOk?'visible':'hidden';
+  };
+
+  const updateButtons=()=>{padEl.querySelectorAll('.pc-key').forEach(b=>b.disabled=busy);};
+  const shake=()=>{dotsEl.classList.remove('shake');void dotsEl.offsetWidth;dotsEl.classList.add('shake');};
+
+  const submit=async()=>{
+    if(busy||pin.length<4||(pinLen&&pin.length!==pinLen))return;
+    busy=true;updateButtons();renderDots();errEl.textContent='';
+    try{
+      const ok=await verifyPin(pin);
+      if(ok){
+        localStorage.setItem('pinLen',String(pin.length));
+        setSetting('pinLen',String(pin.length)).catch(()=>{});
+        if(window._pcKeyHandler){document.removeEventListener('keydown',window._pcKeyHandler);window._pcKeyHandler=null;}
+        onUnlock();
+        return;
+      }
+      errEl.textContent='Неверный PIN';shake();
+      setTimeout(()=>{pin='';busy=false;updateButtons();renderDots();},260);
+    }catch(ex){
+      errEl.textContent=ex.message;shake();
+      setTimeout(()=>{pin='';busy=false;updateButtons();renderDots();},260);
+    }
+  };
+
+  const press=k=>{
+    if(busy)return;
+    errEl.textContent='';
+    if(k==='del'){pin=pin.slice(0,-1);renderDots();return;}
+    if(k==='ok'){submit();return;}
+    if(!/^\d$/.test(k))return;
+    if(pin.length>=8)return;
+    if(pinLen&&pin.length>=pinLen)return;
+    pin+=k;
+    renderDots();
+    if(pinLen&&pin.length===pinLen){setTimeout(()=>{if(pin.length===pinLen)submit();},90);}
+  };
+
+  padEl.onclick=e=>{
+    const b=e.target.closest('.pc-key');
+    if(!b||b.disabled)return;
+    press(b.dataset.k);
+  };
+
+  window._pcKeyHandler=e=>{
+    if(!document.getElementById('pc-screen'))return;
+    if(/^\d$/.test(e.key)){press(e.key);}
+    else if(e.key==='Backspace'){e.preventDefault();press('del');}
+    else if(e.key==='Enter'){e.preventDefault();press('ok');}
+  };
+  document.addEventListener('keydown',window._pcKeyHandler);
+
+  renderDots();updateButtons();
 };
 
 const renderHome=async()=>{
