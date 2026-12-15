@@ -572,9 +572,9 @@ const openAccountSheet=async acc=>{
   });
 
   // Прочее
-  const otherRows=sortByValue(groups.other).map(p=>{
+    const otherRows=sortByValue(groups.other).map(p=>{
     const pv=(+p.qty||0)*(+p.currentPrice||0)*100;
-    const sub=`${fmtQty(p.qty)} шт · ${fmtMoney(Math.round((+p.currentPrice||0)*100))}/шт`;
+    const sub=`${fmtQty(p.qty)} шт · ${fmtMoneyInt(Math.round((+p.currentPrice||0)*100))}/шт`;
     return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,null);
   });
 
