@@ -604,10 +604,10 @@ const openAccountSheet=async acc=>{
 
   const curHtml=curRows.map(x=>rowHtml(x.html,x.title,x.sub,x.pv,x.id,x.extra)).join('');
   const sectionsHtml =
-    sectionHtml('currency','Валюта','💱',curHtml) +
-    sectionHtml('stock','Акции','📈',stockRows) +
-    sectionHtml('bond','Облигации','🧾',bondRows) +
-    (otherRows?sectionHtml('other','Прочее','•',otherRows):'');
+    sectionHtml('currency','Валюта',curHtml) +
+    sectionHtml('stock','Акции',stockRows) +
+    sectionHtml('bond','Облигации',bondRows) +
+    (otherRows?sectionHtml('other','Прочее',otherRows):'');
 
   const hasAny=positions.length>0||(acc.type!=='goal'&&cash!==0);
 
