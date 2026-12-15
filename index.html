@@ -1378,7 +1378,7 @@ const route=async()=>{
   await ensureRetirement();
   await renderHome();
 };
-const startRouter=()=>{if(!routerBound){window.addEventListener('hashchange',route);routerBound=true;}return route();};
+const startRouter=()=>{try{window.scrollTo(0,0);}catch(e){}if(!routerBound){window.addEventListener('hashchange',route);routerBound=true;}return route();};
 const showError=err=>{console.error(err);app.textContent='';const w=document.createElement('div');w.className='err';const h=document.createElement('h2');h.textContent='Ошибка';const p=document.createElement('pre');p.textContent=String(err?.stack||err?.message||err);const b=document.createElement('button');b.textContent='Перезагрузить';b.onclick=()=>location.reload();w.append(h,p,b);app.appendChild(w);};
 const registerSW=()=>{
   if(!('serviceWorker' in navigator))return;
