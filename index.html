@@ -1351,6 +1351,12 @@ document.addEventListener('visibilitychange',()=>{
     if(pinEnabledCache&&!suppressAutoLock)lockApp();
   }else{
     try{window.scrollTo(0,0);}catch(e){}
+    // Принудительно проверяем обновления при возврате в приложение
+    if(navigator.serviceWorker){
+      navigator.serviceWorker.getRegistration().then(reg=>{
+        if(reg) reg.update().catch(()=>{});
+      }).catch(()=>{});
+    }
   }
 });
 const route=async()=>{
