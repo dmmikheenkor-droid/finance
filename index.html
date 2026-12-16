@@ -946,9 +946,9 @@ const openPositionSheet=(acc,pos,onDone)=>{
   <label>Тикер<input name="ticker" required value="${esc(p.ticker||'')}" placeholder="SBER / SU26238RMFS4"></label>
   <label>Название<input name="name" value="${esc(p.name||'')}" placeholder="необязательно"></label>
   <div class="row"><label>Класс<select name="assetClass" id="ac"><option value="stock" ${(!p.assetClass||p.assetClass==='stock')?'selected':''}>Акции</option><option value="bond" ${p.assetClass==='bond'?'selected':''}>Облигации</option><option value="etf" ${p.assetClass==='etf'?'selected':''}>Фонды</option><option value="currency" ${p.assetClass==='currency'?'selected':''}>Валюта</option><option value="other" ${p.assetClass==='other'?'selected':''}>Прочее</option></select></label>
-  <label>Количество<input name="qty" inputmode="decimal" required value="${p.qty!=null?p.qty:''}"></label></div>
-  <div class="row"><label>Средняя цена, ₽<input name="avgPrice" inputmode="decimal" value="${p.avgPrice!=null?p.avgPrice:''}"></label>
-  <label>Текущая цена, ₽<input name="currentPrice" inputmode="decimal" required value="${p.currentPrice!=null?p.currentPrice:''}"></label></div>
+    <label>Количество<input name="qty" inputmode="decimal" required value="${p.qty!=null?esc(p.qty):''}"></label></div>
+  <div class="row"><label>Средняя цена, ₽<input name="avgPrice" inputmode="decimal" value="${p.avgPrice!=null?esc(p.avgPrice):''}"></label>
+  <label>Текущая цена, ₽<input name="currentPrice" inputmode="decimal" required value="${p.currentPrice!=null?esc(p.currentPrice):''}"></label></div>
   <div id="bond-fields" style="${isBond?'':'display:none'}">
     <div class="row"><label>Номинал, ₽<input name="nominal" inputmode="decimal" value="${p.nominal!=null?p.nominal:1000}"></label>
     <label>Ставка купона, %<input name="couponRate" inputmode="decimal" value="${p.couponRate!=null?p.couponRate:''}"></label></div>
