@@ -905,7 +905,7 @@ const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
   const depM=monthlyDeposit(acc,schedules);
   const infl=(+goal.inflation||0)/100;
   const tax=(+goal.taxRate||13)/100;
-  const incomeAnnual=annualIncomeEstimate(acc,positions,goal.taxRate);
+    const incomeAnnual=annualIncomeEstimate(acc,positions,goal.taxRate,cfs);
   if(acc.type==='goal'){
     const r=(+acc.ratePercent||0)/100;
     const rr=goal.realTerms?(1+r)/(1+infl)-1:r;
