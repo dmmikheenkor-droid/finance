@@ -1683,7 +1683,7 @@ openDB().then(async()=>{
     }
   }
   if(!isLocked)startRouter();
-}).catch(showError);
+}).catch(e=>showError(e,true));
 })();
 </script>
 </body>
