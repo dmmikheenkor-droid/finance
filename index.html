@@ -1225,8 +1225,16 @@ const openAddAccountSheet=()=>{
 const updateOfflineStatus=async()=>{
   const el=app.querySelector('#offline-status');if(!el)return;
   const reg=navigator.serviceWorker?await navigator.serviceWorker.getRegistration().catch(()=>null):null;
+  const base=new URL('./',location.href).href;
   const keys=await caches.keys().catch(()=>[]);let total=0,hasIndex=false;
-  for(const k of keys){const c=await caches.open(k),reqs=await c.keys();total+=reqs.length;reqs.forEach(r=>{if(/\/finance\/(index\.html)?(\?|$)/.test(r.url)||/\/finance\/$/.test(r.url))hasIndex=true;});}
+  for(const k of keys){
+    const c=await caches.open(k),reqs=await c.keys();
+    total+=reqs.length;
+    reqs.forEach(r=>{
+      const u=r.url.split('?')[0];
+      if(u===base||u===base+'index.html')hasIndex=true;
+    });
+  }
   el.textContent=`SW: ${reg?.active?'активен ✓':'не активен'}, файлов: ${total}, index.html: ${hasIndex?'да ✓':'нет'}`;
 };
 const getActiveCacheName=async()=>{
