@@ -1382,6 +1382,12 @@ const showError=err=>{console.error(err);app.textContent='';const w=document.cre
 const registerSW=()=>{
   if(!('serviceWorker' in navigator))return;
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!sessionStorage.getItem('swReloaded')){
+    sessionStorage.setItem('swReloaded','1');
+    location.reload();
+  }
+});
     const upd=()=>{if(navigator.onLine)reg.update().catch(()=>{});};
     upd();setInterval(upd,60000);
     return navigator.serviceWorker.ready.catch(()=>{});
