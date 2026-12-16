@@ -875,25 +875,7 @@ const openTradeSheet=()=>{
   });
 };
 
-fab.onclick=()=>{
-  openSheet(`<h3>Добавить</h3><div class="inline-form">
-    <button id="b-cf">Движение средств (пополнение, купон, дивиденд…)</button>
-    <button id="b-tr" class="btn-sec">Покупка / продажа бумаги</button>
-    <button id="b-pos" class="btn-sec">Позиция вручную</button>
-  </div>`,body=>{
-    body.querySelector('#b-cf').onclick=()=>{closeSheet();openCashflowSheet();};
-    body.querySelector('#b-tr').onclick=()=>{closeSheet();openTradeSheet();};
-    body.querySelector('#b-pos').onclick=()=>{
-      listAccounts().then(accs=>{
-        if(!accs.length){closeSheet();alert('Сначала добавьте счёт');return;}
-        const accOpts=accs.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-        openSheet(`<h3>Позиция вручную</h3><form id="pick-acc" class="inline-form"><label>Счёт<select name="accountId">${accOpts}</select></label><button type="submit">Далее</button></form>`,b2=>{
-          b2.querySelector('#pick-acc').onsubmit=e=>{e.preventDefault();const id=new FormData(e.target).get('accountId');const a=accs.find(x=>x.id===id);closeSheet();openPositionSheet(a,null,()=>{closeSheet();route();});};
-        });
-      });
-    };
-  });
-};
+fab.onclick=()=>{openCashflowSheet();};
 
 const renderCashflows=async()=>{
   showFab(true);
