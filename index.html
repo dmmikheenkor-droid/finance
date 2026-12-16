@@ -807,9 +807,9 @@ const openPositionSheet=(acc,pos,onDone)=>{
     ac.onchange=()=>{const b=ac.value==='bond';body.querySelector('#bond-fields').style.display=b?'':'none';body.querySelector('#stock-fields').style.display=b?'none':'';};
     body.querySelector('#posf').onsubmit=async e=>{
       e.preventDefault();const fd=new FormData(e.target);const cls=fd.get('assetClass');
-      const data={id:pos?.id,accountId:acc.id,ticker:String(fd.get('ticker')).trim(),name:String(fd.get('name')||'').trim(),assetClass:cls,qty:parseFloat(String(fd.get('qty')).replace(',','.'))||0,avgPrice:parseFloat(String(fd.get('avgPrice')||'').replace(',','.'))||0,currentPrice:parseFloat(String(fd.get('currentPrice')||'').replace(',','.'))||0};
-      if(cls==='bond'){data.nominal=parseFloat(String(fd.get('nominal')||'').replace(',','.'))||1000;data.couponRate=parseFloat(String(fd.get('couponRate')||'').replace(',','.'))||0;data.couponPeriodDays=+fd.get('couponPeriodDays')||182;data.nextCouponDate=fd.get('nextCouponDate')||'';data.maturityDate=fd.get('maturityDate')||'';}
-      else{data.lastDividend=parseFloat(String(fd.get('lastDividend')||'').replace(',','.'))||0;data.dividendFreq=parseFloat(String(fd.get('dividendFreq')||'').replace(',','.'))||1;data.nextDividendDate=fd.get('nextDividendDate')||'';}
+            const data={id:pos?.id,accountId:acc.id,ticker:String(fd.get('ticker')).trim(),name:String(fd.get('name')||'').trim(),assetClass:cls,qty:parseFloatRu(fd.get('qty')),avgPrice:parseFloatRu(fd.get('avgPrice')),currentPrice:parseFloatRu(fd.get('currentPrice'))};
+      if(cls==='bond'){data.nominal=parseFloatRu(fd.get('nominal'))||1000;data.couponRate=parseFloatRu(fd.get('couponRate'));data.couponPeriodDays=+fd.get('couponPeriodDays')||182;data.nextCouponDate=fd.get('nextCouponDate')||'';data.maturityDate=fd.get('maturityDate')||'';data.nkd=parseFloatRu(fd.get('nkd'));}
+      else{data.lastDividend=parseFloatRu(fd.get('lastDividend'));data.dividendFreq=parseFloatRu(fd.get('dividendFreq'))||1;data.nextDividendDate=fd.get('nextDividendDate')||'';}
       await upsertPosition(data);onDone();
     };
   });
