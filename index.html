@@ -989,7 +989,7 @@ const renderForecast=async()=>{
     <label>НДФЛ, %<input name="taxRate" inputmode="decimal" value="${goal.taxRate||13}"></label></div>
     <label class="toggle"><span>Считать в сегодняшних рублях (реальная доходность)</span><input type="checkbox" name="realTerms" ${goal.realTerms?'checked':''}></label>
     <button type="submit">Сохранить</button></form>`,
-    body=>{body.querySelector('#retf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const upd={...goal,monthlyIncome:parseRub(fd.get('monthlyIncome'))/100,targetYear:+fd.get('targetYear')||2040,withdrawalRate:parseFloat(fd.get('withdrawalRate'))||5,expectedReturn:parseFloat(fd.get('expectedReturn'))||8,inflation:parseFloat(fd.get('inflation'))||4,taxRate:parseFloat(fd.get('taxRate'))||13,realTerms:fd.get('realTerms')==='on'};await idbPut('goals',upd);closeSheet();renderForecast();};});
+    body=>{body.querySelector('#retf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const upd={...goal,monthlyIncome:parseRub(fd.get('monthlyIncome'))/100,targetYear:+fd.get('targetYear')||2040,withdrawalRate:parseFloatRu(fd.get('withdrawalRate'))||5,expectedReturn:parseFloatRu(fd.get('expectedReturn'))||8,inflation:fd.get('inflation')!==''?parseFloatRu(fd.get('inflation')):4,taxRate:parseFloatRu(fd.get('taxRate'))||13,realTerms:fd.get('realTerms')==='on'};await idbPut('goals',upd);closeSheet();renderForecast();};});
   };
 
   app.querySelector('#link-acc').onclick=()=>{
