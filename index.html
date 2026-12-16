@@ -1126,12 +1126,12 @@ const renderForecast=async()=>{
 
   app.querySelector('#edit-ret').onclick=()=>{
     openSheet(`<h3>Цель «На старость»</h3><form id="retf" class="inline-form">
-    <label>Целевой доход, ₽/мес<input name="monthlyIncome" inputmode="decimal" value="${goal.monthlyIncome||100000}"></label>
-    <label>Год достижения<input name="targetYear" type="number" value="${goal.targetYear||2040}"></label>
-    <div class="row"><label>Ставка изъятия, %<input name="withdrawalRate" inputmode="decimal" value="${goal.withdrawalRate||5}"></label>
-    <label>Ожид. доходность, %<input name="expectedReturn" inputmode="decimal" value="${goal.expectedReturn||8}"></label></div>
-    <div class="row"><label>Инфляция, %<input name="inflation" inputmode="decimal" value="${goal.inflation||4}"></label>
-    <label>НДФЛ, %<input name="taxRate" inputmode="decimal" value="${goal.taxRate||13}"></label></div>
+        <label>Целевой доход, ₽/мес<input name="monthlyIncome" inputmode="decimal" value="${esc(goal.monthlyIncome||100000)}"></label>
+    <label>Год достижения<input name="targetYear" type="number" value="${esc(goal.targetYear||2040)}"></label>
+    <div class="row"><label>Ставка изъятия, %<input name="withdrawalRate" inputmode="decimal" value="${esc(goal.withdrawalRate||5)}"></label>
+    <label>Ожид. доходность, %<input name="expectedReturn" inputmode="decimal" value="${esc(goal.expectedReturn||8)}"></label></div>
+    <div class="row"><label>Инфляция, %<input name="inflation" inputmode="decimal" value="${esc(goal.inflation||4)}"></label>
+    <label>НДФЛ, %<input name="taxRate" inputmode="decimal" value="${esc(goal.taxRate||13)}"></label></div>
     <label class="toggle"><span>Считать в сегодняшних рублях (реальная доходность)</span><input type="checkbox" name="realTerms" ${goal.realTerms?'checked':''}></label>
     <button type="submit">Сохранить</button></form>`,
     body=>{body.querySelector('#retf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const upd={...goal,monthlyIncome:parseRub(fd.get('monthlyIncome'))/100,targetYear:+fd.get('targetYear')||2040,withdrawalRate:parseFloatRu(fd.get('withdrawalRate'))||5,expectedReturn:parseFloatRu(fd.get('expectedReturn'))||8,inflation:fd.get('inflation')!==''?parseFloatRu(fd.get('inflation')):4,taxRate:parseFloatRu(fd.get('taxRate'))||13,realTerms:fd.get('realTerms')==='on'};await idbPut('goals',upd);closeSheet();renderForecast();};});
