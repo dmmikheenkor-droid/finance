@@ -958,7 +958,7 @@ const openPositionSheet=(acc,pos,onDone)=>{
     <label>НКД на ед., ₽<input name="nkd" inputmode="decimal" value="${p.nkd!=null?esc(p.nkd):''}"></label>
   </div>
   <div id="stock-fields" style="${!isBond?'':'display:none'}">
-    <div class="row"><label>Последний дивиденд, ₽/шт<input name="lastDividend" inputmode="decimal" value="${p.lastDividend!=null?p.lastDividend:''}"></label>
+    <div class="row"><label>Последний дивиденд, ₽/шт<input name="lastDividend" inputmode="decimal" value="${p.lastDividend!=null?esc(p.lastDividend):''}"></label>
     <label>Выплат в год<input name="dividendFreq" inputmode="decimal" value="${p.dividendFreq!=null?p.dividendFreq:''}"></label></div>
     <label>След. дивиденд<input name="nextDividendDate" type="date" value="${p.nextDividendDate||''}"></label>
   </div>
