@@ -643,14 +643,14 @@ const renderHome=async()=>{
     const q=+p.qty||0;
     if(p.assetClass==='bond'&&p.nextCouponDate){
       const d=parseD(p.nextCouponDate);
-      if(d>=now&&d<=in30){
-        const amt=Math.round(q*(+p.nominal||1000)*((+p.couponRate||0)/100)*((+p.couponPeriodDays||182)/365));
+            if(d>=now&&d<=in30){
+        const amt=Math.round(q*(+p.nominal||1000)*((+p.couponRate||0)/100)*((+p.couponPeriodDays||182)/365)*100);
         up.push({date:p.nextCouponDate,ticker:p.ticker||'?',label:'Купон',amount:amt});
       }
     }
     if(p.assetClass==='stock'&&p.nextDividendDate){
       const d=parseD(p.nextDividendDate);
-      if(d>=now&&d<=in30){up.push({date:p.nextDividendDate,ticker:p.ticker||'?',label:'Дивиденд',amount:Math.round(q*(+p.lastDividend||0))});}
+      if(d>=now&&d<=in30){up.push({date:p.nextDividendDate,ticker:p.ticker||'?',label:'Дивиденд',amount:Math.round(q*(+p.lastDividend||0)*100)});}
     }
   });
   up.sort((a,b)=>a.date.localeCompare(b.date));
