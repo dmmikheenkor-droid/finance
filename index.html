@@ -556,9 +556,12 @@ const renderPinLock=onUnlock=>{
     let h='';
     for(let i=0;i<total;i++)h+=`<span class="pc-dot${i<pin.length?' on':''}"></span>`;
     dotsEl.innerHTML=h;
-    delBtn.style.visibility=(pin.length>0&&!busy)?'visible':'hidden';
-    const canOk=pin.length>=4&&(!pinLen||pin.length===pinLen)&&!busy;
-    okBtn.style.visibility=canOk?'visible':'hidden';
+    const canDel=pin.length>0&&!busy;
+const canOk=pin.length>=4&&(!pinLen||pin.length===pinLen)&&!busy;
+delBtn.style.visibility='visible';
+okBtn.style.visibility='visible';
+delBtn.disabled=!canDel;
+okBtn.disabled=!canOk;
   };
   const updateButtons=()=>{padEl.querySelectorAll('.pc-key').forEach(b=>b.disabled=busy);};
   const shake=()=>{dotsEl.classList.remove('shake');void dotsEl.offsetWidth;dotsEl.classList.add('shake');};
