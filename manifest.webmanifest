@@ -1,12 +1,13 @@
 {
+  "id": "./",
   "name": "Финансы",
   "short_name": "Финансы",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f0f1a",
-  "theme_color": "#1a1a2e",
+  "background_color": "#101114",
+  "theme_color": "#101114",
   "lang": "ru",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
