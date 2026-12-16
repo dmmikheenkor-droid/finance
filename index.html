@@ -512,9 +512,9 @@ const renderPinLock=onUnlock=>{
 .passcode-pad{display:grid;grid-template-columns:repeat(3,clamp(78px,21.5vw,88px));gap:clamp(14px,4vw,18px) clamp(16px,5vw,22px);justify-content:center;align-items:center;width:100%;max-width:340px;margin:0}
 .pc-key{width:clamp(78px,21.5vw,88px);height:clamp(78px,21.5vw,88px);border-radius:50%;border:none;outline:none;box-shadow:none;background:#18181B;color:#FFFFFF;-webkit-font-smoothing:auto;font-size:clamp(34px,9.5vw,39px);font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
 .pc-key:active{transform:scale(.96);background:#242428}
-.pc-key.pc-fn{background:transparent;font-size:26px;color:#EBEBF0}
+.pc-key.pc-fn{background:transparent;font-size:24px;color:#EBEBF0}
 .pc-key.pc-fn:active{background:transparent;opacity:.6}
-.pc-key.pc-ok{color:#FFFFFF;font-size:28px;background:transparent}
+.pc-key.pc-ok{color:#FFFFFF;font-size:26px;background:transparent}
 .pc-key[disabled]{opacity:.35}
 @keyframes pcShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 .passcode-dots.shake{animation:pcShake .45s cubic-bezier(.36,.07,.19,.97) both}
