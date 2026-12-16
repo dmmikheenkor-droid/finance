@@ -530,7 +530,11 @@ const renderPinLock=onUnlock=>{
   const savedLen=+(localStorage.getItem('pinLen')||0);
   const pinLen=savedLen>=4&&savedLen<=8?savedLen:0;
 
-  app.innerHTML=`<div class="passcode-screen" id="pc-screen">
+    app.innerHTML=`<div class="passcode-screen" id="pc-screen">
+    <div class="pc-brand">
+      <div class="pc-brand-ico"><img src="icons/icon-180.png" alt=""></div>
+      <span class="pc-brand-name">Дмитрий</span>
+    </div>
     <div class="passcode-top">
       <div class="passcode-title">Введите код</div>
       <div class="passcode-dots" id="pc-dots"></div>
