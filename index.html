@@ -1497,7 +1497,7 @@ try{
 }catch(e){}
   
 // Boot
-const lsPin=false;
+const lsPin=localStorage.getItem('pinOn')==='1'&&localStorage.getItem('pinSalt')&&localStorage.getItem('pinHash');
 if(lsPin){pinEnabledCache=true;isLocked=true;renderPinLock(()=>{isLocked=false;startRouter();});}
 window.addEventListener('error',e=>showError(e.error||e.message));
 window.addEventListener('unhandledrejection',e=>{const msg=String(e.reason?.message||e.reason||'');if(/sw\.js|ServiceWorker|Load failed|Failed to fetch/i.test(msg)){console.warn(msg);return;}showError(e.reason);});
