@@ -307,8 +307,8 @@ const accountValue=(acc,cfs,positions)=>{
   const posVal=positionsValue(positions.filter(p=>p.accountId===acc.id&&!p.deletedAt));
   return cash+posVal;
 };
-const annualIncomeEstimate=(acc,positions,taxRate)=>{
-  if(acc.type==='goal')return Math.max(0,computeCash(acc,[])*((+acc.ratePercent||0)/100)*(acc.taxMode==='net'?1-(taxRate||13)/100:1));
+const annualIncomeEstimate=(acc,positions,taxRate,cfs=[])=>{
+  if(acc.type==='goal')return Math.max(0,computeCash(acc,cfs)*((+acc.ratePercent||0)/100)*(acc.taxMode==='net'?1-(taxRate||13)/100:1));
   let inc=0;
   positions.filter(p=>p.accountId===acc.id&&!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
     const q=+p.qty||0;
