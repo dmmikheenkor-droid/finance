@@ -269,8 +269,8 @@ const addCashflow=async d=>{
   await idbAdd('cashflows',cf);
   if((d.type==='dividend'||d.type==='coupon')&&d.ticker){
     const pos=await idbAll('positions').then(a=>a.find(x=>x.accountId===d.accountId&&x.ticker===d.ticker&&!x.deletedAt));
-    if(pos&&d.type==='dividend'&&(+pos.qty)>0){
-      pos.lastDividend=(d.amount/(+pos.qty))||pos.lastDividend||0;pos.updatedAt=now;await idbPut('positions',pos);
+      if(pos&&d.type==='dividend'&&(+pos.qty)>0){
+      pos.lastDividend=((d.amount/100)/(+pos.qty))||pos.lastDividend||0;pos.updatedAt=now;await idbPut('positions',pos);
     }
   }
   return cf;
