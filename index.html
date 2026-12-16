@@ -1049,7 +1049,7 @@ const openAddAccountSheet=()=>{
     <label class="toggle"><span>Учитывать НДФЛ 13% (net)</span><input type="checkbox" name="taxNet"></label>
     <label class="toggle"><span>Реинвестировать доход</span><input type="checkbox" name="reinvest" checked></label>
     <button type="submit">Добавить</button></form>`,
-    body=>{body.querySelector('#aaf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const a=await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),initialCash:parseRub(fd.get('initialCash')),ratePercent:fd.get('ratePercent')?parseFloat(String(fd.get('ratePercent')).replace(',','.')):null,goalId:fd.get('goalId')||null,taxMode:fd.get('taxNet')==='on'?'net':'gross',reinvest:fd.get('reinvest')==='on'});closeSheet();route();};});
+    body=>{body.querySelector('#aaf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const a=await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),initialCash:parseRub(fd.get('initialCash')),ratePercent:fd.get('ratePercent')?parseFloat(String(fd.get('ratePercent')).replace(',','.')):null,taxMode:fd.get('taxNet')==='on'?'net':'gross',reinvest:fd.get('reinvest')==='on'});closeSheet();route();};});
   });
 };
 
