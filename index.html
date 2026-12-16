@@ -955,7 +955,7 @@ const openPositionSheet=(acc,pos,onDone)=>{
     <div class="row"><label>Период купона, дн.<input name="couponPeriodDays" type="number" value="${p.couponPeriodDays!=null?esc(p.couponPeriodDays):182}"></label>
     <label>След. купон<input name="nextCouponDate" type="date" value="${p.nextCouponDate||''}"></label></div>
     <label>Погашение<input name="maturityDate" type="date" value="${p.maturityDate||''}"></label>
-    <label>НКД на ед., ₽<input name="nkd" inputmode="decimal" value="${p.nkd!=null?p.nkd:''}"></label>
+    <label>НКД на ед., ₽<input name="nkd" inputmode="decimal" value="${p.nkd!=null?esc(p.nkd):''}"></label>
   </div>
   <div id="stock-fields" style="${!isBond?'':'display:none'}">
     <div class="row"><label>Последний дивиденд, ₽/шт<input name="lastDividend" inputmode="decimal" value="${p.lastDividend!=null?p.lastDividend:''}"></label>
