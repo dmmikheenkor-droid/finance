@@ -1174,7 +1174,7 @@ const openEditAccountSheet=acc=>{
     <label>Название<input name="name" required value="${esc(acc.name)}"></label>
     <label>Банк<input name="bank" value="${esc(acc.bank||'')}"></label>
     <label>Тип<select name="type"><option value="broker" ${acc.type==='broker'?'selected':''}>Брокерский</option><option value="iis" ${acc.type==='iis'?'selected':''}>ИИС</option><option value="goal" ${acc.type==='goal'?'selected':''}>Счёт на цель / Копилка</option></select></label>
-    ${acc.type==='goal'?`<label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" value="${acc.ratePercent!=null?acc.ratePercent:''}"></label>`:''}
+        ${acc.type==='goal'?`<label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" value="${acc.ratePercent!=null?esc(acc.ratePercent):''}"></label>`:''}
     <label class="toggle"><span>Учитывать НДФЛ 13% (net)</span><input type="checkbox" name="taxNet" ${acc.taxMode==='net'?'checked':''}></label>
     <label class="toggle"><span>Реинвестировать доход</span><input type="checkbox" name="reinvest" ${acc.reinvest!==false?'checked':''}></label>
     <button type="submit">Сохранить</button></form>`,
