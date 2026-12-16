@@ -1451,7 +1451,7 @@ async function importAlfaFile(accountId,file){
   return true;
 }
 
- const ISSUER_ICONS=[
+const ISSUER_ICONS=[
   {re:/аэрофлот|aflt|ru0009062285/i,color:'#1c4e9c',label:'✈️',files:['AFLT.png']},
   {re:/втб|vtbr|ru000a0jp5v6/i,color:'#004CBC',label:'ВТБ',files:['VTBR.png']},
   {re:/сбер|sber|ru0009029540|ru0009029557/i,color:'#21A038',label:'С',files:['SBER.png']},
@@ -1476,7 +1476,20 @@ async function importAlfaFile(accountId,file){
   {re:/ростелеком|rtkmp|ru0009046700/i,color:'#6a3d9a',label:'Р',files:['RTKMP.png']},
   {re:/россети|ленэнерго|lsng|ru0009092134/i,color:'#f5a623',label:'Л',files:['LSNG.png']},
   {re:/акрон|akrn|ru000a10f108/i,color:'#009a44',label:'А',files:['RU000A10F108.png']},
-  {re:/русагро|rusagro|ragr|ru000a0jquz6/i,color:'#009a44',label:'Р',files:['RAGR.png']}
+  {re:/русагро|rusagro|ragr|ru000a0jquz6/i,color:'#009a44',label:'Р',files:['RAGR.png']},
+  {re:/татнефть|tatn|ru0009033591/i,color:'#009a44',label:'Т',files:[]},
+  {re:/яндекс|ydex|nl0009805522|ru000a107t92/i,color:'#e30613',label:'Я',files:[]},
+  {re:/озон|ozon|ru000a1098d5/i,color:'#005bff',label:'O',files:[]},
+  {re:/вк\b|vkco|ru000a1084r3/i,color:'#0077ff',label:'VK',files:[]},
+  {re:/алроса|alrs|ru0007252792/i,color:'#e30613',label:'АЛ',files:[]},
+  {re:/мтс|mtss|ru0007775219/i,color:'#e30613',label:'МТС',files:[]},
+  {re:/северсталь|chmf|ru0009046510/i,color:'#f5a623',label:'С',files:[]},
+  {re:/нлмк|nlmk|ru0009046452/i,color:'#1f4e9c',label:'НЛ',files:[]},
+  {re:/московск.*биржа|moex|ru000a0jr4a1/i,color:'#e30613',label:'MOEX',files:[]},
+  {re:/магнит\b|mgnt|ru000a0jkqu8/i,color:'#e30613',label:'М',files:[]},
+  {re:/т-технолог|tcs|ru000a107ul4/i,color:'#ffdd2d',label:'Т',files:[]},
+  {re:/русгидро|hydr|ru000a0jpkh7/i,color:'#009a44',label:'РГ',files:[]},
+  {re:/интер\s*рао|irao|ru000a0jpnm1/i,color:'#0055a5',label:'ИР',files:[]}
 ];
 const EXCLUDED_POSITIONS=[/ros\s*agro\s*plc/i,/главторг/i,/us7496552057/i,/ru000a1049p5/i];
 const isExcludedPosition=(name,isin)=>{const s=(name||'')+' '+(isin||'');return EXCLUDED_POSITIONS.some(re=>re.test(s));};
