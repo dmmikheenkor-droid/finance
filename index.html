@@ -438,8 +438,30 @@ const unb64=s=>{const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin
 const encryptBackup=async(plain,pwd)=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(plain));return {meta:{format:'finance-pwa-backup-enc',schemaVersion:3,createdAt:new Date().toISOString(),kdf:'PBKDF2-SHA256',iterations:100000,salt:bufToHex(salt),iv:bufToHex(iv)},ciphertext:b64(ct)};};
 const decryptBackup=async(obj,pwd)=>{const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:hexToBuf(obj.meta.salt),iterations:obj.meta.iterations||100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:hexToBuf(obj.meta.iv)},key,unb64(obj.ciphertext));return new TextDecoder().decode(plain);};
 const collectData=async()=>{const data={};for(const s of STORES){let arr=await idbAll(s);if(s==='settings')arr=arr.filter(x=>!/^pin/.test(x.key));data[s]=arr;}return data;};
-const downloadJson=(obj,name)=>{const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);};
-const doExport=async pwd=>{const data=await collectData();const payload={meta:{format:'finance-pwa-backup',schemaVersion:3,createdAt:new Date().toISOString()},data};if(pwd)downloadJson(await encryptBackup(JSON.stringify(payload,null,2),pwd),'finance-backup-enc-'+dateStr(new Date())+'.json');else downloadJson(payload,'finance-backup-'+dateStr(new Date())+'.json');};
+const downloadJson=async(obj,name)=>{
+  const text=JSON.stringify(obj,null,2);
+  const blob=new Blob([text],{type:'application/json'});
+  try{
+    const file=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:name});
+      return;
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError')return;
+  }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=name;a.rel='noopener';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+const doExport=async pwd=>{
+  const data=await collectData();
+  const payload={meta:{format:'finance-pwa-backup',schemaVersion:3,createdAt:new Date().toISOString()},data};
+  if(pwd)await downloadJson(await encryptBackup(JSON.stringify(payload,null,2),pwd),'finance-backup-enc-'+dateStr(new Date())+'.json');
+  else await downloadJson(payload,'finance-backup-'+dateStr(new Date())+'.json');
+};
 const ALLOWED_SETTINGS=['hideAmounts','homeChart','reduceMotion','schemaVersion','accountingStartDate','lastBackupAt'];
 const ID_RE=/^[A-Za-z0-9_-]{1,80}$/;
 const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
