@@ -1436,7 +1436,7 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
 };
 
 // Router & lock
-cconst lockApp=()=>{
+const lockApp=()=>{
   if(isLocked||!pinEnabledCache)return;
   try{sheetOv.classList.remove('open');}catch(e){}
   try{window.scrollTo(0,0);}catch(e){}
