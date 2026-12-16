@@ -951,7 +951,7 @@ const openPositionSheet=(acc,pos,onDone)=>{
   <label>Текущая цена, ₽<input name="currentPrice" inputmode="decimal" required value="${p.currentPrice!=null?esc(p.currentPrice):''}"></label></div>
   <div id="bond-fields" style="${isBond?'':'display:none'}">
     <div class="row"><label>Номинал, ₽<input name="nominal" inputmode="decimal" value="${p.nominal!=null?esc(p.nominal):1000}"></label>
-    <label>Ставка купона, %<input name="couponRate" inputmode="decimal" value="${p.couponRate!=null?p.couponRate:''}"></label></div>
+    <label>Ставка купона, %<input name="couponRate" inputmode="decimal" value="${p.couponRate!=null?esc(p.couponRate):''}"></label></div>
     <div class="row"><label>Период купона, дн.<input name="couponPeriodDays" type="number" value="${p.couponPeriodDays!=null?p.couponPeriodDays:182}"></label>
     <label>След. купон<input name="nextCouponDate" type="date" value="${p.nextCouponDate||''}"></label></div>
     <label>Погашение<input name="maturityDate" type="date" value="${p.maturityDate||''}"></label>
