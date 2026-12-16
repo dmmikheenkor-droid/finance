@@ -625,9 +625,9 @@ const renderHome=async()=>{
   const withVal=accounts.map(a=>{
     const val=accountValue(a,cfs,positions);if(a.includeInTotal!==false)total+=val;return {a,val};
   });
-  const segMap={};
+    const segMap={};
   positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
-    const cls=p.assetClass||'other';segMap[cls]=(segMap[cls]||0)+(+p.qty||0)*(+p.currentPrice||0);
+    const cls=p.assetClass||'other';segMap[cls]=(segMap[cls]||0)+(+p.qty||0)*(+p.currentPrice||0)*100;
   });
   let cashTotal=0;
   accounts.forEach(a=>{
