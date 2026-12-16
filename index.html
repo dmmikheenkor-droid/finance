@@ -140,6 +140,20 @@ button:active{transform:scale(.97)}
 .pc-key[disabled]{opacity:.4}
 @keyframes pcShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 .passcode-dots.shake{animation:pcShake .45s cubic-bezier(.36,.07,.19,.97) both}  
+.chart-bars{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--border);gap:2px;margin-top:4px}
+.chart-bars>div{height:100%;min-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.donut-wrap{display:flex;align-items:center;gap:14px}
+.donut{flex-shrink:0}
+.value{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.3px;margin-top:4px}
+.inc{color:var(--ok)}
+.exp{color:var(--red)}
+.grp-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;padding:12px 0 6px;font-size:15px;font-weight:600}
+.grp-head .arrow{font-size:14px;color:var(--muted);transition:transform .2s}
+.grp-head.collapsed .arrow{transform:rotate(180deg)}
+.grp-empty{font-size:13px;color:var(--muted);padding:4px 0 8px}
 </style>
 </head>
 <body>
