@@ -124,22 +124,19 @@ button:active{transform:scale(.97)}
 .grp-head{padding:12px 0 4px;font-size:15px;font-weight:600}
 .grp-body{margin:0}
 .onboarding h1{font-size:24px;margin:0 0 4px}
-.passcode-screen{position:fixed;inset:0;z-index:300;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(56px + var(--st)) 24px calc(36px + var(--sb))}
-.passcode-top{display:flex;flex-direction:column;align-items:center;margin-top:12px}
-.passcode-title{font-size:16px;color:var(--text);margin-bottom:28px;font-weight:400}
-.passcode-dots{display:flex;gap:18px;align-items:center;justify-content:center;height:14px;margin-bottom:10px}
-.pc-dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.22);transition:background .12s,transform .12s}
-@media(prefers-color-scheme:light){.pc-dot{background:rgba(0,0,0,.2)}}
-.pc-dot.on{background:var(--text);transform:scale(1.06)}
-.passcode-err{min-height:18px;font-size:13px;color:var(--red);text-align:center}
-.passcode-pad{display:grid;grid-template-columns:repeat(3,clamp(64px,20vw,76px));gap:16px clamp(18px,6vw,26px);justify-content:center;align-items:center;width:100%;max-width:320px;margin:auto 0 8px}
-.pc-key{width:clamp(64px,20vw,76px);height:clamp(64px,20vw,76px);border-radius:50%;border:none;background:rgba(255,255,255,.09);color:var(--text);font-size:30px;font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
-@media(prefers-color-scheme:light){.pc-key{background:rgba(0,0,0,.06)}}
-.pc-key:active{transform:scale(.94);background:rgba(255,255,255,.18)}
-@media(prefers-color-scheme:light){.pc-key:active{background:rgba(0,0,0,.12)}}
-.pc-key.pc-fn{background:transparent;font-size:22px;color:var(--muted)}
+.passcode-screen{position:fixed;inset:0;z-index:300;background:#121214;color:#F2F2F4;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(24px + var(--st)) 24px calc(24px + var(--sb));height:100vh;height:100dvh;overflow:hidden;touch-action:none}
+.passcode-top{display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
+.passcode-title{font-size:15px;color:#D5D5D7;margin-bottom:18px;font-weight:400}
+.passcode-dots{display:flex;gap:16px;align-items:center;justify-content:center;height:12px}
+.pc-dot{width:10px;height:10px;border-radius:50%;background:#29292B;transition:background .12s,transform .12s}
+.pc-dot.on{background:#FFFFFF;transform:scale(1.05)}
+.passcode-err{min-height:18px;font-size:13px;color:#FB7185;text-align:center;margin-top:10px}
+.passcode-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center;align-items:center;width:100%;max-width:270px;margin:0}
+.pc-key{width:72px;height:72px;border-radius:50%;border:none;outline:none;box-shadow:none;background:#1C1C1E;color:#F2F2F4;font-size:28px;font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
+.pc-key:active{transform:scale(.96);background:#2C2C2E}
+.pc-key.pc-fn{background:transparent;font-size:20px;color:#8E8E93}
 .pc-key.pc-fn:active{background:transparent;opacity:.6}
-.pc-key.pc-ok{color:var(--text);font-size:24px}
+.pc-key.pc-ok{color:#F2F2F4;font-size:22px;background:transparent}
 .pc-key[disabled]{opacity:.4}
 @keyframes pcShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 .passcode-dots.shake{animation:pcShake .45s cubic-bezier(.36,.07,.19,.97) both}  
