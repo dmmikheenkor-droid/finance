@@ -1,9 +1,14 @@
-const CACHE = 'finance-pwa-v65';
-// build: 2026-12-16T12:00:00Z
+const CACHE = 'finance-pwa-v66';
 const BASE = new URL('./', self.location.href).href;
+
 const ASSETS = [
   BASE, BASE + 'index.html', BASE + 'manifest.webmanifest',
-  BASE + 'icons/icon.svg', BASE + 'libs/xlsx.full.min.js'
+  BASE + 'icons/icon.svg',
+  BASE + 'icons/icon-180.png',
+  BASE + 'icons/icon-192.png',
+  BASE + 'icons/icon-512.png',
+  BASE + 'icons/icon-maskable-512.png',
+  BASE + 'libs/xlsx.full.min.js'
 ];
 const ICON_ASSETS = [
   'SU.png','Rubl.png','RUB.png','CNY.png','USD.png',
@@ -12,15 +17,22 @@ const ICON_ASSETS = [
   'RZD.png','X5.png','MMK.png','MAGN.png','MDMG.png','NMTP.png','FLOT.png',
   'RTKMP.png','LSNG.png','ENPG.png','RAGR.png','RU000A10CMR3.png','RU000A10F108.png'
 ].map(f => BASE + 'icons/issuers/' + f);
+
+const isHeavyAsset = (url) =>
+  url.pathname.includes('/icons/issuers/') ||
+  url.pathname.endsWith('/libs/xlsx.full.min.js');
+
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    for (const url of [...ASSETS, ...ICON_ASSETS]) {
-      try {
-        const r = await fetch(url, { cache: 'reload' });
-        if (r && r.ok) await cache.put(url, r.clone());
-      } catch {}
-    }
+    await Promise.allSettled(
+      [...ASSETS, ...ICON_ASSETS].map(async (url) => {
+        try {
+          const r = await fetch(url, { cache: 'reload' });
+          if (r && r.ok) await cache.put(url, r.clone());
+        } catch {}
+      })
+    );
     await self.skipWaiting();
   })());
 });
@@ -28,7 +40,11 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    await Promise.all(
+      keys
+        .filter(k => k.startsWith('finance-pwa-') && k !== CACHE)
+        .map(k => caches.delete(k))
+    );
     await self.clients.claim();
   })());
 });
@@ -36,7 +52,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('message', (e) => {
   if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
   if (e.data?.type === 'GET_VERSION' && e.ports?.[0]) {
-    e.ports[0].postMessage({version: CACHE});
+    e.ports[0].postMessage({ version: CACHE });
   }
 });
 
@@ -47,29 +63,31 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
 
   e.respondWith((async () => {
-    const cached = await caches.match(request, { ignoreSearch: true });
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request, { ignoreSearch: true });
+
     if (cached) {
-      if (navigator.onLine) e.waitUntil((async () => {
-        try {
-          const r = await fetch(new Request(request.url, { cache: 'no-store' }));
-          if (r && r.ok) {
-            const c = await caches.open(CACHE);
-            await c.put(request, r.clone());
-          }
-        } catch {}
-      })());
+      if (!isHeavyAsset(url) && navigator.onLine) {
+        e.waitUntil((async () => {
+          try {
+            const r = await fetch(new Request(request.url, { cache: 'no-store' }));
+            if (r && r.ok) await cache.put(request, r.clone());
+          } catch {}
+        })());
+      }
       return cached;
     }
+
     try {
       const r = await fetch(request);
       if (r && r.ok) {
         const copy = r.clone();
-        caches.open(CACHE).then(c => c.put(request, copy));
+        cache.put(request, copy).catch(() => {});
       }
       return r;
     } catch {
-      return (await caches.match(BASE + 'index.html', { ignoreSearch: true }))
-        || (await caches.match(BASE, { ignoreSearch: true }))
+      return (await cache.match(BASE + 'index.html', { ignoreSearch: true }))
+        || (await cache.match(BASE, { ignoreSearch: true }))
         || new Response('Офлайн', { status: 503 });
     }
   })());
