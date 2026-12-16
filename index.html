@@ -766,7 +766,18 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
     body.querySelector('#add-pos')?.addEventListener('click',()=>openPositionSheet(acc,null,()=>{closeSheet();openAccountSheet(acc);}));
     body.querySelector('#open-cf').onclick=()=>{closeSheet();openCashflowSheet(acc.id);};
     body.querySelector('#edit-acc').onclick=()=>{closeSheet();openEditAccountSheet(acc);};
-    body.querySelector('#del-acc').onclick=async()=>{if(confirm('Удалить счёт и все его позиции/движения?')){for(const p of positions)await idbDel('positions',p.id);for(const c of cfs)await idbDel('cashflows',c.id);for(const s of schedules)await idbDel('depositSchedules',s.id);await idbDel('accounts',acc.id);closeSheet();route();}};
+        body.querySelector('#del-acc').onclick=async()=>{
+      if(confirm('Удалить счёт и все его позиции/движения?')){
+        const [allPos,allCfs,allSch]=await Promise.all([idbAll('positions'),idbAll('cashflows'),idbAll('depositSchedules')]);
+        const ops=[];
+        allPos.filter(x=>x.accountId===acc.id).forEach(x=>ops.push(idbDel('positions',x.id)));
+        allCfs.filter(x=>x.accountId===acc.id).forEach(x=>ops.push(idbDel('cashflows',x.id)));
+        allSch.filter(x=>x.accountId===acc.id).forEach(x=>ops.push(idbDel('depositSchedules',x.id)));
+        await Promise.all(ops);
+        await idbDel('accounts',acc.id);
+        closeSheet();route();
+      }
+    };
     body.querySelectorAll('.grp-head').forEach(h=>h.onclick=()=>{
       const key=h.dataset.grp;
       const st=JSON.parse(localStorage.getItem('grpCollapsed')||'{}');
