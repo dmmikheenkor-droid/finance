@@ -504,9 +504,9 @@ const renderPinLock=onUnlock=>{
   st.textContent=`
 .passcode-screen{position:fixed;inset:0;z-index:300;background:#0A0A0C;color:#FFFFFF;-webkit-font-smoothing:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(28px + var(--st)) 20px calc(28px + var(--sb));height:100vh;height:100dvh;overflow:hidden;touch-action:none}
 .passcode-top{display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
-.passcode-title{font-size:17px;color:#FFFFFF;margin-bottom:22px;font-weight:500}
-.passcode-dots{display:flex;gap:20px;align-items:center;justify-content:center;height:14px}
-.pc-dot{width:12px;height:12px;border-radius:50%;background:#5A5A5E;transition:background .12s,transform .12s}
+.passcode-title{font-size:16px;color:#FFFFFF;margin-bottom:20px;font-weight:500}
+.passcode-dots{display:flex;gap:18px;align-items:center;justify-content:center;height:14px}
+.pc-dot{width:11px;height:11px;border-radius:50%;background:#5A5A5E;transition:background .12s,transform .12s}
 .pc-dot.on{background:#FFFFFF;transform:scale(1.06)}
 .passcode-err{min-height:18px;font-size:13px;color:#FB7185;text-align:center;margin-top:10px}
 .passcode-pad{display:grid;grid-template-columns:repeat(3,clamp(86px,24vw,98px));gap:clamp(16px,4.5vw,20px) clamp(16px,5.5vw,24px);justify-content:center;align-items:center;width:100%;max-width:380px;margin:0}
