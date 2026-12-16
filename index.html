@@ -502,26 +502,26 @@ const renderPinLock=onUnlock=>{
   let st=document.getElementById('pc-style');
   if(!st){st=document.createElement('style');st.id='pc-style';document.head.appendChild(st);}
   st.textContent=`
-.passcode-screen{position:fixed;inset:0;z-index:300;background:#121214;color:#F2F2F4;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(24px + var(--st)) 24px calc(24px + var(--sb));height:100vh;height:100dvh;overflow:hidden;touch-action:none}
-.passcode-top{display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
-.passcode-title{font-size:15px;color:#D5D5D7;margin-bottom:18px;font-weight:400}
-.passcode-dots{display:flex;gap:16px;align-items:center;justify-content:center;height:12px}
-.pc-dot{width:10px;height:10px;border-radius:50%;background:#29292B;transition:background .12s,transform .12s}
+.passcode-screen{position:fixed;inset:0;z-index:300;background:#18181A;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(28px + var(--st)) 24px calc(28px + var(--sb));height:100vh;height:100dvh;overflow:hidden;touch-action:none}
+.passcode-top{display:flex;flex-direction:column;align-items:center;margin-bottom:28px}
+.passcode-title{font-size:16px;color:#E5E5EA;margin-bottom:22px;font-weight:400}
+.passcode-dots{display:flex;gap:18px;align-items:center;justify-content:center;height:14px}
+.pc-dot{width:11px;height:11px;border-radius:50%;background:#48484A;transition:background .12s,transform .12s}
 .pc-dot.on{background:#FFFFFF;transform:scale(1.05)}
 .passcode-err{min-height:18px;font-size:13px;color:#FB7185;text-align:center;margin-top:10px}
-.passcode-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center;align-items:center;width:100%;max-width:270px;margin:0}
-.pc-key{width:72px;height:72px;border-radius:50%;border:none;outline:none;box-shadow:none;background:#1C1C1E;color:#F2F2F4;font-size:28px;font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
-.pc-key:active{transform:scale(.96);background:#2C2C2E}
-.pc-key.pc-fn{background:transparent;font-size:20px;color:#8E8E93}
+.passcode-pad{display:grid;grid-template-columns:repeat(3,clamp(76px,21vw,84px));gap:clamp(14px,4vw,18px) clamp(18px,5.5vw,24px);justify-content:center;align-items:center;width:100%;max-width:320px;margin:0}
+.pc-key{width:clamp(76px,21vw,84px);height:clamp(76px,21vw,84px);border-radius:50%;border:none;outline:none;box-shadow:none;background:#2A2A2D;color:#FFFFFF;font-size:clamp(30px,8.5vw,34px);font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
+.pc-key:active{transform:scale(.96);background:#3A3A3D}
+.pc-key.pc-fn{background:transparent;font-size:22px;color:#A1A1A6}
 .pc-key.pc-fn:active{background:transparent;opacity:.6}
-.pc-key.pc-ok{color:#F2F2F4;font-size:22px;background:transparent}
-.pc-key[disabled]{opacity:.4}
+.pc-key.pc-ok{color:#FFFFFF;font-size:24px;background:transparent}
+.pc-key[disabled]{opacity:.35}
 @keyframes pcShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 .passcode-dots.shake{animation:pcShake .45s cubic-bezier(.36,.07,.19,.97) both}
 .pc-brand{position:absolute;top:88px;top:max(88px, calc(env(safe-area-inset-top, 0px) + 24px));left:16px;display:flex;align-items:center;gap:10px;z-index:2;pointer-events:none}
-.pc-brand-ico{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#1c1c1e}
+.pc-brand-ico{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#2A2A2D}
 .pc-brand-ico img{width:100%;height:100%;object-fit:cover;display:block}
-.pc-brand-name{font-size:15px;font-weight:600;color:rgba(255,255,255,.9);letter-spacing:-.01em}`;
+.pc-brand-name{font-size:15px;font-weight:600;color:#FFFFFF;letter-spacing:-.01em}`;
 
   let pin='',busy=false;
   const savedLen=+(localStorage.getItem('pinLen')||0);
