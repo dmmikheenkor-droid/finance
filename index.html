@@ -510,11 +510,19 @@ const renderPinLock=onUnlock=>{
 .pc-dot.on{background:rgba(255,255,255,.85);transform:scale(1.05)}
 .passcode-err{min-height:18px;font-size:13px;color:var(--red);text-align:center;margin-top:10px}
 .passcode-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center;align-items:center;width:100%;max-width:270px;margin:0}
-.pc-key{width:72px;height:72px;border-radius:50%;border:none;background:#1c1c1e;color:rgba(255,255,255,.85);font-size:28px;font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
-.pc-key:active{transform:scale(.94);background:#2c2c2e}
-.pc-key.pc-fn{background:transparent;font-size:20px;color:rgba(255,255,255,.55)}
+.passcode-screen{position:fixed;inset:0;z-index:300;background:#121214;color:#F2F2F4;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(24px + var(--st)) 24px calc(24px + var(--sb));height:100vh;height:100dvh;overflow:hidden;touch-action:none}
+.passcode-top{display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
+.passcode-title{font-size:15px;color:#D5D5D7;margin-bottom:18px;font-weight:400}
+.passcode-dots{display:flex;gap:16px;align-items:center;justify-content:center;height:12px}
+.pc-dot{width:10px;height:10px;border-radius:50%;background:#29292B;transition:background .12s,transform .12s}
+.pc-dot.on{background:#FFFFFF;transform:scale(1.05)}
+.passcode-err{min-height:18px;font-size:13px;color:#FB7185;text-align:center;margin-top:10px}
+.passcode-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center;align-items:center;width:100%;max-width:270px;margin:0}
+.pc-key{width:72px;height:72px;border-radius:50%;border:none;outline:none;box-shadow:none;background:#1C1C1E;color:#F2F2F4;font-size:28px;font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
+.pc-key:active{transform:scale(.96);background:#2C2C2E}
+.pc-key.pc-fn{background:transparent;font-size:20px;color:#8E8E93}
 .pc-key.pc-fn:active{background:transparent;opacity:.6}
-.pc-key.pc-ok{color:rgba(255,255,255,.85);font-size:22px;background:transparent}
+.pc-key.pc-ok{color:#F2F2F4;font-size:22px;background:transparent}
 .pc-key[disabled]{opacity:.4}
 @keyframes pcShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 .passcode-dots.shake{animation:pcShake .45s cubic-bezier(.36,.07,.19,.97) both}
