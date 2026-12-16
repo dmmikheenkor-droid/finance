@@ -1033,7 +1033,7 @@ const openEditAccountSheet=acc=>{
     <label class="toggle"><span>Учитывать НДФЛ 13% (net)</span><input type="checkbox" name="taxNet" ${acc.taxMode==='net'?'checked':''}></label>
     <label class="toggle"><span>Реинвестировать доход</span><input type="checkbox" name="reinvest" ${acc.reinvest!==false?'checked':''}></label>
     <button type="submit">Сохранить</button></form>`,
-  body=>{body.querySelector('#eaf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const upd={...acc,name:String(fd.get('name')).trim(),bank:String(fd.get('bank')||'').trim(),type:fd.get('type'),taxMode:fd.get('taxNet')==='on'?'net':'gross',reinvest:fd.get('reinvest')==='on',updatedAt:new Date().toISOString()};if(upd.type==='goal'){upd.ratePercent=parseFloat(String(fd.get('ratePercent')||'').replace(',','.'))||0;if(!upd.goalId)upd.goalId=RET_ID;}await idbPut('accounts',upd);closeSheet();route();};});
+  body=>{body.querySelector('#eaf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const upd={...acc,name:String(fd.get('name')).trim(),bank:String(fd.get('bank')||'').trim(),type:fd.get('type'),taxMode:fd.get('taxNet')==='on'?'net':'gross',reinvest:fd.get('reinvest')==='on',updatedAt:new Date().toISOString()};if(upd.type==='goal'){upd.ratePercent=parseFloatRu(fd.get('ratePercent'));if(!upd.goalId)upd.goalId=RET_ID;}await idbPut('accounts',upd);closeSheet();route();};});
 };
 
 const openAddAccountSheet=()=>{
