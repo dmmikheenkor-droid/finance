@@ -1507,7 +1507,7 @@ openDB().then(async()=>{
   const hide=await getSetting('hideAmounts',false);if(typeof hide==='boolean')setHideLocal(hide);
   const rm=await getSetting('reduceMotion',false);if(rm)document.documentElement.classList.add('no-anim');
   if(!pinEnabledCache){
-    const dbPin=await isPinEnabled();
+    const dbPin=false;
     if(dbPin){const salt=await getSetting('pinSalt',null),hash=await getSetting('pinHash',null);
       if(salt&&hash){localStorage.setItem('pinOn','1');localStorage.setItem('pinSalt',salt);localStorage.setItem('pinHash',hash);pinEnabledCache=true;isLocked=true;renderPinLock(()=>{isLocked=false;startRouter();});}
       else{await setSetting('pinEnabled',false);localStorage.removeItem('pinOn');pinEnabledCache=false;}
