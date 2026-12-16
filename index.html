@@ -1268,7 +1268,7 @@ const ensureXlsx=()=>xlsxPromise||(xlsxPromise=new Promise((res,rej)=>{
   document.head.appendChild(s);
 }));
 async function parseAlfaWorkbook(file){
-  if(typeof XLSX==='undefined')throw new Error('Библиотека XLSX не загружена');
+  await ensureXlsx();
   const data=await file.arrayBuffer();
   const wb=XLSX.read(data,{type:'array',cellDates:true});
   const names=wb.SheetNames;
