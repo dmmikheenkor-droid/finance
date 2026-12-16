@@ -856,7 +856,7 @@ const openTradeSheet=()=>{
     <button type="submit">Провести</button></form>`,
     body=>{
       body.querySelector('#tr-form').onsubmit=async e=>{
-        e.preventDefault();const fd=new FormData(e.target);const qty=parseFloat(String(fd.get('qty')).replace(',','.'))||0,price=parseFloat(String(fd.get('price')).replace(',','.'))||0;
+        e.preventDefault();const fd=new FormData(e.target);        const qty=parseFloatRu(fd.get('qty')),price=parseFloatRu(fd.get('price'));
         if(qty<=0||price<=0)return;const amount=Math.round(qty*price*100);
         await tradePosition({side:fd.get('side'),accountId:fd.get('accountId'),ticker:String(fd.get('ticker')).trim(),assetClass:fd.get('assetClass'),qty,price,amount,date:fd.get('date')});
         closeSheet();route();
