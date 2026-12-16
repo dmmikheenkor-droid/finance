@@ -954,7 +954,7 @@ const renderForecast=async()=>{
   }).join('')||'<p class="muted">Нет своих целей.</p>';
 
   // Passive income table next 8 years
-  const allAnnual=accounts.reduce((s,a)=>s+annualIncomeEstimate(a,positions,goal.taxRate),0);
+  const allAnnual=accounts.reduce((s,a)=>s+annualIncomeEstimate(a,positions,goal.taxRate,cfs),0);
   const rows=[];
   for(let i=0;i<8;i++){
     const y=nowY+i;
