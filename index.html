@@ -1598,7 +1598,25 @@ const route=async()=>{
   await renderHome();
 };
 const startRouter=()=>{try{window.scrollTo(0,0);}catch(e){}if(!routerBound){window.addEventListener('hashchange',route);routerBound=true;}return route();};
-const showError=err=>{console.error(err);app.textContent='';const w=document.createElement('div');w.className='err';const h=document.createElement('h2');h.textContent='Ошибка';const p=document.createElement('pre');p.textContent=String(err?.stack||err?.message||err);const b=document.createElement('button');b.textContent='Перезагрузить';b.onclick=()=>location.reload();w.append(h,p,b);app.appendChild(w);};
+const showToast=msg=>{
+  let el=document.getElementById('app-toast');
+  if(!el){el=document.createElement('div');el.id='app-toast';el.className='toast';document.body.appendChild(el);}
+  el.textContent=String(msg);
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t=setTimeout(()=>el.classList.remove('show'),3200);
+};
+const showError=(err,fatal=false)=>{
+  console.error(err);
+  const msg=String(err?.message||err||'Неизвестная ошибка');
+  if(!fatal){showToast(msg);return;}
+  app.textContent='';
+  const w=document.createElement('div');w.className='err';
+  const h=document.createElement('h2');h.textContent='Ошибка';
+  const p=document.createElement('pre');p.textContent=String(err?.stack||err?.message||err);
+  const b=document.createElement('button');b.textContent='Перезагрузить';b.onclick=()=>location.reload();
+  w.append(h,p,b);app.appendChild(w);
+};
 const registerSW=()=>{
   if(!('serviceWorker' in navigator))return;
   const hadController=!!navigator.serviceWorker.controller;
