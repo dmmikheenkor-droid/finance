@@ -1313,27 +1313,6 @@ async function importAlfaFile(accountId,file){
   return true;
 }
 
-async function importAlfaFile(accountId,file){
-  const parsed=await parseAlfaWorkbook(file);
-  if(!parsed.positions.length&&!parsed.cashflows.length)throw new Error('В отчёте не найдено позиций и движений');
-  const acc=await idbGet('accounts',accountId);
-  if(!acc)throw new Error('Счёт не найден');
-  if(!confirm('Найдено позиций: '+parsed.positions.length+', движений: '+parsed.cashflows.length+'.\nОбновить позиции и добавить движения в счёт «'+acc.name+'»?'))return false;
-  const existing=await idbAll('positions').then(a=>a.filter(x=>x.accountId===accountId&&!x.deletedAt));
-  const matchedIds=new Set();
-  for(const p of parsed.positions){
-    const ex=existing.find(x=>(p.isin&&x.isin===p.isin)||x.ticker===p.ticker);
-    if(ex)matchedIds.add(ex.id);
-    await upsertPosition({...p,id:ex?.id,accountId,avgPrice:ex?.avgPrice||p.currentPrice});
-  }
-  for(const ex of existing){if(!matchedIds.has(ex.id)&&(+ex.qty||0)>0){ex.qty=0;ex.updatedAt=new Date().toISOString();await idbPut('positions',ex);}}
-  for(const cf of parsed.cashflows){await addCashflow({...cf,accountId});}
-  const allCfs=await listCashflows({accountId});
-  let sum=0;allCfs.forEach(x=>{const t=CF_TYPES[x.type];if(t)sum+=t.sign*(+x.amount||0);});
-  acc.initialCash=parsed.rubEnd-sum;acc.updatedAt=new Date().toISOString();await idbPut('accounts',acc);
-  return true;
-}
-
  const ISSUER_ICONS=[
   {re:/аэрофлот|aflt|ru0009062285/i,color:'#1c4e9c',label:'✈️',files:['AFLT.png']},
   {re:/втб|vtbr|ru000a0jp5v6/i,color:'#004CBC',label:'ВТБ',files:['VTBR.png']},
