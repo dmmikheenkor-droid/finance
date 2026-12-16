@@ -363,7 +363,7 @@ sheetOv.addEventListener('click',e=>{if(e.target===sheetOv)closeSheet();});
     if(e.touches.length!==1){sy=null;return;}
     if(sheetEl.scrollTop>0){sy=null;return;}
     const t=e.target;
-    if(t&&/^(INPUT|SELECT|TEXTAREA|OPTION|BUTTON)$/.test(t.tagName)){sy=null;return;}
+        if(t&&(/^(INPUT|SELECT|TEXTAREA|OPTION|BUTTON|LABEL)$/.test(t.tagName)||t.closest?.('.toggle'))){sy=null;return;}
     sy=e.touches[0].clientY;
     sx=e.touches[0].clientX;
     startTime=Date.now();
