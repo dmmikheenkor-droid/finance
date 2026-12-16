@@ -502,18 +502,19 @@ const renderPinLock=onUnlock=>{
   let st=document.getElementById('pc-style');
   if(!st){st=document.createElement('style');st.id='pc-style';document.head.appendChild(st);}
   st.textContent=`
-.passcode-screen{position:fixed;inset:0;z-index:300;background:#0A0A0C;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(28px + var(--st)) 24px calc(28px + var(--sb));height:100vh;height:100dvh;overflow:hidden;touch-action:none}
-.passcode-top{display:flex;flex-direction:column;align-items:center;margin-bottom:28px}
-.passcode-title{font-size:16px;color:#E5E5EA;margin-bottom:22px;font-weight:400}
-.passcode-dots{display:flex;gap:18px;align-items:center;justify-content:center;height:14px}
-.pc-dot{width:11px;height:11px;border-radius:50%;background:#48484A;transition:background .12s,transform .12s}
-.pc-dot.on{background:#FFFFFF;transform:scale(1.05)}
+.passcode-screen{position:fixed;inset:0;z-index:300;background:#0A0A0C;color:#FFFFFF;-webkit-font-smoothing:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(28px + var(--st)) 20px calc(28px + var(--sb));height:100vh;height:100dvh;overflow:hidden;touch-action:none}
+.passcode-top{display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
+.passcode-title{font-size:17px;color:#FFFFFF;margin-bottom:22px;font-weight:500}
+.passcode-dots{display:flex;gap:20px;align-items:center;justify-content:center;height:14px}
+.pc-dot{width:12px;height:12px;border-radius:50%;background:#5A5A5E;transition:background .12s,transform .12s}
+.pc-dot.on{background:#FFFFFF;transform:scale(1.06)}
 .passcode-err{min-height:18px;font-size:13px;color:#FB7185;text-align:center;margin-top:10px}
-.passcode-pad{display:grid;grid-template-columns:repeat(3,clamp(76px,21vw,84px));gap:clamp(14px,4vw,18px) clamp(18px,5.5vw,24px);justify-content:center;align-items:center;width:100%;max-width:320px;margin:0}
+.passcode-pad{display:grid;grid-template-columns:repeat(3,clamp(86px,24vw,98px));gap:clamp(16px,4.5vw,20px) clamp(16px,5.5vw,24px);justify-content:center;align-items:center;width:100%;max-width:380px;margin:0}
+.pc-key{width:clamp(86px,24vw,98px);height:clamp(86px,24vw,98px);border-radius:50%;border:none;outline:none;box-shadow:none;background:#18181B;color:#FFFFFF;-webkit-font-smoothing:auto;font-size:clamp(38px,10.5vw,44px);font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;transition:background .12s,transform .08s}
 .pc-key:active{transform:scale(.96);background:#242428}
-.pc-key.pc-fn{background:transparent;font-size:24px;color:#A1A1A6}
+.pc-key.pc-fn{background:transparent;font-size:26px;color:#EBEBF0}
 .pc-key.pc-fn:active{background:transparent;opacity:.6}
-.pc-key.pc-ok{color:#FFFFFF;font-size:26px;background:transparent}
+.pc-key.pc-ok{color:#FFFFFF;font-size:28px;background:transparent}
 .pc-key[disabled]{opacity:.35}
 @keyframes pcShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 .passcode-dots.shake{animation:pcShake .45s cubic-bezier(.36,.07,.19,.97) both}
