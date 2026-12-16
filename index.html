@@ -584,7 +584,16 @@ const importBackupFile=async file=>{
   if((obj.meta.schemaVersion||0)<3)throw new Error('Это бэкап старой версии (v2). Он несовместим с v3.');
   if(!confirm('Перед импортом будет скачан авто-бэкап. Продолжить?'))return false;
   await doExport('');
-  const raw=obj.data||{},data={};for(const s of STORES){const arr=Array.isArray(raw[s])?raw[s]:[];data[s]=arr.map(it=>sanitizeItem(s,it)).filter(Boolean);}
+   const raw=obj.data||{},data={};
+  for(const s of STORES){
+    const arr=Array.isArray(raw[s])?raw[s]:[];
+    const good=[];let bad=0;
+    for(const it of arr){
+      try{const v=sanitizeItem(s,it);if(v)good.push(v);else bad++;}catch(e){bad++;}
+    }
+    data[s]=good;
+    if(bad>0)console.warn('Импорт: пропущено',bad,'записей в',s);
+  }
   if(!confirm('Заменить данные?\n'+STORES.map(s=>s+': '+data[s].length).join(', ')))return false;
   const keepPinDb=await idbAll('settings').then(a=>a.filter(x=>/^pin/.test(x.key)));
   const keepPinLs={pinOn:localStorage.getItem('pinOn'),pinSalt:localStorage.getItem('pinSalt'),pinHash:localStorage.getItem('pinHash')};
