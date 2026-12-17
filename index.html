@@ -714,6 +714,13 @@ function donutChartHtml(segs){
 const renderOnboarding=onDone=>{
   showFab(false);
   app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый счёт или восстановите данные из бэкапа.</p>
+   app.querySelector('#cf-clear')?.addEventListener('click',async e=>{
+    e.stopPropagation();
+    if(!confirm('Удалить все движения? Позиции и счета останутся.'))return;
+    const all=await idbAll('cashflows');
+    await Promise.all(all.map(x=>idbDel('cashflows',x.id)));
+    renderCashflows();
+  });
   <form id="onb-form" class="inline-form">
   <label>Название<input name="name" required placeholder="Альфа брокерский"></label>
   <label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер"></label>
@@ -1244,9 +1251,12 @@ document.body.style.background='#0A0A0C';
     row.addEventListener('touchend',end,{passive:true});
     row.addEventListener('touchcancel',end,{passive:true});
     // клик по строке при закрытом свайпе — ничего; при открытом — закрыть
-   inner.addEventListener('click',e=>{
-  if(open){inner.style.transform='translateX(0)';open=false;row.classList.remove('swiped');}
-});
+  inner.addEventListener('click',e=>{
+      if(open){inner.style.transform='translateX(0)';open=false;row.classList.remove('swiped');return;}
+      const id=row.dataset.cf;
+      const cf=cfs.find(x=>x.id===id);
+      if(cf)openCashflowDetails(cf,accMap);
+    });
   });
   app.querySelectorAll('[data-del-cf]').forEach(b=>b.onclick=async e=>{
     e.stopPropagation();
