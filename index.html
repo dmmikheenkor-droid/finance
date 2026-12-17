@@ -1866,11 +1866,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 const route=async()=>{
   app.style.paddingTop='';
-    const hash=window.location.hash||'#/home';
+  const hash=window.location.hash||'#/home';
   if(hash==='#/cashflows')return renderCashflows();
   if(hash==='#/forecast')return renderForecast();
   if(hash==='#/settings')return renderSettings();
-    const accounts=await listAccounts();
+  const accounts=await listAccounts();
   if(!accounts.length&&localStorage.getItem('onboarded')!=='1'){renderOnboarding(()=>route());return;}
   await ensureRetirement();
   await renderHome();
