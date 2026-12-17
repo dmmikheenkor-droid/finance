@@ -1325,7 +1325,7 @@ const renderForecast=async()=>{
     <div class="value">${fmtMoney(projectedFV)}</div>
     <div class="muted" style="font-size:12px;margin-top:4px">Прогноз капитала к ${goal.targetYear}${goal.realTerms?' (в сегодняшних ₽)':''}</div>
     <div class="op-sub" style="margin-top:8px">Текущий капитал цели: ${fmtMoney(currentTotal)} из ${fmtMoney(reqCapKop)}</div>
-    <div class="prog ${progCap>=100?'':progCap>=70?'mid':'bad'}"><div style="width:${progCap}%"></div></div>
+    <div class="prog ${progCap>=100?'':progCap>=70?'mid':'bad'}"><div style="width:${progCap}%"></div></div> ${linkedBreakdown?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)"><div class="muted" style="font-size:12px;margin-bottom:6px">Вклад счетов</div>${linkedBreakdown}</div>`:''}
     <div class="op-sub" style="margin-top:8px">Пассивный доход (оценка): ${fmtMoney(monthlyIncome)}/мес из ${fmtMoney(targetMonthKop)}/мес</div>
     <div class="prog ${progInc>=100?'':progInc>=70?'mid':'bad'}"><div style="width:${progInc}%"></div></div>
     <div class="op-sub" style="margin-top:8px">Нужно откладывать: ${fmtMoney(needMonthly)}/мес (при доходности ${goal.expectedReturn}%${goal.realTerms?', инфляции '+goal.inflation+'%':''})</div>
