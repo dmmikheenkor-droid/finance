@@ -1116,7 +1116,7 @@ const openTradeSheet=()=>{
 fab.onclick=()=>{openCashflowSheet();};
 
 const renderCashflows=async()=>{
-  showFab(true);
+  showFab(false);
   const my=routeSeq;
   const [accounts,cfs,positions]=await Promise.all([listAccounts(),listCashflows(),idbAll('positions')]);
   if(my!==routeSeq)return;
