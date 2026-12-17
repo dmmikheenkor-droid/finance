@@ -160,6 +160,25 @@ button:active{transform:scale(.97)}
 .grp-empty{font-size:13px;color:var(--muted);padding:4px 0 8px}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--sb));transform:translateX(-50%) translateY(20px);max-width:calc(100vw - 32px);padding:10px 16px;border-radius:12px;background:rgba(15,23,42,.92);color:#fff;font-size:13px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:400}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px 16px}
+.cf-date{position:sticky;top:calc(44px + var(--st));z-index:3;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
+.cf-row{position:relative;overflow:hidden;background:#0A0A0C;border-radius:0}
+.cf-inner{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 0;background:#0A0A0C;transition:transform .18s ease;will-change:transform}
+.cf-inner.dragging{transition:none}
+.cf-del{position:absolute;top:0;bottom:0;right:0;z-index:1;background:#ef4444;color:#fff;border:none;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;width:96px;cursor:pointer}
+.cf-ico{width:42px;height:42px;border-radius:12px;overflow:hidden;flex-shrink:0;position:relative;background:#18181B;display:flex;align-items:center;justify-content:center;font-size:20px}
+.cf-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cf-ico .iss-fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff}
+.cf-ico .iss-fb.emoji{font-size:20px;font-weight:400}
+.cf-info{flex:1;min-width:0}
+.cf-title{font-size:16px;font-weight:500;color:#F2F2F4;line-height:1.25;overflow-wrap:anywhere}
+.cf-sub{font-size:13px;color:#8E8E93;margin-top:2px;line-height:1.25;overflow-wrap:anywhere}
+.cf-right{flex-shrink:0;text-align:right;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.cf-amt{font-size:16px;font-weight:500;white-space:nowrap}
+.cf-amt.inc{color:#34D399}
+.cf-amt.exp{color:#F2F2F4}
+.cf-price{font-size:13px;color:#8E8E93;white-space:nowrap}
+.cf-head{position:sticky;top:0;z-index:4;background:#0A0A0C;padding:8px 0 6px}
 </style>
 </head>
 <body>
@@ -1095,16 +1114,138 @@ fab.onclick=()=>{openCashflowSheet();};
 const renderCashflows=async()=>{
   showFab(true);
   const my=routeSeq;
-  const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
+  const [accounts,cfs,positions]=await Promise.all([listAccounts(),listCashflows(),idbAll('positions')]);
   if(my!==routeSeq)return;
   const accMap=Object.fromEntries(accounts.map(a=>[a.id,a]));
-  const html=cfs.length?cfs.map(c=>{
+  const nameByTicker={};
+  const nameByIsin={};
+  positions.filter(p=>!p.deletedAt).forEach(p=>{
+    const nm=p.name||p.ticker||'';
+    if(p.ticker&&nm)nameByTicker[p.ticker]=nm;
+    if(p.isin&&nm)nameByIsin[p.isin]=nm;
+  });
+  const resolveIssuer=c=>{
+    if(c.isin&&nameByIsin[c.isin])return nameByIsin[c.isin];
+    if(c.ticker&&nameByTicker[c.ticker])return nameByTicker[c.ticker];
+    if(c.isin&&nameByIsin[c.isin])return nameByIsin[c.isin];
+    const comm=String(c.comment||'');
+    const m1=comm.match(/(?:Покупка|Продажа)\s+([^,;\n]+)$/i);
+    if(m1&&m1[1])return m1[1].trim();
+    const m2=comm.match(/Комисси[^\n:]*:\s*([^\n]+)$/i);
+    if(m2&&m2[1])return m2[1].trim();
+    return c.ticker||c.isin||'';
+  };
+  const plural=(n,forms)=>{const a=Math.abs(n)%100,b=a%10;if(a>10&&a<20)return forms[2];if(b>1&&b<5)return forms[1];if(b===1)return forms[0];return forms[2];};
+  const qtyLabel=(c,pos)=>{
+    const q=Math.abs(+c.qty||0)||0;
+    if(!q)return '';
+    const cls=pos?.assetClass||'stock';
+    const forms=cls==='bond'?['облигация','облигации','облигаций']:cls==='etf'?['фонд','фонда','фондов']:cls==='currency'?['единица','единицы','единиц']:['акция','акции','акций'];
+    const n=Number.isInteger(q)?q:String(q).replace('.',',');
+    return `${n} ${plural(q,forms)}`;
+  };
+  const posByTicker={},posByIsin={};
+  positions.filter(p=>!p.deletedAt).forEach(p=>{if(p.ticker)posByTicker[p.ticker]=p;if(p.isin)posByIsin[p.isin]=p;});
+  const fmtDateFull=d=>{if(!d)return '';const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;const dt=new Date(+m[1],+m[2]-1,+m[3]);return dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});};
+
+  const groups=new Map();
+  cfs.forEach(c=>{const d=c.date||'';if(!groups.has(d))groups.set(d,[]);groups.get(d).push(c);});
+  const dates=[...groups.keys()].sort((a,b)=>b.localeCompare(a));
+
+  const renderRow=c=>{
     const t=CF_TYPES[c.type]||{label:c.type,emoji:'•',sign:1};
     const acc=accMap[c.accountId];
-    return `<div class="op-row"><div class="op-em">${t.emoji}</div><div class="op-info"><div class="op-name">${esc(t.label)}${c.ticker?' · '+esc(c.ticker):''}</div><div class="op-sub">${esc(acc?.name||'?')} · ${fmtDate(c.date)}${c.comment?' · '+esc(c.comment):''}</div></div><div class="op-amt ${t.sign>=0?'inc':'exp'}">${t.sign<0?'−':'+'}${fmtMoney(c.amount)}</div><button class="btn-mini" data-del-cf="${esc(c.id)}">×</button></div>`;
-  }).join(''):'<p class="muted">Пока нет движений.</p>';
-  app.innerHTML=`<header class="top"><h1>Движения</h1></header><div class="card">${html}</div>${nav('#/cashflows')}`;
-  app.querySelectorAll('[data-del-cf]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить движение?')){const c=await idbGet('cashflows',b.dataset.delCf);if(c){c.deletedAt=new Date().toISOString();c.updatedAt=c.deletedAt;await idbPut('cashflows',c);}renderCashflows();}});
+    const pos=(c.isin&&posByIsin[c.isin])||(c.ticker&&posByTicker[c.ticker])||null;
+    const issuer=resolveIssuer(c);
+    let icoHtml='',title='',sub='',priceHtml='';
+    if(c.type==='buy'||c.type==='sell'){
+      icoHtml=issIconHtml(pos||{name:issuer,ticker:c.ticker||'',isin:c.isin||''});
+      title=(c.type==='buy'?'Покупка ':'Продажа ')+(issuer||t.label);
+      sub=qtyLabel(c,pos);
+      const pr=(+c.price||0);
+      if(pr>0)priceHtml=`<div class="cf-price">${fmtMoneyInt(Math.round(pr*100))}</div>`;
+    }else if(c.type==='fee'){
+      icoHtml=`<div class="cf-ico"><img src="icons/issuers/Commission.png" alt=""></div>`;
+      title='Комиссия брокера за сделку';
+      sub=issuer||'';
+      const comm=String(c.comment||'');
+      const m=comm.match(/Комисси[^\n:]*:\s*([^\n]+)$/i);
+      if(m&&m[1])sub=m[1].trim();
+    }else if(c.type==='coupon'||c.type==='dividend'){
+      icoHtml=issIconHtml(pos||{name:issuer,ticker:c.ticker||'',isin:c.isin||''});
+      title=t.label;
+      sub=[issuer,acc?.name].filter(Boolean).join(' · ');
+    }else if(c.type==='deposit'||c.type==='withdraw'){
+      icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
+      title=t.label;
+      const comm=String(c.comment||'').trim();
+      sub=[acc?.name,comm].filter(Boolean).join(' · ');
+    }else if(c.type==='interest'){
+      icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
+      title='Проценты';
+      sub=acc?.name||'';
+    }else{
+      icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
+      title=t.label;
+      const comm=String(c.comment||'').trim();
+      sub=[acc?.name,comm].filter(Boolean).join(' · ');
+    }
+    const cls=t.sign<0?'exp':'inc';
+    const sign=t.sign<0?'−':'+';
+    const amt=`<div class="cf-amt ${cls}">${sign}${fmtMoney(c.amount).replace(/^\+/,'')}</div>`;
+    return `<div class="cf-row" data-cf="${esc(c.id)}">
+      <button class="cf-del" data-del-cf="${esc(c.id)}">Удалить</button>
+      <div class="cf-inner">
+        <div class="cf-ico-wrap">${icoHtml}</div>
+        <div class="cf-info"><div class="cf-title">${esc(title)}</div>${sub?`<div class="cf-sub">${esc(sub)}</div>`:''}</div>
+        <div class="cf-right">${amt}${priceHtml}</div>
+      </div>
+    </div>`;
+  };
+
+  const html=dates.length?dates.map(d=>`<div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
+
+  app.innerHTML=`<header class="cf-head"><h1 style="margin:0;font-size:22px">Движения</h1></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
+
+  // Свайп влево для удаления + клик по кнопке
+  app.querySelectorAll('.cf-row').forEach(row=>{
+    const inner=row.querySelector('.cf-inner');
+    let sx=0,sy=0,dx=0,active=false,open=false;
+    const DEL_W=96;
+    row.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1)return;
+      const t=e.target;
+      if(t&&t.closest&&t.closest('.cf-del'))return;
+      sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;active=true;
+      inner.classList.add('dragging');
+    },{passive:true});
+    row.addEventListener('touchmove',e=>{
+      if(!active||e.touches.length!==1)return;
+      const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
+      if(Math.abs(y)>Math.abs(x)){active=false;inner.classList.remove('dragging');inner.style.transform='';return;}
+      dx=Math.min(0,Math.max(-DEL_W,x));
+      inner.style.transform='translateX('+dx+'px)';
+    },{passive:true});
+    const end=()=>{
+      if(!active)return;active=false;inner.classList.remove('dragging');
+      const shouldOpen=dx<-DEL_W/2;
+      inner.style.transform='translateX('+(shouldOpen?-DEL_W:0)+'px)';
+      open=shouldOpen;
+    };
+    row.addEventListener('touchend',end,{passive:true});
+    row.addEventListener('touchcancel',end,{passive:true});
+    // клик по строке при закрытом свайпе — ничего; при открытом — закрыть
+    inner.addEventListener('click',e=>{
+      if(open){inner.style.transform='translateX(0)';open=false;}
+    });
+  });
+  app.querySelectorAll('[data-del-cf]').forEach(b=>b.onclick=async e=>{
+    e.stopPropagation();
+    if(!confirm('Удалить движение?'))return;
+    const c=await idbGet('cashflows',b.dataset.delCf);
+    if(c){c.deletedAt=new Date().toISOString();c.updatedAt=c.deletedAt;await idbPut('cashflows',c);}
+    renderCashflows();
+  });
 };
 
 // Forecast helpers
