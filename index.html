@@ -1228,17 +1228,18 @@ const renderCashflows=async()=>{
       inner.style.transform='translateX('+dx+'px)';
     },{passive:true});
     const end=()=>{
-      if(!active)return;active=false;inner.classList.remove('dragging');
-      const shouldOpen=dx<-DEL_W/2;
-      inner.style.transform='translateX('+(shouldOpen?-DEL_W:0)+'px)';
-      open=shouldOpen;
-    };
+  if(!active)return;active=false;inner.classList.remove('dragging');
+  const shouldOpen=dx<-DEL_W/2;
+  inner.style.transform='translateX('+(shouldOpen?-DEL_W:0)+'px)';
+  row.classList.toggle('swiped',shouldOpen);
+  open=shouldOpen;
+};
     row.addEventListener('touchend',end,{passive:true});
     row.addEventListener('touchcancel',end,{passive:true});
     // клик по строке при закрытом свайпе — ничего; при открытом — закрыть
-    inner.addEventListener('click',e=>{
-      if(open){inner.style.transform='translateX(0)';open=false;}
-    });
+   inner.addEventListener('click',e=>{
+  if(open){inner.style.transform='translateX(0)';open=false;row.classList.remove('swiped');}
+});
   });
   app.querySelectorAll('[data-del-cf]').forEach(b=>b.onclick=async e=>{
     e.stopPropagation();
