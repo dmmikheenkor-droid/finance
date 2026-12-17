@@ -926,12 +926,12 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
   <div class="grp-body" data-grp-body="${key}" style="${isCollapsed?'display:none':''}">${body}</div>`;
 };
 
-  const curHtml=curRows.map(x=>rowHtml(x.html,x.title,x.sub,x.pv,x.id,x.extra)).join('');
+    const curHtml=curRows.map(x=>rowHtml(x.html,x.title,x.sub,x.pv,x.id,x.extra)).join('');
   const sectionsHtml =
-  sectionHtml('currency','Валюта',curHtml) +
-  sectionHtml('stock','Акции',stockRows) +
-  sectionHtml('bond','Облигации',bondRows) +
-  (otherRows?sectionHtml('other','Прочее',otherRows):'');
+  (curRows.length?sectionHtml('currency','Валюта',curHtml):'') +
+  (stockRows.length?sectionHtml('stock','Акции',stockRows):'') +
+  (bondRows.length?sectionHtml('bond','Облигации',bondRows):'') +
+  (otherRows.length?sectionHtml('other','Прочее',otherRows):'');
   const hasAny=positions.length>0||(acc.type!=='goal'&&cash!==0);
 
   openSheet(`<h3>${esc(acc.name)}</h3>
@@ -962,12 +962,14 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
         closeSheet();route();
       }
     };
-    body.querySelectorAll('.grp-head').forEach(h=>h.onclick=()=>{
+        body.querySelectorAll('.grp-head').forEach(h=>h.onclick=()=>{
       const key=h.dataset.grp;
       const st=JSON.parse(localStorage.getItem('grpCollapsed')||'{}');
       st[key]=!st[key];
       localStorage.setItem('grpCollapsed',JSON.stringify(st));
-      closeSheet();openAccountSheet(acc);
+      h.classList.toggle('collapsed',!!st[key]);
+      const b=body.querySelector(`[data-grp-body="${key}"]`);
+      if(b)b.style.display=st[key]?'none':'';
     });
   });
 };
@@ -1109,7 +1111,9 @@ const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
 
 const renderForecast=async()=>{
   showFab(false);
+  const my=routeSeq;
   const [accounts,positions,cfs,schedules,goal,goals]=await Promise.all([listAccounts(),listPositions(),listCashflows(),listSchedules(),ensureRetirement(),listGoals()]);
+  if(my!==routeSeq)return;
   const linked=accounts.filter(a=>a.goalId===RET_ID);
   const vals=await Promise.all(linked.map(async a=>({a,val:accountValue(a,cfs,positions),fc:forecastAccount(a,goal,positions,schedules.filter(s=>s.accountId===a.id),cfs)})));
     const currentTotal=vals.reduce((s,x)=>s+x.val,0);
@@ -1543,7 +1547,9 @@ const issIconHtml=p=>{
   
 const renderSettings=async()=>{
   showFab(false);
+  const my=routeSeq;
   const [accounts,pinOn,hide,persisted,chartMode,reduceMotion]=await Promise.all([listAccounts(),isPinEnabled(),isHide(),navigator.storage?.persisted?navigator.storage.persisted().catch(()=>false):false,getSetting('homeChart','bar'),getSetting('reduceMotion',false)]);
+  if(my!==routeSeq)return;
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
   const accHtml=accounts.map(a=>`<div class="op-row" data-setacc="${esc(a.id)}"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${ATYPES[a.type]||''} · ${AROLES[a.role]||''}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
   const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>`;
