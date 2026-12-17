@@ -25,7 +25,8 @@
 *{box-sizing:border-box}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;min-height:100vh;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 #app{max-width:640px;margin:0 auto;overflow-x:clip;padding:calc(28px + var(--st)) 16px calc(110px + var(--sb))}
-.top h1{font-size:22px;margin:0 0 16px}
+.top{position:sticky;top:0;z-index:50;background:var(--bg);height:calc(60px + max(var(--st), 12px));padding-top:calc(20px + max(var(--st), 12px));display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:calc(-28px - var(--st)) -16px 0;padding-left:16px;padding-right:16px}
+.top h1{font-size:22px;margin:0;font-weight:700;line-height:1;text-align:center}
 .card{background:var(--surf);border-radius:var(--r);padding:16px;margin-bottom:16px;border:1px solid var(--border)}
 .card h3{margin:0 0 12px;font-size:15px;color:var(--muted);font-weight:600}
 .sec-title{font-size:12px;color:var(--muted);margin:24px 0 8px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
