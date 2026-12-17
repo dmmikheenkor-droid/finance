@@ -161,7 +161,7 @@ button:active{transform:scale(.97)}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--sb));transform:translateX(-50%) translateY(20px);max-width:calc(100vw - 32px);padding:10px 16px;border-radius:12px;background:rgba(15,23,42,.92);color:#fff;font-size:13px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:400}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px 16px}
-.cf-date{position:sticky;top:calc(48px + var(--st));z-index:3;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
+
 .cf-row{position:relative;overflow:hidden;background:#0A0A0C;border-radius:0}
 .cf-inner{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 0;background:#0A0A0C;transition:transform .18s ease;will-change:transform}
 .cf-inner.dragging{transition:none}
@@ -182,7 +182,8 @@ button:active{transform:scale(.97)}
 .cf-head{position:relative;z-index:50;background:#0A0A0C;padding:0 0 8px;text-align:center}
 .cf-head h1{margin:0;font-size:22px;font-weight:700;line-height:1.2}
 .cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px calc(110px + var(--sb))}
-.cf-date{position:sticky;top:calc(10px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em;box-shadow:0 6px 10px -6px #0A0A0C}
+.cf-group{position:relative}
+.cf-date{position:sticky;top:calc(8px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
 </style>
 </head>
 <body>
@@ -1212,7 +1213,7 @@ const renderCashflows=async()=>{
     </div>`;
   };
 
-  const html=dates.length?dates.map(d=>`<div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
+    const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
 
   
 app.innerHTML=`<header class="cf-head"><h1>Движения</h1></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
