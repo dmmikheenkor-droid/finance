@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v74';
+const CACHE = 'finance-pwa-v75';
 const BASE = new URL('./', self.location.href).href;
 
 const ASSETS = [
@@ -11,7 +11,7 @@ const ASSETS = [
   BASE + 'libs/xlsx.full.min.js'
 ];
 const ICON_ASSETS = [
-  'SU.png','Rubl.png','RUB.png','CNY.png','USD.png',
+  'SU.png', 'Commission.png','Rubl.png','RUB.png','CNY.png','USD.png',
   'AFLT.png','VTBR.png','SBER.png','LKOH.png','GAZPN.png','SIBN.png',
   'ROSN.png','GMKN.png','SNGSP.png','TRNFP.png','PHOR.png','PLZL.png',
   'RZD.png','X5.png','MMK.png','MAGN.png','MDMG.png','NMTP.png','FLOT.png',
