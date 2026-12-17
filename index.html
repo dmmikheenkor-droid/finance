@@ -993,7 +993,7 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
       ${acc.goalId?`<div class="op-sub">Цель: ${acc.goalId===RET_ID?'На старость':'Своя цель'}</div>`:''}
     </div>
             ${(acc.type==='broker'||acc.type==='iis')?`<div class="card"><h3>Позиции</h3>${hasAny?sectionsHtml:'<p class="muted">Нет позиций.</p>'}</div>`:''}
-    <div class="row"><button class="btn-sec" id="open-cf">+ Движение</button><button class="btn-sec" id="edit-acc">⚙ Настройки счёта</button></div>
+        <button class="btn-sec" id="edit-acc" style="width:100%">⚙ Настройки счёта</button>
     <button class="btn-mini" id="del-acc" style="width:100%;margin-top:12px;padding:10px">Удалить счёт</button>`,
   body=>{
     body.querySelectorAll('[data-epos]').forEach(b=>b.onclick=()=>{const p=positions.find(x=>x.id===b.dataset.epos);openPositionSheet(acc,p,()=>{closeSheet();openAccountSheet(acc);});});
