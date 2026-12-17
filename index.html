@@ -204,7 +204,7 @@ const isHide=()=>localStorage.getItem('hideAmounts')==='1';
 const setHideLocal=v=>localStorage.setItem('hideAmounts',v?'1':'0');
 const fmtMoney=k=>isHide()?'••• ₽':new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0,maximumFractionDigits:0}).format(Math.round((k||0)/100));
 const fmtMoneyInt=fmtMoney;
-const fmtShort=k=>{const v=Math.abs(k||0)/100;if(v>=1e6)return (k<0?'−':'')+(v/1e6).toFixed(1).replace('.',',')+' млн';if(v>=1e3)return (k<0?'−':'')+(v/1e3).toFixed(0)+' тыс';return (k<0?'−':'')+v.toFixed(0)+' ₽';};
+const fmtShort=k=>{if(isHide())return '•••';const v=Math.abs(k||0)/100;if(v>=1e6)return (k<0?'−':'')+(v/1e6).toFixed(1).replace('.',',')+' млн';if(v>=1e3)return (k<0?'−':'')+(v/1e3).toFixed(0)+' тыс';return (k<0?'−':'')+v.toFixed(0)+' ₽';};
 const parseRub=s=>{if(s==null||s==='')return 0;const n=parseFloat(String(s).replace(/\s|\u00a0/g,'').replace(',','.').replace(/[^\d.\-]/g,''));return isNaN(n)?0:Math.round(n*100);};
 const parseFloatRu=s=>{if(s==null||s==='')return 0;const n=parseFloat(String(s).replace(/\s|\u00a0/g,'').replace(',','.').replace(/[^\d.\-]/g,''));return isNaN(n)?0:n;};
   const fmtDate=iso=>iso?new Date(iso).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
