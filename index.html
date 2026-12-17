@@ -1383,8 +1383,9 @@ const renderForecast=async()=>{
 const openEditAccountSheet=async acc=>{
   const goals=await listGoals();
   const customGoals=goals.filter(g=>g.id!==RET_ID);
-  const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}" ${acc.goalId===RET_ID?'selected':''}>На старость</option>`+
-    customGoals.map(g=>`<option value="${esc(g.id)}" ${acc.goalId===g.id?'selected':''}>${esc(g.name)}</option>`).join('');
+ const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}" ${acc.goalId===RET_ID?'selected':''}>На старость</option>`+
+  customGoals.map(g=>`<option value="${esc(g.id)}" ${acc.goalId===g.id?'selected':''}>${esc(g.name)}</option>`).join('')+
+  `<option value="__new__">+ Добавить цель…</option>`;
   openSheet(`<h3>Настройки счёта</h3><form id="eaf" class="inline-form">
     <label>Название<input name="name" required value="${esc(acc.name)}"></label>
     <label>Банк<input name="bank" value="${esc(acc.bank||'')}"></label>
@@ -1432,7 +1433,8 @@ const openAddAccountSheet=()=>{
   Promise.all([ensureRetirement(),listGoals()]).then(([ret,goals])=>{
     const customGoals=goals.filter(g=>g.id!==RET_ID);
     const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}">На старость</option>`+
-      customGoals.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+      customGoals.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')+
+      `<option value="__new__">+ Добавить цель…</option>`;
     openSheet(`<h3>Новый счёт</h3><form id="aaf" class="inline-form">
     <label>Название<input name="name" required placeholder="Альфа брокерский"></label>
     <label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер"></label>
@@ -1442,7 +1444,12 @@ const openAddAccountSheet=()=>{
       <option value="savings">Копилка (накопительный)</option>
       <option value="goal">Счёт на цель</option>
     </select></label>
-    <label>Цель<select name="goalId">${goalOpts}</select></label>
+    <label>Цель<select name="goalId" id="aaf-goal">${goalOpts}</select></label>
+    <div id="aaf-newgoal" style="display:none">
+      <label>Название цели<input name="newGoalName" placeholder="Например, Отпуск"></label>
+      <div class="row"><label>Сумма цели, ₽<input name="newGoalAmount" inputmode="decimal" placeholder="0"></label>
+      <label>Срок<input name="newGoalDate" type="date"></label></div>
+    </div>
     <label>Начальная сумма, ₽<input name="initialCash" inputmode="decimal" placeholder="0"></label>
     <div id="aaf-rate" style="display:none">
       <label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" placeholder="необязательно"></label>
@@ -1452,13 +1459,23 @@ const openAddAccountSheet=()=>{
     <button type="submit">Добавить</button></form>`,
     body=>{
       const typeSel=body.querySelector('#aaf-type'),rateWrap=body.querySelector('#aaf-rate');
+      const goalSel=body.querySelector('#aaf-goal'),newGoalWrap=body.querySelector('#aaf-newgoal');
       const upd=()=>{const t=typeSel.value;rateWrap.style.display=(t==='savings'||t==='goal')?'':'none';};
+      const updGoal=()=>{newGoalWrap.style.display=goalSel.value==='__new__'?'':'none';};
       typeSel.onchange=upd;upd();
+      goalSel.onchange=updGoal;updGoal();
       body.querySelector('#aaf').onsubmit=async e=>{
         e.preventDefault();
         const fd=new FormData(e.target);
         let type=fd.get('type');
         let goalId=fd.get('goalId')||null;
+        if(goalId==='__new__'){
+          const nm=String(fd.get('newGoalName')||'').trim();
+          if(!nm){alert('Введите название цели');return;}
+          const g={id:newId(),type:'custom',name:nm,targetAmount:parseRub(fd.get('newGoalAmount')),targetDate:fd.get('newGoalDate')||null,createdAt:new Date().toISOString()};
+          await idbPut('goals',g);
+          goalId=g.id;
+        }
         if(type==='goal'&&!goalId)goalId=RET_ID;
         const rateRaw=fd.get('ratePercent');
         const rate=(type==='savings'||type==='goal')&&rateRaw!==''?parseFloatRu(rateRaw):null;
