@@ -1904,7 +1904,13 @@ const registerSW=()=>{
 
 // Swipe tabs
 const SWIPE_TABS=['#/home','#/cashflows','#/forecast','#/settings'];let _sw=null;
-document.addEventListener('touchstart',e=>{if(e.touches.length!==1||sheetOv.classList.contains('open')||!document.querySelector('.nav')){_sw=null;return;}const t=e.target;if(t?.closest&&(t.closest('.fab')||t.closest('.nav'))){_sw=null;return;}if(t&&/^(INPUT|SELECT|TEXTAREA|OPTION)$/.test(t.tagName)){_sw=null;return;}_sw={x:e.touches[0].clientX,y:e.touches[0].clientY,time:Date.now()};},{passive:true});
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||sheetOv.classList.contains('open')||!document.querySelector('.nav')){_sw=null;return;}
+  const t=e.target;
+  if(t?.closest&&(t.closest('.fab')||t.closest('.nav')||t.closest('.cf-row'))){_sw=null;return;}
+  if(t&&/^(INPUT|SELECT|TEXTAREA|OPTION)$/.test(t.tagName)){_sw=null;return;}
+  _sw={x:e.touches[0].clientX,y:e.touches[0].clientY,time:Date.now()};
+},{passive:true});
 document.addEventListener('touchend',e=>{if(!_sw||!e.changedTouches?.length)return;const s=_sw;_sw=null;const dx=e.changedTouches[0].clientX-s.x,dy=e.changedTouches[0].clientY-s.y;if(Date.now()-s.time>800||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5||sheetOv.classList.contains('open'))return;const cur=location.hash||'#/home';let idx=SWIPE_TABS.indexOf(cur);if(idx<0)idx=0;idx=dx<0?(idx+1)%SWIPE_TABS.length:(idx-1+SWIPE_TABS.length)%SWIPE_TABS.length;if(SWIPE_TABS[idx]!==cur)location.hash=SWIPE_TABS[idx];},{passive:true});
 
 try{
