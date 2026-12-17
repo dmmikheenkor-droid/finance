@@ -179,10 +179,10 @@ button:active{transform:scale(.97)}
 .cf-amt.inc{color:#34D399}
 .cf-amt.exp{color:#F2F2F4}
 .cf-price{font-size:13px;color:#8E8E93;white-space:nowrap}
-.cf-head{position:fixed;left:0;right:0;top:var(--st);z-index:50;background:#0A0A0C;padding:10px 0 8px;text-align:center}
+.cf-head{position:fixed;left:0;right:0;top:0;z-index:50;background:#0A0A0C;padding:calc(8px + var(--st)) 0 8px;text-align:center}
 .cf-head h1{margin:0;font-size:22px;font-weight:700;line-height:1.2}
-.cf-wrap{background:#0A0A0C;margin:calc(-28px - var(--st)) -16px 0;padding:calc(60px + var(--st)) 16px calc(110px + var(--sb))}
-.cf-date{position:sticky;top:calc(48px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em;box-shadow:0 8px 12px -8px #0A0A0C}
+.cf-wrap{background:#0A0A0C;margin:calc(-28px - var(--st)) -16px 0;padding:calc(58px + var(--st)) 16px calc(110px + var(--sb))}
+.cf-date{position:sticky;top:calc(46px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em;box-shadow:0 6px 10px -6px #0A0A0C}
 </style>
 </head>
 <body>
@@ -1179,9 +1179,14 @@ const renderCashflows=async()=>{
       icoHtml=issIconHtml(pos||{name:issuer,ticker:c.ticker||'',isin:c.isin||''});
       title=t.label;
       sub=[issuer,acc?.name].filter(Boolean).join(' · ');
-    }else if(c.type==='deposit'||c.type==='withdraw'){
-      icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
-      title=t.label;
+       }else if(c.type==='deposit'||c.type==='withdraw'){
+      if(c.type==='deposit'){
+        icoHtml=`<div class="cf-ico"><img src="icons/issuers/Replenishment.png" alt=""></div>`;
+        title='Пополнение счета';
+      }else{
+        icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
+        title=t.label;
+      }
       const comm=String(c.comment||'').trim();
       sub=[acc?.name,comm].filter(Boolean).join(' · ');
     }else if(c.type==='interest'){
