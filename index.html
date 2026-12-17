@@ -1250,37 +1250,9 @@ const renderCashflows=async()=>{
 app.style.background='#0A0A0C';
 document.body.style.background='#0A0A0C';
  app.innerHTML=`<header class="cf-head"><h1>Движения</h1><button class="cf-head-clear" id="cf-clear" title="Очистить" aria-label="Очистить движения"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
-  // Свайп влево для удаления + клик по кнопке
-  app.querySelectorAll('.cf-row').forEach(row=>{
-    const inner=row.querySelector('.cf-inner');
-    let sx=0,sy=0,dx=0,active=false,open=false;
-    const DEL_W=96;
-    row.addEventListener('touchstart',e=>{
-      if(e.touches.length!==1)return;
-      const t=e.target;
-      if(t&&t.closest&&t.closest('.cf-del'))return;
-      sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;active=true;
-      inner.classList.add('dragging');
-    },{passive:true});
-    row.addEventListener('touchmove',e=>{
-      if(!active||e.touches.length!==1)return;
-      const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
-      if(Math.abs(y)>Math.abs(x)){active=false;inner.classList.remove('dragging');inner.style.transform='';return;}
-      dx=Math.min(0,Math.max(-DEL_W,x));
-      inner.style.transform='translateX('+dx+'px)';
-    },{passive:true});
-    const end=()=>{
-  if(!active)return;active=false;inner.classList.remove('dragging');
-  const shouldOpen=dx<-DEL_W/2;
-  inner.style.transform='translateX('+(shouldOpen?-DEL_W:0)+'px)';
-  row.classList.toggle('swiped',shouldOpen);
-  open=shouldOpen;
-};
-    row.addEventListener('touchend',end,{passive:true});
-    row.addEventListener('touchcancel',end,{passive:true});
-    // клик по строке при закрытом свайпе — ничего; при открытом — закрыть
-  inner.addEventListener('click',e=>{
-      if(open){inner.style.transform='translateX(0)';open=false;row.classList.remove('swiped');return;}
+    app.querySelectorAll('.cf-row').forEach(row=>{
+    row.addEventListener('click',e=>{
+      if(e.target.closest('.cf-del'))return;
       const id=row.dataset.cf;
       const cf=cfs.find(x=>x.id===id);
       if(cf)openCashflowDetails(cf,accMap);
