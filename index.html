@@ -1064,7 +1064,9 @@ fab.onclick=()=>{openCashflowSheet();};
 
 const renderCashflows=async()=>{
   showFab(true);
+  const my=routeSeq;
   const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
+  if(my!==routeSeq)return;
   const accMap=Object.fromEntries(accounts.map(a=>[a.id,a]));
   const html=cfs.length?cfs.map(c=>{
     const t=CF_TYPES[c.type]||{label:c.type,emoji:'•',sign:1};
