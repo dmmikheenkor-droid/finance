@@ -662,15 +662,22 @@ function donutChartHtml(segs){
 // Views
 const renderOnboarding=onDone=>{
   showFab(false);
-  app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый инвестиционный счёт.</p>
+  app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый счёт или восстановите данные из бэкапа.</p>
   <form id="onb-form" class="inline-form">
   <label>Название<input name="name" required placeholder="Альфа брокерский"></label>
   <label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер"></label>
   <label>Тип<select name="type"><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="goal">Счёт на цель / Копилка</option></select></label>
   <label>Начальная сумма, ₽<input name="initialCash" inputmode="decimal" placeholder="0"></label>
-  <button type="submit">Добавить счёт</button><button type="button" id="skip" class="btn-sec">Пропустить</button></form></div>`;
+  <button type="submit">Добавить счёт</button>
+  <label class="btn-sec" style="display:block;cursor:pointer;text-align:center">Импорт бэкапа JSON<input type="file" id="onb-import" accept="application/json" style="display:none"></label>
+  <button type="button" id="skip" class="btn-sec">Пропустить</button></form></div>`;
   app.querySelector('#onb-form').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),goalId:RET_ID,initialCash:parseRub(fd.get('initialCash'))});onDone();};
-  app.querySelector('#skip').onclick=onDone;
+  app.querySelector('#skip').onclick=()=>{localStorage.setItem('onboarded','1');onDone();};
+  app.querySelector('#onb-import').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{if(await importBackupFile(f)){localStorage.setItem('onboarded','1');alert('Импорт выполнен. Перезагрузка.');location.reload();}}
+    catch(ex){alert('Ошибка: '+ex.message);}
+  };
 };
 const renderPinLock=onUnlock=>{
   showFab(false);
