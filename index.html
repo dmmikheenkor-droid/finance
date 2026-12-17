@@ -179,10 +179,10 @@ button:active{transform:scale(.97)}
 .cf-amt.inc{color:#34D399}
 .cf-amt.exp{color:#F2F2F4}
 .cf-price{font-size:13px;color:#8E8E93;white-space:nowrap}
-.cf-head{position:sticky;top:0;z-index:50;background:#0A0A0C;padding:10px 0 8px;text-align:center}
+.cf-head{position:relative;z-index:50;background:#0A0A0C;padding:0 0 8px;text-align:center}
 .cf-head h1{margin:0;font-size:22px;font-weight:700;line-height:1.2}
 .cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px calc(110px + var(--sb))}
-.cf-date{position:sticky;top:calc(46px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
+.cf-date{position:sticky;top:calc(10px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em;box-shadow:0 6px 10px -6px #0A0A0C}
 </style>
 </head>
 <body>
@@ -1214,7 +1214,7 @@ const renderCashflows=async()=>{
 
   const html=dates.length?dates.map(d=>`<div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
 
-  app.style.paddingTop='0';
+  
 app.innerHTML=`<header class="cf-head"><h1>Движения</h1></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
   
   // Свайп влево для удаления + клик по кнопке
