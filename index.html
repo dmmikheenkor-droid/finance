@@ -1096,17 +1096,12 @@ const openCashflowSheet=(accIdPref,cfTypePref)=>{
   const openCashflowDetails=(cf,accMap)=>{
   const t=CF_TYPES[cf.type]||{label:cf.type,sign:1};
   const acc=accMap?.[cf.accountId];
-  const rows=[
+    const rows=[
     ['Тип',t.label],
     ['Счёт',acc?.name||'—'],
     ['Сумма',`${t.sign<0?'−':'+'}${fmtMoney(cf.amount)}`],
     ['Дата',cf.date||'—'],
     ['Комментарий',cf.comment||'—'],
-    ['Тикер',cf.ticker||'—'],
-    ['ISIN',cf.isin||'—'],
-    ['Кол-во',cf.qty!=null?String(cf.qty):'—'],
-    ['Цена',cf.price!=null?`${cf.price} ₽`:'—'],
-    ['ID импорта',cf.externalId||'—'],
   ];
   openSheet(`<h3>Движение</h3>
     <div class="inline-form">${rows.map(([k,v])=>`<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(k)}</span><span style="color:var(--text);text-align:right">${esc(String(v))}</span></div>`).join('')}</div>
