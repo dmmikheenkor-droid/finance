@@ -1318,6 +1318,8 @@ const renderForecast=async()=>{
     rows.push(`<div class="op-row"><div class="op-info"><div class="op-name">${y}</div></div><div class="op-amt inc">${fmtMoney(allAnnual*Math.pow(1+rr,i))}/год</div></div>`);
   }
 
+  const linkedBreakdown=vals.map(x=>`<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`).join('');
+  
   app.innerHTML=`<header class="top"><h1>Прогноз</h1></header>
   <section class="card"><h3>Цель «На старость»</h3>
     <div class="value">${fmtMoney(projectedFV)}</div>
