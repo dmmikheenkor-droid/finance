@@ -160,8 +160,6 @@ button:active{transform:scale(.97)}
 .grp-empty{font-size:13px;color:var(--muted);padding:4px 0 8px}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--sb));transform:translateX(-50%) translateY(20px);max-width:calc(100vw - 32px);padding:10px 16px;border-radius:12px;background:rgba(15,23,42,.92);color:#fff;font-size:13px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:400}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  .cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px 16px}
-
 .cf-row{position:relative;overflow:hidden;background:#0A0A0C;border-radius:0}
 .cf-inner{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 0;background:#0A0A0C;transition:transform .18s ease;will-change:transform}
 .cf-inner.dragging{transition:none}
@@ -179,11 +177,11 @@ button:active{transform:scale(.97)}
 .cf-amt.inc{color:#34D399}
 .cf-amt.exp{color:#F2F2F4}
 .cf-price{font-size:13px;color:#8E8E93;white-space:nowrap}
-.cf-head{position:relative;z-index:50;background:#0A0A0C;padding:0 0 8px;text-align:center}
-.cf-head h1{margin:0;font-size:22px;font-weight:700;line-height:1.2}
-.cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px calc(110px + var(--sb))}
+.cf-head{position:sticky;top:0;z-index:50;background:#0A0A0C;height:calc(44px + var(--st));padding-top:var(--st);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.cf-head h1{margin:0;font-size:22px;font-weight:700;line-height:1}
+.cf-wrap{background:#0A0A0C;margin:calc(-28px - var(--st)) -16px 0;padding:0 16px calc(110px + var(--sb))}
 .cf-group{position:relative}
-.cf-date{position:sticky;top:calc(8px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
+.cf-date{position:sticky;top:calc(44px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
 </style>
 </head>
 <body>
@@ -1213,7 +1211,7 @@ const renderCashflows=async()=>{
     </div>`;
   };
 
-      const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
+        const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
 
   
 app.innerHTML=`<header class="cf-head"><h1>Движения</h1></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
