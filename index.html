@@ -1000,10 +1000,7 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
         <button class="btn-sec" id="edit-acc" style="width:100%">⚙ Настройки счёта</button>
     <button class="btn-mini" id="del-acc" style="width:100%;margin-top:12px;padding:10px">Удалить счёт</button>`,
   body=>{
-    body.querySelectorAll('[data-epos]').forEach(b=>b.onclick=()=>{const p=positions.find(x=>x.id===b.dataset.epos);openPositionSheet(acc,p,()=>{closeSheet();openAccountSheet(acc);});});
-    body.querySelectorAll('[data-dpos]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить позицию?')){await idbDel('positions',b.dataset.dpos);closeSheet();openAccountSheet(acc);}});
-    body.querySelector('#add-pos')?.addEventListener('click',()=>openPositionSheet(acc,null,()=>{closeSheet();openAccountSheet(acc);}));
-    body.querySelector('#open-cf').onclick=()=>{closeSheet();openCashflowSheet(acc.id);};
+   
     body.querySelector('#edit-acc').onclick=()=>{closeSheet();openEditAccountSheet(acc);};
         body.querySelector('#del-acc').onclick=async()=>{
       if(confirm('Удалить счёт и все его позиции/движения?')){
