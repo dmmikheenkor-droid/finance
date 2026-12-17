@@ -1606,8 +1606,8 @@ const route=async()=>{
   if(hash==='#/cashflows')return renderCashflows();
   if(hash==='#/forecast')return renderForecast();
   if(hash==='#/settings')return renderSettings();
-  const accounts=await listAccounts();
-  if(!accounts.length){renderOnboarding(()=>route());return;}
+    const accounts=await listAccounts();
+  if(!accounts.length&&localStorage.getItem('onboarded')!=='1'){renderOnboarding(()=>route());return;}
   await ensureRetirement();
   await renderHome();
 };
