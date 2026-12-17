@@ -1961,6 +1961,7 @@ openDB().then(async()=>{
   }
   if(!isLocked)startRouter();
 }).catch(e=>showError(e,true));
+  fab.onclick=()=>{openAddAccountSheet();};
 })();
 </script>
 </body>
