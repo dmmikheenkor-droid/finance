@@ -1233,8 +1233,7 @@ const renderCashflows=async()=>{
     const cls=t.sign<0?'exp':'inc';
     const sign=t.sign<0?'−':'+';
     const amt=`<div class="cf-amt ${cls}">${sign}${fmtMoney(c.amount).replace(/^\+/,'')}</div>`;
-    return `<div class="cf-row" data-cf="${esc(c.id)}">
-      <button class="cf-del" data-del-cf="${esc(c.id)}">Удалить</button>
+       return `<div class="cf-row" data-cf="${esc(c.id)}">
       <div class="cf-inner">
         <div class="cf-ico-wrap">${icoHtml}</div>
         <div class="cf-info"><div class="cf-title">${esc(title)}</div>${sub?`<div class="cf-sub">${esc(sub)}</div>`:''}</div>
