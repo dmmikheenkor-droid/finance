@@ -1576,7 +1576,11 @@ const renderSettings=async()=>{
   updateOfflineStatus();updatePinDiag();
   const verEl=app.querySelector('#app-version');
 if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa-/,'');verEl.textContent=v||'…';}
-  app.querySelector('#hide-amounts').onchange=async e=>{setHideLocal(e.target.checked);await setSetting('hideAmounts',e.target.checked);location.reload();};
+    app.querySelector('#hide-amounts').onchange=async e=>{
+    setHideLocal(e.target.checked);
+    await setSetting('hideAmounts',e.target.checked);
+    try{renderSettings();}catch(_){}
+  };
   app.querySelector('#reduce-motion').onchange=async e=>{await setSetting('reduceMotion',e.target.checked);document.documentElement.classList.toggle('no-anim',e.target.checked);};
   app.querySelector('#chart-mode').onchange=async e=>{await setSetting('homeChart',e.target.checked?'donut':'bar');};
   app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
