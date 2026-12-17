@@ -1215,6 +1215,8 @@ const renderCashflows=async()=>{
 
   
   app.style.paddingTop='0';
+app.style.background='#0A0A0C';
+document.body.style.background='#0A0A0C';
   app.innerHTML=`<header class="cf-head"><h1>Движения</h1></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
   
   // Свайп влево для удаления + клик по кнопке
@@ -1866,6 +1868,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 const route=async()=>{
   app.style.paddingTop='';
+  app.style.background='';
+document.body.style.background='';
   const hash=window.location.hash||'#/home';
   if(hash==='#/cashflows')return renderCashflows();
   if(hash==='#/forecast')return renderForecast();
