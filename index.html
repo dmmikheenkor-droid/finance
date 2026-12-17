@@ -170,7 +170,7 @@ button:active{transform:scale(.97)}
 <script>
 (() => {
 'use strict';
-const DB_NAME='finance_pwa',DB_VERSION=3;
+const DB_NAME='finance_pwa',DB_VERSION=4;
 const STORES=['accounts','positions','cashflows','goals','depositSchedules','settings'];
 const OLD_STORES=['accounts','categories','transactions','recurringPayments','budgets','loans','creditCards','debts'];
 const app=document.getElementById('app'),fab=document.getElementById('fab'),sheetOv=document.getElementById('sheet-ov'),sheetBody=document.getElementById('sheet-body');
@@ -181,13 +181,37 @@ const openDB=()=>dbPromise||(dbPromise=new Promise((res,rej)=>{
   const req=indexedDB.open(DB_NAME,DB_VERSION);
   req.onerror=()=>rej(req.error);
   req.onupgradeneeded=e=>{
-    const db=req.result,old=e.oldVersion;
+        const db=req.result,old=e.oldVersion;
     if(old<3){
       OLD_STORES.forEach(n=>{if(db.objectStoreNames.contains(n))db.deleteObjectStore(n);});
       ['accounts','positions','cashflows','goals','depositSchedules'].forEach(n=>{
         if(!db.objectStoreNames.contains(n))db.createObjectStore(n,{keyPath:'id'});
       });
       if(!db.objectStoreNames.contains('settings'))db.createObjectStore('settings',{keyPath:'key'});
+    }
+    if(old<4){
+      // Миграция: type 'goal' без своей цели → 'savings' (копилка),
+      // type 'goal' с кастомной целью → 'goal' (счёт на цель).
+      if(db.objectStoreNames.contains('accounts')){
+        const tx=req.transaction;
+        const st=tx.objectStore('accounts');
+        const cur=st.openCursor();
+        cur.onsuccess=()=>{
+          const c=cur.result;if(!c)return;
+          const a=c.value;
+          if(a&&a.type==='goal'){
+            const gid=a.goalId||null;
+            const isRet=(gid===RET_ID)||(a.role==='retirement');
+            if(!gid||isRet){
+              a.type='savings';
+              if(isRet&&gid===RET_ID)a.goalId=null;
+              if(a.role==='retirement')a.role='';
+              c.update(a);
+            }
+          }
+          c.continue();
+        };
+      }
     }
   };
   req.onsuccess=()=>res(req.result);
@@ -228,14 +252,14 @@ const CF_TYPES={
   amortization:{label:'Амортизация',emoji:'↩️',sign:1},
   other:{label:'Прочее',emoji:'•',sign:1}
 };
-const ATYPES={broker:'Брокерский',iis:'ИИС',goal:'Счёт на цель'};
+const ATYPES={broker:'Брокерский',iis:'ИИС',savings:'Копилка',goal:'Счёт на цель'};
 const AROLES={retirement:'На старость',goal:'Цель'};
 const bankType=acc=>{
   const s=((acc.bank||'')+' '+(acc.name||'')).toLowerCase();
   if(/альфа|alfa/.test(s))return 'alfa';
   if(/сбер|sber/.test(s))return 'sber';
   if(/втб|vtb/.test(s))return 'vtb';
-  if(acc.type==='goal')return 'goal';
+  if(acc.type==='goal'||acc.type==='savings')return 'goal';
   if(acc.type==='broker'||acc.type==='iis')return 'broker';
   return 'other';
 };
@@ -267,9 +291,12 @@ const ensureRetirement=async()=>{
 };
 const createAccount=async d=>{
   const now=new Date().toISOString();
-  const acc={id:newId(),name:String(d.name||'Счёт').trim(),bank:String(d.bank||'').trim(),type:['broker','iis','goal'].includes(d.type)?d.type:'broker',role:'goal',goalId:d.goalId||null,initialCash:d.initialCash||0,ratePercent:d.ratePercent!=null&&d.ratePercent!==''?+d.ratePercent:null,taxMode:d.taxMode==='net'?'net':'gross',reinvest:d.reinvest!==false,includeInTotal:true,createdAt:now,updatedAt:now,deletedAt:null};
-  if(acc.type==='goal'){acc.goalId=acc.goalId||RET_ID;}
-  if(acc.goalId===RET_ID)acc.role='retirement';else if(acc.goalId)acc.role='goal';
+  const type=['broker','iis','savings','goal'].includes(d.type)?d.type:'broker';
+  let goalId=d.goalId||null;
+  if(type==='goal'&&!goalId)goalId=RET_ID;
+  if(type!=='goal'&&type!=='savings'){/* broker/iis тоже могут иметь goalId */ }
+  const role=goalId===RET_ID?'retirement':(goalId?'goal':'');
+  const acc={id:newId(),name:String(d.name||'Счёт').trim(),bank:String(d.bank||'').trim(),type,role,goalId,initialCash:d.initialCash||0,ratePercent:(type==='savings'||type==='goal')&&d.ratePercent!=null&&d.ratePercent!==''?+d.ratePercent:null,taxMode:d.taxMode==='net'?'net':'gross',reinvest:d.reinvest!==false,includeInTotal:true,createdAt:now,updatedAt:now,deletedAt:null};
   await idbAdd('accounts',acc);
   return acc;
 };
@@ -329,7 +356,7 @@ const accountValue=(acc,cfs,positions)=>{
   return cash+posVal;
 };
 const annualIncomeEstimate=(acc,positions,taxRate,cfs=[])=>{
-  if(acc.type==='goal')return Math.max(0,computeCash(acc,cfs)*((+acc.ratePercent||0)/100)*(acc.taxMode==='net'?1-(taxRate||13)/100:1));
+  if(acc.type==='goal'||acc.type==='savings')return Math.max(0,computeCash(acc,cfs)*((+acc.ratePercent||0)/100)*(acc.taxMode==='net'?1-(taxRate||13)/100:1));
   let inc=0;
   positions.filter(p=>p.accountId===acc.id&&!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
     const q=+p.qty||0;
@@ -814,9 +841,9 @@ const renderHome=async()=>{
   positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
     const cls=p.assetClass||'other';segMap[cls]=(segMap[cls]||0)+(+p.qty||0)*(+p.currentPrice||0)*100;
   });
-  let cashTotal=0;
+    let cashTotal=0;
   accounts.forEach(a=>{
-    if(a.type==='goal')cashTotal+=accountValue(a,cfs,positions);
+    if(a.type==='goal'||a.type==='savings')cashTotal+=accountValue(a,cfs,positions);
     else cashTotal+=Math.max(0,computeCash(a,cfs));
   });
   if(cashTotal>0)segMap.cash=(segMap.cash||0)+cashTotal;
@@ -840,9 +867,10 @@ const renderHome=async()=>{
   });
   up.sort((a,b)=>a.date.localeCompare(b.date));
   const upHtml=up.length?up.map(u=>`<div class="op-row"><div class="op-em">${u.label==='Купон'?'🧾':'💰'}</div><div class="op-info"><div class="op-name">${esc(u.ticker)} — ${u.label}</div><div class="op-sub">${fmtDate(u.date)}</div></div><div class="op-amt inc">${fmtMoney(u.amount)}</div></div>`).join(''):'<p class="muted">Нет выплат в ближайшие 30 дней.</p>';
-  const accHtml=withVal.map(({a,val})=>{
+    const accHtml=withVal.map(({a,val})=>{
     const bt=bankType(a);
-    return `<div class="acc bank-${bt}" data-acc="${esc(a.id)}"><div class="bank-emb">${bankLogo(bt)}</div><div class="bank-info"><div class="bank-name">${esc(a.name)}</div><div class="bank-role">${ATYPES[a.type]||''}${a.goalId===RET_ID?' · На старость':(a.goalId?' · Цель':'')}</div></div><div class="bank-bal">${fmtMoney(val)}</div></div>`;
+    const goalPart=a.goalId?(a.goalId===RET_ID?' · На старость':' · Цель'):'';
+    return `<div class="acc bank-${bt}" data-acc="${esc(a.id)}"><div class="bank-emb">${bankLogo(bt)}</div><div class="bank-info"><div class="bank-name">${esc(a.name)}</div><div class="bank-role">${ATYPES[a.type]||''}${goalPart}</div></div><div class="bank-bal">${fmtMoney(val)}</div></div>`;
   }).join('')||'<p class="muted">Нет счетов.</p>';
   app.innerHTML=`<header class="top"><h1>Главная</h1></header>
   <section class="hero"><div class="hero-lbl">Стоимость портфеля</div><div class="hero-val">${fmtMoney(total)}</div></section>
@@ -879,8 +907,8 @@ const openAccountSheet=async acc=>{
   const sortByValue=arr=>arr.sort((a,b)=>(+b.qty||0)*(+b.currentPrice||0)-(+a.qty||0)*(+a.currentPrice||0));
 
   // Валюта
-  const curRows=[];
-     if(acc.type!=='goal'&&cash!==0){
+    const curRows=[];
+  if((acc.type==='broker'||acc.type==='iis')&&cash!==0){
     curRows.push({html:issImgHtml(['Rubl.png','RUB.png'],'🇷🇺','#1f9d55'),title:'Рубль РФ',sub:'Денежная позиция на счёте',pv:Math.abs(cash),id:null,extra:null});
   }
   sortByValue(groups.currency).forEach(p=>{
@@ -932,16 +960,16 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
   (stockRows.length?sectionHtml('stock','Акции',stockRows):'') +
   (bondRows.length?sectionHtml('bond','Облигации',bondRows):'') +
   (otherRows.length?sectionHtml('other','Прочее',otherRows):'');
-  const hasAny=positions.length>0||(acc.type!=='goal'&&cash!==0);
+    const hasAny=positions.length>0||((acc.type==='broker'||acc.type==='iis')&&cash!==0);
 
   openSheet(`<h3>${esc(acc.name)}</h3>
     <div class="card" style="margin-bottom:12px">
       <div class="muted" style="font-size:12px">Стоимость счёта</div>
       <div class="value">${fmtMoney(val)}</div>
-      ${acc.type!=='goal'?`<div class="op-sub" style="margin-top:6px">Деньги (RUB): ${fmtMoney(cash)} · Бумаги: ${fmtMoney(Math.round(papersVal))}</div>`:`<div class="op-sub" style="margin-top:6px">Ставка: ${acc.ratePercent!=null?acc.ratePercent+'%':'—'}</div>`}
+          ${(acc.type==='broker'||acc.type==='iis')?`<div class="op-sub" style="margin-top:6px">Деньги (RUB): ${fmtMoney(cash)} · Бумаги: ${fmtMoney(Math.round(papersVal))}</div>`:`<div class="op-sub" style="margin-top:6px">Ставка: ${acc.ratePercent!=null?acc.ratePercent+'%':'—'}</div>`}
       ${acc.goalId?`<div class="op-sub">Цель: ${acc.goalId===RET_ID?'На старость':'Своя цель'}</div>`:''}
     </div>
-        ${acc.type!=='goal'?`<div class="card"><h3>Позиции</h3>${hasAny?sectionsHtml:'<p class="muted">Нет позиций.</p>'}</div>`:''}
+            ${(acc.type==='broker'||acc.type==='iis')?`<div class="card"><h3>Позиции</h3>${hasAny?sectionsHtml:'<p class="muted">Нет позиций.</p>'}</div>`:''}
     <div class="row"><button class="btn-sec" id="open-cf">+ Движение</button><button class="btn-sec" id="edit-acc">⚙ Настройки счёта</button></div>
     <button class="btn-mini" id="del-acc" style="width:100%;margin-top:12px;padding:10px">Удалить счёт</button>`,
   body=>{
@@ -1088,7 +1116,7 @@ const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
   const infl=(+goal.inflation||0)/100;
   const tax=(+goal.taxRate||13)/100;
     const incomeAnnual=annualIncomeEstimate(acc,positions,goal.taxRate,cfs);
-  if(acc.type==='goal'){
+    if(acc.type==='goal'||acc.type==='savings'){
     const r=(+acc.ratePercent||0)/100;
     const rr=goal.realTerms?(1+r)/(1+infl)-1:r;
     const rm=rr/12,n=years*12;
@@ -1259,18 +1287,51 @@ const openEditAccountSheet=async acc=>{
   
 const openAddAccountSheet=()=>{
   Promise.all([ensureRetirement(),listGoals()]).then(([ret,goals])=>{
-    const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}" selected>На старость</option>`+goals.filter(g=>g.type==='custom').map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+    const customGoals=goals.filter(g=>g.type==='custom');
+    const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}">На старость</option>`+
+      customGoals.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
     openSheet(`<h3>Новый счёт</h3><form id="aaf" class="inline-form">
     <label>Название<input name="name" required placeholder="Альфа брокерский"></label>
     <label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер"></label>
-    <label>Тип<select name="type"><option value="broker">Брокерский</option><option value="iis">ИИС</option><option value="goal">Счёт на цель / Копилка</option></select></label>
-    <label>Начальная сумма, ₽<input name="initialCash" inputmode="decimal" placeholder="0"></label>
-    <label>Ставка, % (для счёта на цель)<input name="ratePercent" inputmode="decimal" placeholder="необязательно"></label>
+    <label>Тип<select name="type" id="aaf-type">
+      <option value="broker">Брокерский</option>
+      <option value="iis">ИИС</option>
+      <option value="savings">Копилка (накопительный)</option>
+      <option value="goal">Счёт на цель</option>
+    </select></label>
     <label>Цель<select name="goalId">${goalOpts}</select></label>
+    <label>Начальная сумма, ₽<input name="initialCash" inputmode="decimal" placeholder="0"></label>
+    <div id="aaf-rate" style="display:none">
+      <label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" placeholder="необязательно"></label>
+    </div>
     <label class="toggle"><span>Учитывать НДФЛ 13% (net)</span><input type="checkbox" name="taxNet"></label>
     <label class="toggle"><span>Реинвестировать доход</span><input type="checkbox" name="reinvest" checked></label>
     <button type="submit">Добавить</button></form>`,
-    body=>{body.querySelector('#aaf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const a=await createAccount({name:fd.get('name'),bank:fd.get('bank'),type:fd.get('type'),initialCash:parseRub(fd.get('initialCash')),ratePercent:fd.get('ratePercent')?parseFloat(String(fd.get('ratePercent')).replace(',','.')):null,taxMode:fd.get('taxNet')==='on'?'net':'gross',reinvest:fd.get('reinvest')==='on'});closeSheet();route();};});
+    body=>{
+      const typeSel=body.querySelector('#aaf-type'),rateWrap=body.querySelector('#aaf-rate');
+      const upd=()=>{const t=typeSel.value;rateWrap.style.display=(t==='savings'||t==='goal')?'':'none';};
+      typeSel.onchange=upd;upd();
+      body.querySelector('#aaf').onsubmit=async e=>{
+        e.preventDefault();
+        const fd=new FormData(e.target);
+        let type=fd.get('type');
+        let goalId=fd.get('goalId')||null;
+        if(type==='goal'&&!goalId)goalId=RET_ID;
+        const rateRaw=fd.get('ratePercent');
+        const rate=(type==='savings'||type==='goal')&&rateRaw!==''?parseFloatRu(rateRaw):null;
+        await createAccount({
+          name:fd.get('name'),
+          bank:fd.get('bank'),
+          type,
+          initialCash:parseRub(fd.get('initialCash')),
+          ratePercent:rate,
+          goalId,
+          taxMode:fd.get('taxNet')==='on'?'net':'gross',
+          reinvest:fd.get('reinvest')==='on'
+        });
+        closeSheet();route();
+      };
+    });
   });
 };
 
