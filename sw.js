@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v78';
+const CACHE = 'finance-pwa-v79';
 const BASE = new URL('./', self.location.href).href;
 
 const ASSETS = [
@@ -15,7 +15,7 @@ const ICON_ASSETS = [
   'AFLT.png','VTBR.png','SBER.png','LKOH.png','GAZPN.png','SIBN.png',
   'ROSN.png','GMKN.png','SNGSP.png','TRNFP.png','PHOR.png','PLZL.png',
   'RZD.png','X5.png','MMK.png','MAGN.png','MDMG.png','NMTP.png','FLOT.png',
-  'RTKMP.png','LSNG.png','ENPG.png','RAGR.png','RU000A10CMR3.png','RU000A10F108.png'
+  'RTKMP.png','LSNG.png','ENPG.png','RAGR.png','RU000A10CMR3.png','RU000A10F108.png','Replenishment.png'
 ].map(f => BASE + 'icons/issuers/' + f);
 
 const isHeavyAsset = (url) =>
