@@ -608,8 +608,7 @@ const importBackupFile=async file=>{
   if(obj.meta.format==='finance-pwa-backup-enc'){const pwd=prompt('Пароль для расшифровки:');if(!pwd)throw new Error('Пароль не введён');obj=JSON.parse(await decryptBackup(obj,pwd));}
   if(obj.meta.format!=='finance-pwa-backup')throw new Error('Неизвестный формат');
   if((obj.meta.schemaVersion||0)<3)throw new Error('Это бэкап старой версии (v2). Он несовместим с v3.');
-  if(!confirm('Перед импортом будет скачан авто-бэкап. Продолжить?'))return false;
-  await doExport('');
+    if(!confirm('Текущие данные будут заменены. Сделайте экспорт бэкапа, если ещё не делали.\nПродолжить?'))return false;
    const raw=obj.data||{},data={};
   for(const s of STORES){
     const arr=Array.isArray(raw[s])?raw[s]:[];
