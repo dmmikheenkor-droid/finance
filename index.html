@@ -1213,7 +1213,7 @@ const renderCashflows=async()=>{
   app.style.paddingTop='0';
 app.style.background='#0A0A0C';
 document.body.style.background='#0A0A0C';
-  app.innerHTML=`<header class="cf-head"><h1>Движения</h1></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
+ app.innerHTML=`<header class="cf-head"><h1>Движения</h1><button class="cf-head-clear" id="cf-clear" title="Очистить">🗑</button></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
   
   // Свайп влево для удаления + клик по кнопке
   app.querySelectorAll('.cf-row').forEach(row=>{
