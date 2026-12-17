@@ -24,7 +24,7 @@
 }
 *{box-sizing:border-box}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;min-height:100vh;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
-#app{max-width:640px;margin:0 auto;overflow-x:hidden;padding:calc(28px + var(--st)) 16px calc(110px + var(--sb))}
+#app{max-width:640px;margin:0 auto;overflow-x:clip;padding:calc(28px + var(--st)) 16px calc(110px + var(--sb))}
 .top h1{font-size:22px;margin:0 0 16px}
 .card{background:var(--surf);border-radius:var(--r);padding:16px;margin-bottom:16px;border:1px solid var(--border)}
 .card h3{margin:0 0 12px;font-size:15px;color:var(--muted);font-weight:600}
@@ -1380,7 +1380,7 @@ const renderForecast=async()=>{
 
 const openEditAccountSheet=async acc=>{
   const goals=await listGoals();
-  const customGoals=goals.filter(g=>g.type==='custom');
+  const customGoals=goals.filter(g=>g.id!==RET_ID);
   const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}" ${acc.goalId===RET_ID?'selected':''}>На старость</option>`+
     customGoals.map(g=>`<option value="${esc(g.id)}" ${acc.goalId===g.id?'selected':''}>${esc(g.name)}</option>`).join('');
   openSheet(`<h3>Настройки счёта</h3><form id="eaf" class="inline-form">
@@ -1428,7 +1428,7 @@ const openEditAccountSheet=async acc=>{
   
 const openAddAccountSheet=()=>{
   Promise.all([ensureRetirement(),listGoals()]).then(([ret,goals])=>{
-    const customGoals=goals.filter(g=>g.type==='custom');
+    const customGoals=goals.filter(g=>g.id!==RET_ID);
     const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}">На старость</option>`+
       customGoals.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
     openSheet(`<h3>Новый счёт</h3><form id="aaf" class="inline-form">
