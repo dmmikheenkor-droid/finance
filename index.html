@@ -179,7 +179,7 @@ button:active{transform:scale(.97)}
 .cf-price{font-size:13px;color:#8E8E93;white-space:nowrap}
 .cf-head{position:sticky;top:0;z-index:50;background:#0A0A0C;height:calc(44px + var(--st));padding-top:var(--st);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .cf-head h1{margin:0;font-size:22px;font-weight:700;line-height:1}
-.cf-wrap{background:#0A0A0C;margin:calc(-28px - var(--st)) -16px 0;padding:0 16px calc(110px + var(--sb))}
+.cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px calc(110px + var(--sb))}
 .cf-group{position:relative}
 .cf-date{position:sticky;top:calc(44px + var(--st));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
 </style>
@@ -710,6 +710,7 @@ function donutChartHtml(segs){
 // Views
 const renderOnboarding=onDone=>{
   showFab(false);
+  app.style.paddingTop='0';
   app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый счёт или восстановите данные из бэкапа.</p>
   <form id="onb-form" class="inline-form">
   <label>Название<input name="name" required placeholder="Альфа брокерский"></label>
@@ -1865,6 +1866,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 const route=async()=>{
   app.style.paddingTop='';
+  const hash=window.location.hash||'#/home';
   const hash=window.location.hash||'#/home';
   if(hash==='#/cashflows')return renderCashflows();
   if(hash==='#/forecast')return renderForecast();
