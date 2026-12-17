@@ -916,12 +916,7 @@ const openAccountSheet=async acc=>{
   const collapsed=JSON.parse(localStorage.getItem('grpCollapsed')||'{}');
 
   const fmtQty=q=>String(Math.round((+q||0)*10000)/10000);
-  const rowHtml=(icoHtml,title,sub,pv,id,extraRight)=>{
-  const actions=id?`<div class="pos-actions"><button class="pos-act" data-epos="${esc(id)}">✎</button><button class="pos-act pos-del" data-dpos="${esc(id)}">×</button></div>`:'';
-  const right=`<div class="pos-right"><div class="op-amt">${fmtMoneyInt(pv)}</div>${extraRight?`<div class="pos-nkd">${esc(extraRight)}</div>`:''}${actions}</div>`;
-  return `<div class="op-row">${icoHtml}<div class="op-info"><div class="op-name">${esc(title)}</div><div class="op-sub">${esc(sub)}</div></div>${right}</div>`;
-};
-
+  
   const groups={currency:[],stock:[],bond:[],other:[]};
   positions.forEach(p=>{
     const k=groups[p.assetClass]?p.assetClass:'other';
