@@ -1214,7 +1214,8 @@ const renderCashflows=async()=>{
         const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
 
   
-app.innerHTML=`<header class="cf-head"><h1>Движения</h1></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
+  app.style.paddingTop='0';
+  app.innerHTML=`<header class="cf-head"><h1>Движения</h1></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
   
   // Свайп влево для удаления + клик по кнопке
   app.querySelectorAll('.cf-row').forEach(row=>{
