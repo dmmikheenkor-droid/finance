@@ -1597,7 +1597,7 @@ const route=async()=>{
   await ensureRetirement();
   await renderHome();
 };
-const startRouter=()=>{try{window.scrollTo(0,0);}catch(e){}if(!routerBound){window.addEventListener('hashchange',route);routerBound=true;}return route();};
+const startRouter=()=>{try{window.scrollTo(0,0);}catch(e){}if(!routerBound){window.addEventListener('hashchange',()=>{try{window.scrollTo(0,0);}catch(e){}route();});routerBound=true;}return route();};
 const showToast=msg=>{
   let el=document.getElementById('app-toast');
   if(!el){el=document.createElement('div');el.id='app-toast';el.className='toast';document.body.appendChild(el);}
