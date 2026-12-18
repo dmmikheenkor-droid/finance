@@ -1530,7 +1530,7 @@ const renderForecast=async()=>{
   });
   // schedules
   const sl=await listSchedules();
-    const sHtml=sl.length?sl.map(s=>{const a=accounts.find(x=>x.id===s.accountId);return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div></div><button class="btn-ok" data-edit-sched="${esc(s.id)}" style="margin-right:4px">✎</button><button class="btn-mini" data-del-sched="${esc(s.id)}">×</button></div>`;}).join('')||'<p class="muted">Нет плановых пополнений.</p>';
+    const sHtml=sl.map(s=>{const a=accounts.find(x=>x.id===s.accountId);return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div></div><button class="btn-ok" data-edit-sched="${esc(s.id)}" style="margin-right:4px">✎</button><button class="btn-mini" data-del-sched="${esc(s.id)}">×</button></div>`;}).join('')||'<p class="muted">Нет плановых пополнений.</p>';
   const schedListEl=app.querySelector('#sched-list');if(schedListEl)schedListEl.innerHTML=sHtml;
   app.querySelectorAll('[data-del-sched]').forEach(b=>b.onclick=async()=>{if(await modalConfirm('Удалить пополнение?','Удалить')){await idbDel('depositSchedules',b.dataset.delSched);renderForecast();}});
     app.querySelectorAll('[data-edit-sched]').forEach(b=>b.onclick=()=>{
