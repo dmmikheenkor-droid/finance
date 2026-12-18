@@ -1848,7 +1848,15 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
   app.querySelector('#chart-mode').onchange=async e=>{await setSetting('homeChart',e.target.checked?'donut':'bar');};
   app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
   app.querySelector('#btn-warm-cache').onclick=async e=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
-  app.querySelector('#pin-set-form')?.addEventListener('submit',async e=>{e.preventDefault();try{await setPin(new FormData(e.target).get('pin'));pinEnabledCache=true;renderSettings();}catch(ex){alert(ex.message);}});
+  app.querySelector('#pin-set-form')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const fd=new FormData(e.target);
+  const p1=String(fd.get('pin')||''),p2=String(fd.get('pin2')||'');
+  const phrase=String(fd.get('phrase')||'').trim();
+  if(p1!==p2){showToast('PIN не совпадает');return;}
+  if(phrase.length<2){showToast('Контрольная фраза: минимум 2 символа');return;}
+  try{await setPin(p1,phrase);pinEnabledCache=true;renderSettings();}catch(ex){showToast(ex.message);}
+});
   app.querySelector('#pin-disable-form')?.addEventListener('submit',async e=>{e.preventDefault();try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}});
   app.querySelector('#add-acc-btn').onclick=openAddAccountSheet;
   app.querySelectorAll('[data-setacc]').forEach(el=>el.onclick=()=>{const a=accounts.find(x=>x.id===el.dataset.setacc);if(a)openAccountSheet(a);});
