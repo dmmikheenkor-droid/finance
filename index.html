@@ -1088,7 +1088,7 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
    
     body.querySelector('#edit-acc').onclick=()=>{closeSheet();openEditAccountSheet(acc);};
         body.querySelector('#del-acc').onclick=async()=>{
-      if(confirm('Удалить счёт и все его позиции/движения?')){
+      if(await modalConfirm('Удалить счёт и все его позиции/движения?','Удалить')){
         const [allPos,allCfs,allSch]=await Promise.all([idbAll('positions'),idbAll('cashflows'),idbAll('depositSchedules')]);
         const ops=[];
         allPos.filter(x=>x.accountId===acc.id).forEach(x=>ops.push(idbDel('positions',x.id)));
