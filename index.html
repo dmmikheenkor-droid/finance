@@ -716,7 +716,7 @@ function donutChartHtml(segs){
 const renderOnboarding=onDone=>{
   showFab(false);
   app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый счёт или восстановите данные из бэкапа.</p>
-   app.querySelector('#cf-clear')?.addEventListener('click',async e=>{
+     app.querySelector('#cf-clear')?.addEventListener('click',async e=>{
     e.stopPropagation();
     if(!confirm('Удалить все движения? Позиции и счета останутся.'))return;
     const all=await idbAll('cashflows');
