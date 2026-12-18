@@ -1479,7 +1479,6 @@ const renderForecast=async()=>{
   }
 
   const linkedBreakdown=vals.map(x=>`<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`).join('');
-    const linkedBreakdown=vals.map(x=>`<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`).join('');
   app.innerHTML=`<header class="top"><h1>Прогноз</h1></header>
   <section class="card"><h3>Цель «На старость»</h3>
     <div class="value">${fmtMoney(projectedFV)}</div>
