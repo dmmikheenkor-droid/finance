@@ -560,7 +560,7 @@ const doExport=async pwd=>{
   if(pwd)await downloadJson(await encryptBackup(JSON.stringify(payload,null,2),pwd),'finance-backup-enc-'+dateStr(new Date())+'.json');
   else await downloadJson(payload,'finance-backup-'+dateStr(new Date())+'.json');
 };
-const ALLOWED_SETTINGS=['hideAmounts','homeChart','reduceMotion','schemaVersion','accountingStartDate','lastBackupAt','lastImportAt'];
+const ALLOWED_SETTINGS=['hideAmounts','homeChart','reduceMotion','schemaVersion','accountingStartDate','lastBackupAt','lastImportAt','ownerName'];
 const ID_RE=/^[A-Za-z0-9_-]{1,80}$/;
 const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
 const toNum=(v,def=0)=>{if(v==null||v==='')return def;const n=typeof v==='number'?v:parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)?n:def;};
@@ -863,9 +863,9 @@ const renderPinLock=onUnlock=>{
   const pinLen=savedLen>=4&&savedLen<=8?savedLen:0;
 
     app.innerHTML=`<div class="passcode-screen" id="pc-screen">
-    <div class="pc-brand">
+        <div class="pc-brand" id="pc-brand" style="display:none">
       <div class="pc-brand-ico"><img src="icons/icon-180.png" alt=""></div>
-      <span class="pc-brand-name">Дмитрий</span>
+      <span class="pc-brand-name" id="pc-brand-name"></span>
     </div>
     <div class="passcode-top">
       <div class="passcode-title">Введите код </div>
@@ -1974,6 +1974,7 @@ const renderSettings=async()=>{
   if(my!==routeSeq)return;
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
     const accHtml=accounts.map(a=>`<div class="op-row" data-setacc="${esc(a.id)}"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${ATYPES[a.type]||''}${a.goalId?' · '+(a.goalId===RET_ID?'На старость':'Цель'):''}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
+  const ownerName=await getSetting('ownerName','');
   const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form">
   <input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>
   <input name="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Повторите PIN" required>
@@ -1984,6 +1985,7 @@ const renderSettings=async()=>{
   <label class="toggle"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ${hide?'checked':''}></label>
   <label class="toggle"><span>Меньше анимаций</span><input type="checkbox" id="reduce-motion" ${reduceMotion?'checked':''}></label>
   <label class="toggle"><span>График портфеля: кольцо</span><input type="checkbox" id="chart-mode" ${chartMode==='donut'?'checked':''}></label>
+  <label style="margin-top:8px">Имя владельца (показывается на экране PIN)<input id="owner-name" value="${esc(ownerName)}" placeholder="необязательно"></label>
   <div style="margin-top:12px">${pinBlock}</div>
   <p class="muted" style="font-size:12px;margin-top:8px" id="pin-diag">Проверка PIN…</p>
   <p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ${persisted?'да ✓':'нет'}</p>
