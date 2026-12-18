@@ -1872,7 +1872,9 @@ async function parseAlfaWorkbook(file){
         if(!type)continue;
         const amount=Math.round(Math.abs(rub)*100);
         const slug=comm.replace(/[^a-zA-Z0-9а-яА-Я]/g,'').slice(0,30);
-        out.cashflows.push({type,amount,date:dt||dateStr(new Date()),comment:comm,externalId:'alfa-cf-'+(dt||'')+'-'+type+'-'+amount+'-'+slug});
+        const opNum=idxOpNum>=0?String(r[idxOpNum]??'').trim():'';
+        const extId=opNum?('alfa-cf-op-'+opNum):('alfa-cf-'+(dt||'')+'-'+type+'-'+amount+'-'+slug);
+        out.cashflows.push({type,amount,date:dt||dateStr(new Date()),comment:comm,externalId:extId});
       }
     }
   }
