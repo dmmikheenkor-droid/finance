@@ -1198,7 +1198,7 @@ const openCashflowSheet=(accIdPref,cfTypePref)=>{
   body=>{
     body.querySelector('#cfd-close').onclick=()=>closeSheet();
     body.querySelector('#cfd-del').onclick=async()=>{
-      if(!confirm('Удалить движение?'))return;
+      if(!(await modalConfirm('Удалить движение?','Удалить')))return;
       await idbDel('cashflows',cf.id);
       closeSheet();renderCashflows();
     };
