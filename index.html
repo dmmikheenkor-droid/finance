@@ -2045,7 +2045,7 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
   };
   app.querySelector('#reduce-motion').onchange=async e=>{await setSetting('reduceMotion',e.target.checked);document.documentElement.classList.toggle('no-anim',e.target.checked);};
   app.querySelector('#chart-mode').onchange=async e=>{await setSetting('homeChart',e.target.checked?'donut':'bar');};
-  app.querySelector('#owner-name')?.onchange=async e=>{await setSetting('ownerName',String(e.target.value||'').trim());};
+    {const _o=app.querySelector('#owner-name');if(_o)_o.onchange=async e=>{await setSetting('ownerName',String(e.target.value||'').trim());};}
       app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
   app.querySelector('#btn-warm-cache').onclick=async e=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
   app.querySelector('#pin-set-form')?.addEventListener('submit',async e=>{
