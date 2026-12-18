@@ -1811,7 +1811,11 @@ const renderSettings=async()=>{
   if(my!==routeSeq)return;
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
     const accHtml=accounts.map(a=>`<div class="op-row" data-setacc="${esc(a.id)}"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${ATYPES[a.type]||''}${a.goalId?' · '+(a.goalId===RET_ID?'На старость':'Цель'):''}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
-  const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required><button type="submit">Включить PIN</button></form>`;
+  const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form">
+  <input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>
+  <input name="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Повторите PIN" required>
+  <input name="phrase" type="text" autocomplete="off" placeholder="Контрольная фраза (для восстановления)" required>
+  <button type="submit">Включить PIN</button></form>`;
   app.innerHTML=`<header class="top"><h1>Настройки <span id="app-version" style="font-size:11px;color:var(--muted);font-weight:400"></span></h1></header>
   <div class="card"><h3>🔒 Безопасность и вид</h3>
   <label class="toggle"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ${hide?'checked':''}></label>
