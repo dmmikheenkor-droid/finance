@@ -188,7 +188,7 @@ button:active{transform:scale(.97)}
 .cf-head-clear svg{display:block}
 .cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px calc(110px + var(--sb))}
 .cf-group{position:relative}
-.cf-date{position:sticky;top:calc(64px + max(var(--st), 12px));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
+.cf-date{position:sticky;top:calc(84px + max(var(--st), 12px));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
 .cf-head-back{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:none;background:transparent;color:#C7C7CC;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%;z-index:10;pointer-events:auto;touch-action:manipulation}
 .cf-head-back:active{background:rgba(255,255,255,.06)}
 .cf-head-back svg{display:block}
@@ -196,6 +196,14 @@ button:active{transform:scale(.97)}
 .acc-inactive{filter:grayscale(1);opacity:.42}
 .lp-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:rgba(255,255,255,.65);border-radius:0 3px 3px 0;transition:width 550ms linear;pointer-events:none}
 .acc.lp-holding .lp-bar{width:100%}
+  .cf-acc-head{position:sticky;top:0;z-index:50;background:#0A0A0C;padding:calc(8px + max(var(--st), 12px)) 0 8px;box-sizing:border-box}
+.cf-acc-head .acc{margin-bottom:0;cursor:default;padding-left:8px;padding-right:8px}
+.cf-acc-head .acc::before{display:none}
+.cf-acc-head .bank-name,.cf-acc-head .bank-role{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-acc-back{width:32px;height:32px;border:none;background:rgba(0,0,0,.22);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border-radius:50%;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:0}
+.cf-acc-back:active{background:rgba(0,0,0,.38)}
+.cf-acc-trash{margin-left:auto;width:40px;height:40px;border:none;background:transparent;color:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border-radius:50%;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:0}
+.cf-acc-trash:active{background:rgba(255,255,255,.12)}
 </style>
 </head>
 <body>
@@ -1186,7 +1194,7 @@ const openCashflowSheet=(accIdPref,cfTypePref)=>{
   const openCashflowDetails=(cf,accMap)=>{
   const t=CF_TYPES[cf.type]||{label:cf.type,sign:1};
   const acc=accMap?.[cf.accountId];
-    const rows=[
+  const rows=[
     ['Тип',t.label],
     ['Счёт',acc?.name||'—'],
     ['Сумма',`${t.sign<0?'−':'+'}${fmtMoney(cf.amount)}`],
@@ -1195,15 +1203,9 @@ const openCashflowSheet=(accIdPref,cfTypePref)=>{
   ];
   openSheet(`<h3>Движение</h3>
     <div class="inline-form">${rows.map(([k,v])=>`<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(k)}</span><span style="color:var(--text);text-align:right">${esc(String(v))}</span></div>`).join('')}</div>
-    <button class="btn-mini" id="cfd-del" style="width:100%;margin-top:12px;padding:10px">Удалить</button>
-    <button class="btn-sec" id="cfd-close" style="width:100%;margin-top:8px">Закрыть</button>`,
+    <button class="btn-sec" id="cfd-close" style="width:100%;margin-top:12px">Закрыть</button>`,
   body=>{
     body.querySelector('#cfd-close').onclick=()=>closeSheet();
-    body.querySelector('#cfd-del').onclick=async()=>{
-      if(!(await modalConfirm('Удалить движение?','Удалить')))return;
-      await idbDel('cashflows',cf.id);
-      closeSheet();renderCashflows();
-    };
   });
 };
 
@@ -1410,10 +1412,13 @@ const renderCashflows=async()=>{
   app.style.background='#0A0A0C';
   document.body.style.background='#0A0A0C';
 
-  app.innerHTML=`<header class="cf-head"><div class="cf-head-inner">
-    <button class="cf-head-back" id="cf-back" aria-label="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <h1 class="cf-title-acc">Движение по счету «${esc(acc.name)}»</h1>
-    <button class="cf-head-clear" id="cf-clear" title="Очистить" aria-label="Очистить движения"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></button>
+    const bt=bankType(acc);
+  const rolePart=acc.goalId?(acc.goalId===RET_ID?' · На старость':' · Цель'):'';
+  app.innerHTML=`<header class="cf-acc-head"><div class="acc bank-${bt}">
+    <button class="cf-acc-back" id="cf-back" aria-label="Назад"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <div class="bank-emb">${bankLogo(bt)}</div>
+    <div class="bank-info"><div class="bank-name">${esc(acc.name)}</div><div class="bank-role">${ATYPES[acc.type]||''}${rolePart}</div></div>
+    <button class="cf-acc-trash" id="cf-clear" title="Очистить" aria-label="Очистить движения"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></button>
   </div></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
 
   app.querySelector('#cf-back')?.addEventListener('click',()=>{
