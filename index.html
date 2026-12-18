@@ -755,6 +755,63 @@ const renderOnboarding=onDone=>{
     catch(ex){alert('Ошибка: '+ex.message);}
   };
 };
+const renderPinRecovery=(onSuccess,onBack)=>{
+  showFab(false);
+  try{window.scrollTo(0,0);}catch(e){}
+  if(window._pcKeyHandler){document.removeEventListener('keydown',window._pcKeyHandler);window._pcKeyHandler=null;}
+  const inp='width:100%;max-width:320px;padding:14px;border-radius:12px;border:none;background:#1C1C1E;color:#F2F2F4;font-size:16px;text-align:center;margin-bottom:8px;-webkit-appearance:none;appearance:none';
+  const btn='width:100%;max-width:320px;padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;margin-top:6px;cursor:pointer';
+  const btnSec='width:100%;max-width:320px;padding:14px;border-radius:12px;border:none;background:transparent;color:#8E8E93;font-size:15px;cursor:pointer';
+  const wrap='position:fixed;inset:0;z-index:300;background:#0A0A0C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(24px + var(--st)) 24px calc(24px + var(--sb))';
+  const title='font-size:16px;font-weight:500;margin-bottom:20px';
+  const err='min-height:18px;font-size:13px;color:#FB7185;text-align:center;margin-top:8px';
+
+  const buildPhrase=()=>{
+    app.innerHTML=`<div style="${wrap}">
+      <div style="${title}">Восстановление доступа</div>
+      <form id="rec-form" style="display:flex;flex-direction:column;align-items:center;width:100%">
+        <input name="phrase" type="text" autocomplete="off" placeholder="Контрольная фраза" style="${inp}" required>
+        <div id="rec-err" style="${err}"></div>
+        <button type="submit" style="${btn}">Проверить</button>
+        <button type="button" id="rec-back" style="${btnSec}">Назад</button>
+      </form>
+    </div>`;
+    const errEl=app.querySelector('#rec-err');
+    app.querySelector('#rec-back').onclick=onBack;
+    app.querySelector('#rec-form').onsubmit=async e=>{
+      e.preventDefault();
+      errEl.textContent='';
+      try{
+        const phrase=new FormData(e.target).get('phrase');
+        if(!(await verifyPhrase(phrase))){errEl.textContent='Неверная фраза';return;}
+        buildPin();
+      }catch(ex){errEl.textContent=ex.message||'Ошибка';}
+    };
+  };
+  const buildPin=()=>{
+    app.innerHTML=`<div style="${wrap}">
+      <div style="${title}">Новый PIN</div>
+      <form id="rs-form" style="display:flex;flex-direction:column;align-items:center;width:100%">
+        <input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" style="${inp}" required>
+        <input name="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Повторите PIN" style="${inp}" required>
+        <div id="rs-err" style="${err}"></div>
+        <button type="submit" style="${btn}">Сохранить</button>
+        <button type="button" id="rs-back" style="${btnSec}">Назад</button>
+      </form>
+    </div>`;
+    const errEl=app.querySelector('#rs-err');
+    app.querySelector('#rs-back').onclick=onBack;
+    app.querySelector('#rs-form').onsubmit=async e=>{
+      e.preventDefault();
+      const fd=new FormData(e.target);
+      const p1=String(fd.get('pin')||''),p2=String(fd.get('pin2')||'');
+      if(p1!==p2){errEl.textContent='PIN не совпадает';return;}
+      try{await setPin(p1);pinEnabledCache=true;onSuccess();}
+      catch(ex){errEl.textContent=ex.message||'Ошибка';}
+    };
+  };
+  buildPhrase();
+};  
 const renderPinLock=onUnlock=>{
   showFab(false);
   try{window.scrollTo(0,0);}catch(e){}
@@ -876,6 +933,11 @@ okBtn.disabled=!canOk;
   document.addEventListener('keydown',window._pcKeyHandler);
 
   renderDots();updateButtons();
+    app.querySelector('#pc-forgot').onclick=async()=>{
+    const hasPhrase=!!(localStorage.getItem('phraseHash')||await getSetting('phraseHash',null));
+    if(!hasPhrase){alert('Контрольная фраза не задана. Отключите PIN и включите заново с фразой в Настройках (после разблокировки).');return;}
+    renderPinRecovery(()=>{isLocked=false;onUnlock();},()=>renderPinLock(onUnlock));
+  };
 };
 
 const renderHome=async()=>{
@@ -1937,6 +1999,43 @@ const showError=(err,fatal=false)=>{
   const b=document.createElement('button');b.textContent='Перезагрузить';b.onclick=()=>location.reload();
   w.append(h,p,b);app.appendChild(w);
 };
+const modalConfirm=(message,okText='ОК')=>new Promise(resolve=>{
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML=`<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:340px;width:100%;color:#F2F2F4;text-align:center;box-sizing:border-box">
+    <div style="font-size:15px;line-height:1.4;margin-bottom:18px;white-space:pre-wrap">${esc(message)}</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button id="m-ok" style="padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">${esc(okText)}</button>
+      <button id="m-cancel" style="padding:14px;border-radius:12px;border:none;background:transparent;color:#8E8E93;font-size:15px;cursor:pointer">Отмена</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  const close=v=>{ov.remove();resolve(v);};
+  ov.querySelector('#m-ok').onclick=()=>close(true);
+  ov.querySelector('#m-cancel').onclick=()=>close(false);
+  ov.addEventListener('click',e=>{if(e.target===ov)close(false);});
+});
+const modalPrompt=(message,opts={})=>new Promise(resolve=>{
+  const type=opts.type||'text',ph=opts.placeholder||'',okText=opts.okText||'ОК';
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML=`<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:340px;width:100%;color:#F2F2F4;box-sizing:border-box">
+    <div style="font-size:15px;line-height:1.4;margin-bottom:14px;text-align:center;white-space:pre-wrap">${esc(message)}</div>
+    <input id="m-input" type="${type}" placeholder="${esc(ph)}" autocomplete="off" style="width:100%;padding:14px;border-radius:12px;border:none;background:#2C2C2E;color:#F2F2F4;font-size:16px;margin-bottom:14px;box-sizing:border-box;-webkit-appearance:none;appearance:none">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button id="m-ok" style="padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">${esc(okText)}</button>
+      <button id="m-cancel" style="padding:14px;border-radius:12px;border:none;background:transparent;color:#8E8E93;font-size:15px;cursor:pointer">Отмена</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  const inp=ov.querySelector('#m-input');
+  setTimeout(()=>inp.focus(),50);
+  const close=v=>{ov.remove();resolve(v);};
+  ov.querySelector('#m-ok').onclick=()=>close(inp.value);
+  ov.querySelector('#m-cancel').onclick=()=>close(null);
+  ov.addEventListener('click',e=>{if(e.target===ov)close(null);});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();close(inp.value);}});
+});
 const registerSW=()=>{
   if(!('serviceWorker' in navigator))return;
   const hadController=!!navigator.serviceWorker.controller;
