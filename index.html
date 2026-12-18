@@ -682,7 +682,7 @@ const sanitizeItem=(store,item)=>{
 const importBackupFile=async file=>{
   if(file.size>20*1024*1024)throw new Error('Файл больше 20 МБ');
   let obj=JSON.parse(await file.text());if(!obj?.meta)throw new Error('Неизвестный формат');
-  if(obj.meta.format==='finance-pwa-backup-enc'){const pwd=prompt('Пароль для расшифровки:');if(!pwd)throw new Error('Пароль не введён');obj=JSON.parse(await decryptBackup(obj,pwd));}
+  if(obj.meta.format==='finance-pwa-backup-enc'){const pwd=await modalPrompt('Пароль для расшифровки:',{type:'password',placeholder:'Пароль',okText:'Расшифровать'});if(!pwd)throw new Error('Пароль не введён'); obj=JSON.parse(await decryptBackup(obj,pwd));}
   if(obj.meta.format!=='finance-pwa-backup')throw new Error('Неизвестный формат');
   if((obj.meta.schemaVersion||0)<3)throw new Error('Это бэкап старой версии (v2). Он несовместим с v3.');
     if(!(await modalConfirm('Текущие данные будут заменены. Сделайте экспорт бэкапа, если ещё не делали.\nПродолжить?','Продолжить')))return false;
