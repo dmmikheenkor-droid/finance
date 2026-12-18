@@ -202,8 +202,8 @@ button:active{transform:scale(.97)}
 .cf-acc-head .bank-name,.cf-acc-head .bank-role{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cf-acc-back{width:32px;height:32px;border:none;background:rgba(0,0,0,.22);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border-radius:50%;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:0}
 .cf-acc-back:active{background:rgba(0,0,0,.38)}
-.cf-acc-trash{margin-left:auto;width:40px;height:40px;border:none;background:rgba(0,0,0,.22);color:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border-radius:50%;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:0}
-.cf-acc-trash:active{background:rgba(0,0,0,.38)}
+.cf-acc-trash{margin-left:auto;width:40px;height:40px;border:none;background:transparent;color:rgba(255,255,255,.62);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border-radius:50%;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:0}
+.cf-acc-trash:active{color:rgba(255,255,255,.85)}
 </style>
 </head>
 <body>
@@ -1280,8 +1280,15 @@ const renderCashflowAccounts=async()=>{
       lpFired=false;
       startX=e.touches[0].clientX;startY=e.touches[0].clientY;
       if(!hasMoves)return;
-      if(bar){bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='';}
-      el.classList.add('lp-holding');
+      el.classList.remove('lp-holding');
+if(bar){
+  bar.style.transition='none';
+  bar.style.width='0';
+  void bar.offsetWidth;
+  bar.style.transition='';
+  bar.style.width='';
+}
+el.classList.add('lp-holding');
       timer=setTimeout(async()=>{
         timer=null;lpFired=true;resetBar();
         const ok=await modalConfirm('Удалить все движения счёта «'+acc.name+'»?','Удалить');
