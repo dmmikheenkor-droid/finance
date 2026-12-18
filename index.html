@@ -187,6 +187,13 @@ button:active{transform:scale(.97)}
 .cf-wrap{background:#0A0A0C;margin:0 -16px;padding:0 16px calc(110px + var(--sb))}
 .cf-group{position:relative}
 .cf-date{position:sticky;top:calc(64px + max(var(--st), 12px));z-index:40;background:#0A0A0C;padding:10px 0 8px;font-size:15px;font-weight:700;color:#F2F2F4;letter-spacing:.01em}
+.cf-head-back{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:none;background:transparent;color:#C7C7CC;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%;z-index:10;pointer-events:auto;touch-action:manipulation}
+.cf-head-back:active{background:rgba(255,255,255,.06)}
+.cf-head-back svg{display:block}
+.cf-title-acc{font-size:17px;font-weight:700;margin:0;padding:0 56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;box-sizing:border-box;text-align:center;line-height:1.2}
+.acc-inactive{filter:grayscale(1);opacity:.42}
+.lp-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:rgba(255,255,255,.65);border-radius:0 3px 3px 0;transition:width 550ms linear;pointer-events:none}
+.acc.lp-holding .lp-bar{width:100%}
 </style>
 </head>
 <body>
@@ -201,7 +208,7 @@ const DB_NAME='finance_pwa',DB_VERSION=4;
 const STORES=['accounts','positions','cashflows','goals','depositSchedules','settings'];
 const OLD_STORES=['accounts','categories','transactions','recurringPayments','budgets','loans','creditCards','debts'];
 const app=document.getElementById('app'),fab=document.getElementById('fab'),sheetOv=document.getElementById('sheet-ov'),sheetBody=document.getElementById('sheet-body');
-let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false,routeSeq=0;
+let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false,routeSeq=0,cfAccountId=null;
 const RET_ID='retirement';
 
 const openDB=()=>dbPromise||(dbPromise=new Promise((res,rej)=>{
@@ -1221,12 +1228,84 @@ const openTradeSheet=()=>{
     });
   });
 };
-
-const renderCashflows=async()=>{
+const renderCashflowAccounts=async()=>{
   showFab(false);
   const my=routeSeq;
-  const [accounts,cfs,positions]=await Promise.all([listAccounts(),listCashflows(),idbAll('positions')]);
+  const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
   if(my!==routeSeq)return;
+  const countByAcc={};
+  cfs.forEach(c=>{countByAcc[c.accountId]=(countByAcc[c.accountId]||0)+1;});
+
+  const accHtml=accounts.map(a=>{
+    const bt=bankType(a);
+    const n=countByAcc[a.id]||0;
+    const rolePart=a.goalId?(a.goalId===RET_ID?' · На старость':' · Цель'):'';
+    return `<div class="acc bank-${bt}${n===0?' acc-inactive':''}" data-cfa="${esc(a.id)}">
+      <div class="bank-emb">${bankLogo(bt)}</div>
+      <div class="bank-info"><div class="bank-name">${esc(a.name)}</div><div class="bank-role">${ATYPES[a.type]||''}${rolePart}</div></div>
+      <div class="lp-bar"></div>
+    </div>`;
+  }).join('')||'<p class="muted" style="padding:12px 0">Нет счетов.</p>';
+
+  app.style.paddingTop='0';
+  app.style.background='#0A0A0C';
+  document.body.style.background='#0A0A0C';
+
+  app.innerHTML=`<header class="cf-head"><div class="cf-head-inner"><h1>Движения</h1></div></header><div class="cf-wrap">${accHtml}</div>${nav('#/cashflows')}`;
+
+  app.querySelectorAll('[data-cfa]').forEach(el=>{
+    const accId=el.dataset.cfa;
+    const acc=accounts.find(a=>a.id===accId);
+    if(!acc)return;
+    const hasMoves=(countByAcc[accId]||0)>0;
+    let timer=null,lpFired=false,startX=0,startY=0;
+    const bar=el.querySelector('.lp-bar');
+    const resetBar=()=>{
+      el.classList.remove('lp-holding');
+      if(bar){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition='';});}
+    };
+    const cancel=()=>{if(timer){clearTimeout(timer);timer=null;}resetBar();};
+    el.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1)return;
+      lpFired=false;
+      startX=e.touches[0].clientX;startY=e.touches[0].clientY;
+      if(!hasMoves)return;
+      el.classList.add('lp-holding');
+      timer=setTimeout(async()=>{
+        timer=null;lpFired=true;resetBar();
+        const ok=await modalConfirm('Удалить все движения счёта «'+acc.name+'»?','Удалить');
+        if(ok){
+          const all=await idbAll('cashflows');
+          const ids=all.filter(x=>x.accountId===accId).map(x=>x.id);
+          await Promise.all(ids.map(id=>idbDel('cashflows',id)));
+          renderCashflows();
+        }
+      },550);
+    },{passive:true});
+    el.addEventListener('touchmove',e=>{
+      if(!timer)return;
+      const dx=Math.abs(e.touches[0].clientX-startX),dy=Math.abs(e.touches[0].clientY-startY);
+      if(dx>10||dy>10)cancel();
+    },{passive:true});
+    el.addEventListener('touchend',()=>{if(timer)cancel();},{passive:true});
+    el.addEventListener('touchcancel',()=>{if(timer)cancel();},{passive:true});
+    el.addEventListener('click',e=>{
+      if(lpFired){e.preventDefault();e.stopPropagation();lpFired=false;return;}
+      cfAccountId=accId;
+      try{window.scrollTo(0,0);}catch(_){}
+      renderCashflows();
+    });
+  });
+};
+const renderCashflows=async()=>{
+  showFab(false);
+  if(!cfAccountId)return renderCashflowAccounts();
+  const my=routeSeq;
+  const [accounts,cfsAll,positions]=await Promise.all([listAccounts(),listCashflows(),idbAll('positions')]);
+  if(my!==routeSeq)return;
+  const acc=accounts.find(a=>a.id===cfAccountId);
+  if(!acc){cfAccountId=null;return renderCashflowAccounts();}
+  const cfs=cfsAll.filter(c=>c.accountId===cfAccountId);
   const accMap=Object.fromEntries(accounts.map(a=>[a.id,a]));
   const nameByTicker={};
   const nameByIsin={};
@@ -1238,7 +1317,6 @@ const renderCashflows=async()=>{
   const resolveIssuer=c=>{
     if(c.isin&&nameByIsin[c.isin])return nameByIsin[c.isin];
     if(c.ticker&&nameByTicker[c.ticker])return nameByTicker[c.ticker];
-    if(c.isin&&nameByIsin[c.isin])return nameByIsin[c.isin];
     const comm=String(c.comment||'');
     const m1=comm.match(/(?:Покупка|Продажа)\s+([^,;\n]+)$/i);
     if(m1&&m1[1])return m1[1].trim();
@@ -1265,7 +1343,6 @@ const renderCashflows=async()=>{
 
   const renderRow=c=>{
     const t=CF_TYPES[c.type]||{label:c.type,emoji:'•',sign:1};
-    const acc=accMap[c.accountId];
     const pos=(c.isin&&posByIsin[c.isin])||(c.ticker&&posByTicker[c.ticker])||null;
     const issuer=resolveIssuer(c);
     let icoHtml='',title='',sub='',priceHtml='';
@@ -1286,7 +1363,7 @@ const renderCashflows=async()=>{
       icoHtml=issIconHtml(pos||{name:issuer,ticker:c.ticker||'',isin:c.isin||''});
       title=t.label;
       sub=[issuer,acc?.name].filter(Boolean).join(' · ');
-       }else if(c.type==='deposit'||c.type==='withdraw'){
+    }else if(c.type==='deposit'||c.type==='withdraw'){
       if(c.type==='deposit'){
         icoHtml=`<div class="cf-ico"><img src="icons/issuers/Replenishment.png" alt=""></div>`;
         title='Пополнение счета';
@@ -1309,7 +1386,7 @@ const renderCashflows=async()=>{
     const cls=t.sign<0?'exp':'inc';
     const sign=t.sign<0?'−':'+';
     const amt=`<div class="cf-amt ${cls}">${sign}${fmtMoney(c.amount).replace(/^\+/,'')}</div>`;
-       return `<div class="cf-row" data-cf="${esc(c.id)}">
+    return `<div class="cf-row" data-cf="${esc(c.id)}">
       <div class="cf-inner">
         <div class="cf-ico-wrap">${icoHtml}</div>
         <div class="cf-info"><div class="cf-title">${esc(title)}</div>${sub?`<div class="cf-sub">${esc(sub)}</div>`:''}</div>
@@ -1318,34 +1395,36 @@ const renderCashflows=async()=>{
     </div>`;
   };
 
-        const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
+  const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
 
-  
   app.style.paddingTop='0';
-app.style.background='#0A0A0C';
-document.body.style.background='#0A0A0C';
- app.innerHTML=`<header class="cf-head"><div class="cf-head-inner"><h1>Движения</h1><button class="cf-head-clear" id="cf-clear" title="Очистить" aria-label="Очистить движения"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></button></div></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
-     app.querySelector('#cf-clear')?.addEventListener('click',async e=>{
+  app.style.background='#0A0A0C';
+  document.body.style.background='#0A0A0C';
+
+  app.innerHTML=`<header class="cf-head"><div class="cf-head-inner">
+    <button class="cf-head-back" id="cf-back" aria-label="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <h1 class="cf-title-acc">Движение по счету «${esc(acc.name)}»</h1>
+    <button class="cf-head-clear" id="cf-clear" title="Очистить" aria-label="Очистить движения"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></button>
+  </div></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
+
+  app.querySelector('#cf-back')?.addEventListener('click',()=>{
+    cfAccountId=null;
+    try{window.scrollTo(0,0);}catch(_){}
+    renderCashflows();
+  });
+  app.querySelector('#cf-clear')?.addEventListener('click',async e=>{
     e.stopPropagation();
-    if(!(await modalConfirm('Удалить все движения? Позиции и счета останутся.','Удалить')))return;
+    if(!(await modalConfirm('Удалить все движения счёта «'+acc.name+'»?','Удалить')))return;
     const all=await idbAll('cashflows');
-    await Promise.all(all.map(x=>idbDel('cashflows',x.id)));
+    await Promise.all(all.filter(x=>x.accountId===cfAccountId).map(x=>idbDel('cashflows',x.id)));
     renderCashflows();
   });
   app.querySelectorAll('.cf-row').forEach(row=>{
     row.addEventListener('click',e=>{
-      if(e.target.closest('.cf-del'))return;
       const id=row.dataset.cf;
       const cf=cfs.find(x=>x.id===id);
       if(cf)openCashflowDetails(cf,accMap);
     });
-  });
-  app.querySelectorAll('[data-del-cf]').forEach(b=>b.onclick=async e=>{
-    e.stopPropagation();
-    if(!(await modalConfirm('Удалить движение?','Удалить')))return;
-    const c=await idbGet('cashflows',b.dataset.delCf);
-    if(c){c.deletedAt=new Date().toISOString();c.updatedAt=c.deletedAt;await idbPut('cashflows',c);}
-    renderCashflows();
   });
 };
 
@@ -1971,7 +2050,7 @@ const route=async()=>{
   app.style.background='';
 document.body.style.background='';
   const hash=window.location.hash||'#/home';
-  if(hash==='#/cashflows')return renderCashflows();
+    if(hash==='#/cashflows'){cfAccountId=null;return renderCashflows();}
   if(hash==='#/forecast')return renderForecast();
   if(hash==='#/settings')return renderSettings();
   const accounts=await listAccounts();
