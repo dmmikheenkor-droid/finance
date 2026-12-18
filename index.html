@@ -696,7 +696,7 @@ const importBackupFile=async file=>{
     data[s]=good;
     if(bad>0)console.warn('Импорт: пропущено',bad,'записей в',s);
   }
-  if(!confirm('Заменить данные?\n'+STORES.map(s=>s+': '+data[s].length).join(', ')))return false;
+  if(!(await modalConfirm('Заменить данные?\n'+STORES.map(s=>s+': '+data[s].length).join(', '),'Заменить')))return false;
   const keepPinDb=await idbAll('settings').then(a=>a.filter(x=>/^pin/.test(x.key)));
   const keepPinLs={pinOn:localStorage.getItem('pinOn'),pinSalt:localStorage.getItem('pinSalt'),pinHash:localStorage.getItem('pinHash')};
   const db=await openDB();
