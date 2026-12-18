@@ -1327,7 +1327,7 @@ document.body.style.background='#0A0A0C';
  app.innerHTML=`<header class="cf-head"><div class="cf-head-inner"><h1>Движения</h1><button class="cf-head-clear" id="cf-clear" title="Очистить" aria-label="Очистить движения"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></button></div></header><div class="cf-wrap">${html}</div>${nav('#/cashflows')}`;
      app.querySelector('#cf-clear')?.addEventListener('click',async e=>{
     e.stopPropagation();
-    if(!confirm('Удалить все движения? Позиции и счета останутся.'))return;
+    if(!(await modalConfirm('Удалить все движения? Позиции и счета останутся.','Удалить')))return;
     const all=await idbAll('cashflows');
     await Promise.all(all.map(x=>idbDel('cashflows',x.id)));
     renderCashflows();
@@ -1342,7 +1342,7 @@ document.body.style.background='#0A0A0C';
   });
   app.querySelectorAll('[data-del-cf]').forEach(b=>b.onclick=async e=>{
     e.stopPropagation();
-    if(!confirm('Удалить движение?'))return;
+    if(!(await modalConfirm('Удалить движение?','Удалить')))return;
     const c=await idbGet('cashflows',b.dataset.delCf);
     if(c){c.deletedAt=new Date().toISOString();c.updatedAt=c.deletedAt;await idbPut('cashflows',c);}
     renderCashflows();
@@ -1463,13 +1463,13 @@ const renderForecast=async()=>{
     <button type="submit">Добавить</button></form>`,
     body=>{body.querySelector('#gof').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const g={id:newId(),type:'custom',name:String(fd.get('name')).trim(),targetAmount:parseRub(fd.get('targetAmount')),targetDate:fd.get('targetDate')||null,createdAt:new Date().toISOString()};await idbPut('goals',g);closeSheet();renderForecast();};});
   };
-  app.querySelectorAll('[data-del-goal]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить цель?')){await idbDel('goals',b.dataset.delGoal);for(const a of accounts){if(a.goalId===b.dataset.delGoal){a.goalId=null;a.role='goal';await idbPut('accounts',a);}}renderForecast();}});
+  app.querySelectorAll('[data-del-goal]').forEach(b=>b.onclick=async()=>{if(await modalConfirm('Удалить цель?','Удалить')){await idbDel('goals',b.dataset.delGoal);for(const a of accounts){if(a.goalId===b.dataset.delGoal){a.goalId=null;a.role='goal';await idbPut('accounts',a);}}renderForecast();}});
 
   // schedules
   const sl=await listSchedules();
   const sHtml=sl.length?sl.map(s=>{const a=accounts.find(x=>x.id===s.accountId);return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div></div><button class="btn-mini" data-del-sched="${esc(s.id)}">×</button></div>`;}).join(''):'<p class="muted">Нет плановых пополнений.</p>';
   const schedListEl=app.querySelector('#sched-list');if(schedListEl)schedListEl.innerHTML=sHtml;
-  app.querySelectorAll('[data-del-sched]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить пополнение?')){await idbDel('depositSchedules',b.dataset.delSched);renderForecast();}});
+  app.querySelectorAll('[data-del-sched]').forEach(b=>b.onclick=async()=>{if(await modalConfirm('Удалить пополнение?','Удалить')){await idbDel('depositSchedules',b.dataset.delSched);renderForecast();}});
   app.querySelector('#add-sched').onclick=()=>{
     const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
     openSheet(`<h3>Плановое пополнение</h3><form id="sf" class="inline-form">
