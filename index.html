@@ -1263,15 +1263,22 @@ const renderCashflowAccounts=async()=>{
     let timer=null,lpFired=false,startX=0,startY=0;
     const bar=el.querySelector('.lp-bar');
     const resetBar=()=>{
-      el.classList.remove('lp-holding');
-      if(bar){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition='';});}
-    };
+  el.classList.remove('lp-holding');
+  if(bar){
+    bar.style.transition='none';
+    bar.style.width='0';
+    void bar.offsetWidth;
+    bar.style.transition='';
+    bar.style.width='';
+  }
+};
     const cancel=()=>{if(timer){clearTimeout(timer);timer=null;}resetBar();};
     el.addEventListener('touchstart',e=>{
       if(e.touches.length!==1)return;
       lpFired=false;
       startX=e.touches[0].clientX;startY=e.touches[0].clientY;
       if(!hasMoves)return;
+      if(bar){bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='';}
       el.classList.add('lp-holding');
       timer=setTimeout(async()=>{
         timer=null;lpFired=true;resetBar();
