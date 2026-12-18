@@ -466,7 +466,7 @@ const bufToHex=buf=>Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padSta
 const hexToBuf=hex=>{const a=new Uint8Array(hex.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(hex.substr(i*2,2),16);return a;};
 const derivePin=async(pin,saltHex,iter=310000)=>{const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pin)),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:hexToBuf(saltHex),iterations:iter,hash:'SHA-256'},km,256);return bufToHex(bits);};
 const isPinEnabled=async()=>{if(localStorage.getItem('pinOn')==='1'&&localStorage.getItem('pinSalt')&&localStorage.getItem('pinHash'))return true;const dbPin=await getSetting('pinEnabled',false);if(dbPin){const s=await getSetting('pinSalt',null),h=await getSetting('pinHash',null);if(s&&h)return true;}return false;};
-const setPin=async pin=>{
+const setPin=async(pin,phrase)=>{
   if(!/^\d{4,8}$/.test(String(pin)))throw new Error('PIN: 4–8 цифр');
   const saltHex=bufToHex(crypto.getRandomValues(new Uint8Array(16)));
   const hash=await derivePin(pin,saltHex,310000);
@@ -478,9 +478,28 @@ const setPin=async pin=>{
   localStorage.setItem('pinSalt',saltHex);
   localStorage.setItem('pinHash',hash);
   localStorage.setItem('pinLen',String(pin).length);
+  localStorage.setItem('pinFailAttempts','0');
+  localStorage.setItem('pinLockedUntil','0');
+  if(phrase!=null){
+    const p=String(phrase).trim().toLowerCase();
+    if(p.length<2)throw new Error('Контрольная фраза: минимум 2 символа');
+    const ps=bufToHex(crypto.getRandomValues(new Uint8Array(16)));
+    const ph=await derivePin(p,ps,310000);
+    await setSetting('phraseSalt',ps);
+    await setSetting('phraseHash',ph);
+    localStorage.setItem('phraseSalt',ps);
+    localStorage.setItem('phraseHash',ph);
+  }
 };
 const verifyPin=async pin=>{const a=+(localStorage.getItem('pinFailAttempts')||0),lu=+(localStorage.getItem('pinLockedUntil')||0);if(Date.now()<lu)throw new Error('Подождите '+Math.ceil((lu-Date.now())/1000)+' с.');const salt=localStorage.getItem('pinSalt')||await getSetting('pinSalt',null);const exp=localStorage.getItem('pinHash')||await getSetting('pinHash',null);if(!salt||!exp)return false;const act=await derivePin(pin,salt,310000);if(act===exp){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil','0');return true;}const n=a+1;if(n>=5){localStorage.setItem('pinFailAttempts','0');localStorage.setItem('pinLockedUntil',String(Date.now()+30000));}else localStorage.setItem('pinFailAttempts',String(n));return false;};
-const disablePin=async()=>{
+const verifyPhrase=async phrase=>{
+  const salt=localStorage.getItem('phraseSalt')||await getSetting('phraseSalt',null);
+  const exp=localStorage.getItem('phraseHash')||await getSetting('phraseHash',null);
+  if(!salt||!exp)return false;
+  const act=await derivePin(String(phrase).trim().toLowerCase(),salt,310000);
+  return act===exp;
+};
+  const disablePin=async()=>{
   await setSetting('pinEnabled',false);
   await setSetting('pinHash',null);
   await setSetting('pinSalt',null);
@@ -488,6 +507,10 @@ const disablePin=async()=>{
   localStorage.removeItem('pinSalt');
   localStorage.removeItem('pinHash');
   localStorage.removeItem('pinLen');
+  await setSetting('phraseHash',null);
+  await setSetting('phraseSalt',null);
+  localStorage.removeItem('phraseHash');
+  localStorage.removeItem('phraseSalt');
 };
 
 // Backup
