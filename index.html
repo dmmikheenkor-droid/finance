@@ -1493,7 +1493,39 @@ const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
     return {V,depM,incomeAnnual,fv,incomeAtTarget:incomeAnnual};
   }
 };
-
+const openEditGoalSheet=g=>{
+  openSheet(`<h3>Редактировать цель</h3><form id="egf" class="inline-form">
+    <label>Название<input name="name" required value="${esc(g.name)}"></label>
+    <label>Целевая сумма, ₽<input name="targetAmount" inputmode="decimal" required value="${esc((g.targetAmount||0)/100)}"></label>
+    <label>Срок<input name="targetDate" type="date" value="${g.targetDate||''}"></label>
+    <button type="submit">Сохранить</button></form>`,
+  body=>{
+    body.querySelector('#egf').onsubmit=async e=>{
+      e.preventDefault();
+      const fd=new FormData(e.target);
+      const upd={...g,name:String(fd.get('name')).trim(),targetAmount:parseRub(fd.get('targetAmount')),targetDate:fd.get('targetDate')||null};
+      await idbPut('goals',upd);
+      closeSheet();renderForecast();
+    };
+  });
+};
+  const openEditScheduleSheet=(s,accounts)=>{
+  const accOpts=accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===s.accountId?'selected':''}>${esc(a.name)}</option>`).join('');
+  openSheet(`<h3>Редактировать пополнение</h3><form id="esf" class="inline-form">
+    <label>Счёт<select name="accountId">${accOpts}</select></label>
+    <div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required value="${esc((s.amount||0)/100)}"></label><label>Частота<select name="frequency"><option value="monthly" ${s.frequency==='monthly'?'selected':''}>Ежемесячно</option><option value="yearly" ${s.frequency==='yearly'?'selected':''}>Ежегодно</option></select></label></div>
+    <div class="row"><label>Начало<input name="startDate" type="date" value="${s.startDate||''}"></label><label>Окончание<input name="endDate" type="date" value="${s.endDate||''}"></label></div>
+    <button type="submit">Сохранить</button></form>`,
+  body=>{
+    body.querySelector('#esf').onsubmit=async e=>{
+      e.preventDefault();
+      const fd=new FormData(e.target);
+      const upd={...s,accountId:fd.get('accountId'),amount:parseRub(fd.get('amount')),frequency:fd.get('frequency'),startDate:fd.get('startDate')||dateStr(new Date()),endDate:fd.get('endDate')||null};
+      await idbPut('depositSchedules',upd);
+      closeSheet();renderForecast();
+    };
+  });
+};
 const renderForecast=async()=>{
   showFab(false);
   const my=routeSeq;
@@ -1516,12 +1548,12 @@ const renderForecast=async()=>{
   const _pmt=Math.abs(_rm)>1e-9?_rm/(Math.pow(1+_rm,_n)-1):1/_n;
   const needMonthly=reqCapKop>0&&years>0?Math.max(0,(reqCapKop-currentTotal*Math.pow(1+rr,years))*_pmt):0;
 
-  const customHtml=goals.filter(g=>g.type==='custom').map(g=>{
+    const customHtml=goals.filter(g=>g.type==='custom').map(g=>{
     const accs=accounts.filter(a=>a.goalId===g.id);
     const cur=accs.reduce((s,a)=>s+accountValue(a,cfs,positions),0);
     const pct=g.targetAmount>0?Math.min(100,Math.round(cur/g.targetAmount*100)):0;
     const cls=pct>=100?'':pct>=70?'mid':'bad';
-    return `<div class="op-row"><div class="op-em">🎯</div><div class="op-info"><div class="op-name">${esc(g.name)}</div><div class="op-sub">${fmtMoney(cur)} из ${fmtMoney(g.targetAmount)}${g.targetDate?' · к '+fmtDate(g.targetDate):''}</div><div class="prog ${cls}"><div style="width:${pct}%"></div></div></div><button class="btn-mini" data-del-goal="${esc(g.id)}">×</button></div>`;
+    return `<div class="op-row"><div class="op-em">🎯</div><div class="op-info"><div class="op-name">${esc(g.name)}</div><div class="op-sub">${fmtMoney(cur)} из ${fmtMoney(g.targetAmount)}${g.targetDate?' · к '+fmtDate(g.targetDate):''}</div><div class="prog ${cls}"><div style="width:${pct}%"></div></div></div><button class="btn-ok" data-edit-goal="${esc(g.id)}" style="margin-right:4px">✎</button><button class="btn-mini" data-del-goal="${esc(g.id)}">×</button></div>`;
   }).join('')||'<p class="muted">Нет своих целей.</p>';
 
   // Passive income table next 8 years
@@ -1579,12 +1611,19 @@ const renderForecast=async()=>{
     body=>{body.querySelector('#gof').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const g={id:newId(),type:'custom',name:String(fd.get('name')).trim(),targetAmount:parseRub(fd.get('targetAmount')),targetDate:fd.get('targetDate')||null,createdAt:new Date().toISOString()};await idbPut('goals',g);closeSheet();renderForecast();};});
   };
   app.querySelectorAll('[data-del-goal]').forEach(b=>b.onclick=async()=>{if(await modalConfirm('Удалить цель?','Удалить')){await idbDel('goals',b.dataset.delGoal);for(const a of accounts){if(a.goalId===b.dataset.delGoal){a.goalId=null;a.role='goal';await idbPut('accounts',a);}}renderForecast();}});
-
+    app.querySelectorAll('[data-edit-goal]').forEach(b=>b.onclick=()=>{
+    const g=goals.find(x=>x.id===b.dataset.editGoal);
+    if(g)openEditGoalSheet(g);
+  });
   // schedules
   const sl=await listSchedules();
-  const sHtml=sl.length?sl.map(s=>{const a=accounts.find(x=>x.id===s.accountId);return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div></div><button class="btn-mini" data-del-sched="${esc(s.id)}">×</button></div>`;}).join(''):'<p class="muted">Нет плановых пополнений.</p>';
+    const sHtml=sl.length?sl.map(s=>{const a=accounts.find(x=>x.id===s.accountId);return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div></div><button class="btn-ok" data-edit-sched="${esc(s.id)}" style="margin-right:4px">✎</button><button class="btn-mini" data-del-sched="${esc(s.id)}">×</button></div>`;}).join('')||'<p class="muted">Нет плановых пополнений.</p>';
   const schedListEl=app.querySelector('#sched-list');if(schedListEl)schedListEl.innerHTML=sHtml;
   app.querySelectorAll('[data-del-sched]').forEach(b=>b.onclick=async()=>{if(await modalConfirm('Удалить пополнение?','Удалить')){await idbDel('depositSchedules',b.dataset.delSched);renderForecast();}});
+    app.querySelectorAll('[data-edit-sched]').forEach(b=>b.onclick=()=>{
+    const s=sl.find(x=>x.id===b.dataset.editSched);
+    if(s)openEditScheduleSheet(s,accounts);
+  });
   app.querySelector('#add-sched').onclick=()=>{
     const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
     openSheet(`<h3>Плановое пополнение</h3><form id="sf" class="inline-form">
