@@ -221,8 +221,6 @@ const STORES=['accounts','positions','cashflows','goals','depositSchedules','set
 const OLD_STORES=['accounts','categories','transactions','recurringPayments','budgets','loans','creditCards','debts'];
 const app=document.getElementById('app'),fab=document.getElementById('fab'),sheetOv=document.getElementById('sheet-ov'),sheetBody=document.getElementById('sheet-body');
 let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false,routeSeq=0,cfAccountId=null;
-  let deferredInstallPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;});
 const RET_ID='retirement';
 
 const openDB=()=>dbPromise||(dbPromise=new Promise((res,rej)=>{
@@ -1994,7 +1992,6 @@ const renderSettings=async()=>{
   <details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика PIN</summary><p class="muted" style="font-size:12px;margin-top:6px" id="pin-diag">Проверка PIN…</p></details>
   <p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ${persisted?'да ✓':'нет'}</p>
   ${persisted?'':'<button id="btn-persist" class="btn-sec" style="margin-top:8px">Запросить постоянное</button>'}</div>
-  ${deferredInstallPrompt?'<button id="btn-install" class="btn-sec" style="margin-top:8px">Установить приложение</button>':''}
   <div class="card"><h3>📶 Офлайн-кэш</h3><details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика</summary><p id="offline-status" class="muted" style="font-size:12px;margin-top:6px">Проверка…</p></details><button id="btn-warm-cache" class="btn-sec" style="margin-top:8px">Обновить офлайн-кэш</button></div>
   <div class="card"><h3>💼 Счета</h3>${accHtml}<button id="add-acc-btn" class="btn-sec" style="margin-top:12px;width:100%">+ Добавить счёт</button></div>
   <div class="card"><h3>📥 Импорт отчёта Альфа</h3>
@@ -2049,13 +2046,7 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
   app.querySelector('#reduce-motion').onchange=async e=>{await setSetting('reduceMotion',e.target.checked);document.documentElement.classList.toggle('no-anim',e.target.checked);};
   app.querySelector('#chart-mode').onchange=async e=>{await setSetting('homeChart',e.target.checked?'donut':'bar');};
   app.querySelector('#owner-name')?.onchange=async e=>{await setSetting('ownerName',String(e.target.value||'').trim());};
-    app.querySelector('#btn-install')?.addEventListener('click',async()=>{
-    if(!deferredInstallPrompt)return;
-    deferredInstallPrompt.prompt();
-    const choice=await deferredInstallPrompt.userChoice.catch(()=>null);
-    if(choice?.outcome==='accepted'){deferredInstallPrompt=null;renderSettings();}
-  });
-  app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
+      app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
   app.querySelector('#btn-warm-cache').onclick=async e=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
   app.querySelector('#pin-set-form')?.addEventListener('submit',async e=>{
   e.preventDefault();
