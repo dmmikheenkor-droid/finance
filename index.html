@@ -715,14 +715,13 @@ function donutChartHtml(segs){
 // Views
 const renderOnboarding=onDone=>{
   showFab(false);
-  app.innerHTML=`<div class="onboarding"><h1>Добро пожаловать</h1><p class="muted">Добавьте первый счёт или восстановите данные из бэкапа.</p>
-     app.querySelector('#cf-clear')?.addEventListener('click',async e=>{
-    e.stopPropagation();
-    if(!confirm('Удалить все движения? Позиции и счета останутся.'))return;
-    const all=await idbAll('cashflows');
-    await Promise.all(all.map(x=>idbDel('cashflows',x.id)));
-    renderCashflows();
-  });
+  app.querySelector('#cf-clear')?.addEventListener('click',async e=>{
+  e.stopPropagation();
+  if(!confirm('Удалить все движения? Позиции и счета останутся.'))return;
+  const all=await idbAll('cashflows');
+  await Promise.all(all.map(x=>idbDel('cashflows',x.id)));
+  renderCashflows();
+});
   <form id="onb-form" class="inline-form">
   <label>Название<input name="name" required placeholder="Альфа брокерский"></label>
   <label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер"></label>
