@@ -1923,7 +1923,7 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
   app.querySelector('#pin-disable-form')?.addEventListener('submit',async e=>{e.preventDefault();try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}});
   app.querySelector('#add-acc-btn').onclick=openAddAccountSheet;
   app.querySelectorAll('[data-setacc]').forEach(el=>el.onclick=()=>{const a=accounts.find(x=>x.id===el.dataset.setacc);if(a)openAccountSheet(a);});
-  app.querySelector('#btn-export').onclick=()=>{suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);const pwd=prompt('Пароль для шифрования (оставьте пустым — без):');if(pwd===null)return;if(!pwd&&!confirm('Бэкап без шифрования. Продолжить?'))return;doExport(pwd||'').catch(ex=>alert('Ошибка: '+ex.message));};
+  app.querySelector('#btn-export').onclick=async()=>{suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);const pwd=await modalPrompt('Пароль для шифрования (оставьте пустым — без):',{type:'password',placeholder:'Пароль',okText:'Экспорт'});if(pwd===null){suppressAutoLock=false;return;}if(!pwd&&!(await modalConfirm('Бэкап без шифрования. Продолжить?','Экспорт без пароля'))){suppressAutoLock=false;return;}doExport(pwd||'').catch(ex=>alert('Ошибка: '+ex.message));};
     app.querySelector('#btn-import').onchange=async e=>{
     suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
     const f=e.target.files[0];if(!f){suppressAutoLock=false;return;}
