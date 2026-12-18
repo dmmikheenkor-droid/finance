@@ -1143,69 +1143,6 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
   });
 };
 
-const openPositionSheet=(acc,pos,onDone)=>{
-  const p=pos||{};
-  const isBond=(p.assetClass||'stock')==='bond';
-  openSheet(`<h3>${pos?'Позиция':'Новая позиция'}</h3>
-  <form id="posf" class="inline-form">
-  <label>Тикер<input name="ticker" required value="${esc(p.ticker||'')}" placeholder="SBER / SU26238RMFS4"></label>
-  <label>Название<input name="name" value="${esc(p.name||'')}" placeholder="необязательно"></label>
-  <div class="row"><label>Класс<select name="assetClass" id="ac"><option value="stock" ${(!p.assetClass||p.assetClass==='stock')?'selected':''}>Акции</option><option value="bond" ${p.assetClass==='bond'?'selected':''}>Облигации</option><option value="etf" ${p.assetClass==='etf'?'selected':''}>Фонды</option><option value="currency" ${p.assetClass==='currency'?'selected':''}>Валюта</option><option value="other" ${p.assetClass==='other'?'selected':''}>Прочее</option></select></label>
-    <label>Количество<input name="qty" inputmode="decimal" required value="${p.qty!=null?esc(p.qty):''}"></label></div>
-  <div class="row"><label>Средняя цена, ₽<input name="avgPrice" inputmode="decimal" value="${p.avgPrice!=null?esc(p.avgPrice):''}"></label>
-  <label>Текущая цена, ₽<input name="currentPrice" inputmode="decimal" required value="${p.currentPrice!=null?esc(p.currentPrice):''}"></label></div>
-  <div id="bond-fields" style="${isBond?'':'display:none'}">
-    <div class="row"><label>Номинал, ₽<input name="nominal" inputmode="decimal" value="${p.nominal!=null?esc(p.nominal):1000}"></label>
-    <label>Ставка купона, %<input name="couponRate" inputmode="decimal" value="${p.couponRate!=null?esc(p.couponRate):''}"></label></div>
-    <div class="row"><label>Период купона, дн.<input name="couponPeriodDays" type="number" value="${p.couponPeriodDays!=null?esc(p.couponPeriodDays):182}"></label>
-    <label>След. купон<input name="nextCouponDate" type="date" value="${p.nextCouponDate||''}"></label></div>
-    <label>Погашение<input name="maturityDate" type="date" value="${p.maturityDate||''}"></label>
-    <label>НКД на ед., ₽<input name="nkd" inputmode="decimal" value="${p.nkd!=null?esc(p.nkd):''}"></label>
-  </div>
-  <div id="stock-fields" style="${!isBond?'':'display:none'}">
-    <div class="row"><label>Последний дивиденд, ₽/шт<input name="lastDividend" inputmode="decimal" value="${p.lastDividend!=null?esc(p.lastDividend):''}"></label>
-    <label>Выплат в год<input name="dividendFreq" inputmode="decimal" value="${p.dividendFreq!=null?esc(p.dividendFreq):''}"></label></div>
-    <label>След. дивиденд<input name="nextDividendDate" type="date" value="${p.nextDividendDate||''}"></label>
-  </div>
-  <button type="submit">Сохранить</button></form>`,
-  body=>{
-    const ac=body.querySelector('#ac');
-    ac.onchange=()=>{const b=ac.value==='bond';body.querySelector('#bond-fields').style.display=b?'':'none';body.querySelector('#stock-fields').style.display=b?'none':'';};
-    body.querySelector('#posf').onsubmit=async e=>{
-      e.preventDefault();const fd=new FormData(e.target);const cls=fd.get('assetClass');
-            const data={id:pos?.id,accountId:acc.id,ticker:String(fd.get('ticker')).trim(),name:String(fd.get('name')||'').trim(),assetClass:cls,qty:parseFloatRu(fd.get('qty')),avgPrice:parseFloatRu(fd.get('avgPrice')),currentPrice:parseFloatRu(fd.get('currentPrice'))};
-      if(cls==='bond'){data.nominal=parseFloatRu(fd.get('nominal'))||1000;data.couponRate=parseFloatRu(fd.get('couponRate'));data.couponPeriodDays=+fd.get('couponPeriodDays')||182;data.nextCouponDate=fd.get('nextCouponDate')||'';data.maturityDate=fd.get('maturityDate')||'';data.nkd=parseFloatRu(fd.get('nkd'));}
-      else{data.lastDividend=parseFloatRu(fd.get('lastDividend'));data.dividendFreq=parseFloatRu(fd.get('dividendFreq'))||1;data.nextDividendDate=fd.get('nextDividendDate')||'';}
-      await upsertPosition(data);onDone();
-    };
-  });
-};
-
-const openCashflowSheet=(accIdPref,cfTypePref)=>{
-  listAccounts().then(accounts=>{
-    if(!accounts.length){closeSheet();alert('Сначала добавьте счёт');return;}
-    const accOpts=accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===accIdPref?'selected':''}>${esc(a.name)}</option>`).join('');
-    const typeOpts=Object.entries(CF_TYPES).map(([k,v])=>`<option value="${k}" ${k===(cfTypePref||'deposit')?'selected':''}>${v.emoji} ${v.label}</option>`).join('');
-    openSheet(`<h3>Новое движение</h3>
-    <form id="cf-form" class="inline-form">
-    <label>Тип<select name="type" id="cft">${typeOpts}</select></label>
-    <label>Счёт<select name="accountId">${accOpts}</select></label>
-    <div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required placeholder="0,00"></label>
-    <label>Дата<input name="date" type="date" value="${dateStr(new Date())}"></label></div>
-    <label id="ticker-wrap" style="display:none">Тикер (если купон/дивиденд по бумаге)<input name="ticker" placeholder="SBER"></label>
-    <label>Комментарий<input name="comment" placeholder="необязательно"></label>
-    <button type="submit">Добавить</button></form>`,
-    body=>{
-      const t=body.querySelector('#cft'),tw=body.querySelector('#ticker-wrap');
-      const upd=()=>{tw.style.display=['coupon','dividend'].includes(t.value)?'':'none';};t.onchange=upd;upd();
-      body.querySelector('#cf-form').onsubmit=async e=>{
-        e.preventDefault();const fd=new FormData(e.target);const amount=parseRub(fd.get('amount'));if(amount<=0)return;
-        await addCashflow({type:fd.get('type'),accountId:fd.get('accountId'),amount,date:fd.get('date'),comment:fd.get('comment'),ticker:fd.get('ticker')||null});
-        closeSheet();route();
-      };
-    });
-  });
-};
   const openCashflowDetails=(cf,accMap)=>{
   const t=CF_TYPES[cf.type]||{label:cf.type,sign:1};
   const acc=accMap?.[cf.accountId];
@@ -1224,29 +1161,6 @@ const openCashflowSheet=(accIdPref,cfTypePref)=>{
   });
 };
 
-const openTradeSheet=()=>{
-  listAccounts().then(accounts=>{
-    if(!accounts.length){closeSheet();alert('Сначала добавьте счёт');return;}
-    const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-    openSheet(`<h3>Покупка / продажа</h3>
-    <form id="tr-form" class="inline-form">
-    <label>Операция<select name="side"><option value="buy">Покупка</option><option value="sell">Продажа</option></select></label>
-    <label>Счёт<select name="accountId">${accOpts}</select></label>
-    <label>Тикер<input name="ticker" required placeholder="SBER"></label>
-    <label>Класс<select name="assetClass"><option value="stock">Акции</option><option value="bond">Облигации</option><option value="etf">Фонды</option><option value="currency">Валюта</option><option value="other">Прочее</option></select></label>
-    <div class="row"><label>Кол-во<input name="qty" inputmode="decimal" required></label><label>Цена, ₽<input name="price" inputmode="decimal" required></label></div>
-    <label>Дата<input name="date" type="date" value="${dateStr(new Date())}"></label>
-    <button type="submit">Провести</button></form>`,
-    body=>{
-      body.querySelector('#tr-form').onsubmit=async e=>{
-        e.preventDefault();const fd=new FormData(e.target);        const qty=parseFloatRu(fd.get('qty')),price=parseFloatRu(fd.get('price'));
-        if(qty<=0||price<=0)return;const amount=Math.round(qty*price*100);
-        await tradePosition({side:fd.get('side'),accountId:fd.get('accountId'),ticker:String(fd.get('ticker')).trim(),assetClass:fd.get('assetClass'),qty,price,amount,date:fd.get('date')});
-        closeSheet();route();
-      };
-    });
-  });
-};
 const renderCashflowAccounts=async()=>{
   showFab(false);
   const my=routeSeq;
