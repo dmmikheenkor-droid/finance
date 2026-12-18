@@ -1849,6 +1849,7 @@ async function parseAlfaWorkbook(file){
       const chr=cfRows[ch];
       const idxOp=chr.findIndex(c=>/Наименование операции/i.test(String(c)));
       const idxComm=chr.findIndex(c=>/Комментарий/i.test(String(c)));
+      const idxOpNum=chr.findIndex(c=>/№|номер|id|идентификатор/i.test(String(c)));
       let idxRub=-1;
       for(let k=ch+1;k<Math.min(ch+6,cfRows.length);k++){const p=cfRows[k].findIndex(c=>/^RUB$/i.test(String(c).trim()));if(p>=0){idxRub=p;break;}}
       if(idxRub<0)idxRub=14;
@@ -2135,6 +2136,18 @@ const modalPrompt=(message,opts={})=>new Promise(resolve=>{
   ov.querySelector('#m-cancel').onclick=()=>close(null);
   ov.addEventListener('click',e=>{if(e.target===ov)close(null);});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();close(inp.value);}});
+});
+  const modalAlert=(message,okText='Понятно')=>new Promise(resolve=>{
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML=`<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:360px;width:100%;color:#F2F2F4;text-align:left;box-sizing:border-box">
+    <div style="font-size:15px;line-height:1.45;margin-bottom:18px;white-space:pre-wrap">${esc(message)}</div>
+    <button id="m-ok" style="width:100%;padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">${esc(okText)}</button>
+  </div>`;
+  document.body.appendChild(ov);
+  const close=()=>{ov.remove();resolve();};
+  ov.querySelector('#m-ok').onclick=close;
+  ov.addEventListener('click',e=>{if(e.target===ov)close();});
 });
 const registerSW=()=>{
   if(!('serviceWorker' in navigator))return;
