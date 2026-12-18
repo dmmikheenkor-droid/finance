@@ -2034,6 +2034,10 @@ const renderSettings=async()=>{
     }catch(ex){showToast('Ошибка CSV: '+ex.message);}
   };
   <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label></div>
+    <div class="card" style="margin-top:16px"><h3>⚠ Опасная зона</h3>
+    <button id="btn-reset-all" class="btn-mini" style="width:100%;padding:12px">Сбросить все данные</button>
+    <p class="muted" style="font-size:11px;margin-top:8px">Удалит счета, позиции, движения, цели, настройки. PIN и контрольная фраза также сбрасываются.</p>
+  </div>
   ${nav('#/settings')}`;
 
   updateOfflineStatus();updatePinDiag();
@@ -2074,6 +2078,18 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
     try{if(await importBackupFile(f)){alert('Импорт выполнен. Перезагрузка.');location.reload();}}
     catch(ex){alert('Ошибка: '+ex.message);}
     finally{suppressAutoLock=false;}
+  };
+    app.querySelector('#btn-reset-all').onclick=async()=>{
+    if(!(await modalConfirm('Удалить ВСЕ данные (счета, позиции, движения, цели, настройки)? Действие необратимо.','Сбросить всё')))return;
+    if(!(await modalConfirm('Точно? Данные будут удалены без возможности восстановления.','Да, удалить')))return;
+    const db=await openDB();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction(STORES,'readwrite');
+      STORES.forEach(s=>tx.objectStore(s).clear());
+      tx.oncomplete=res;tx.onerror=()=>rej(tx.error);
+    });
+    try{localStorage.clear();}catch(_){}
+    location.reload();
   };
   app.querySelector('#imp-file').onchange=async e=>{
     suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
