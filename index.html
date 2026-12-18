@@ -223,8 +223,6 @@ const app=document.getElementById('app'),fab=document.getElementById('fab'),shee
 let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false,routeSeq=0,cfAccountId=null;
   let deferredInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;});
-let deferredInstallPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;});  
 const RET_ID='retirement';
 
 const openDB=()=>dbPromise||(dbPromise=new Promise((res,rej)=>{
