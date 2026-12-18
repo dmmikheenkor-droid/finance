@@ -560,7 +560,7 @@ const doExport=async pwd=>{
   if(pwd)await downloadJson(await encryptBackup(JSON.stringify(payload,null,2),pwd),'finance-backup-enc-'+dateStr(new Date())+'.json');
   else await downloadJson(payload,'finance-backup-'+dateStr(new Date())+'.json');
 };
-const ALLOWED_SETTINGS=['hideAmounts','homeChart','reduceMotion','schemaVersion','accountingStartDate','lastBackupAt'];
+const ALLOWED_SETTINGS=['hideAmounts','homeChart','reduceMotion','schemaVersion','accountingStartDate','lastBackupAt','lastImportAt'];
 const ID_RE=/^[A-Za-z0-9_-]{1,80}$/;
 const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
 const toNum=(v,def=0)=>{if(v==null||v==='')return def;const n=typeof v==='number'?v:parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)?n:def;};
@@ -608,6 +608,7 @@ const sanitizeItem=(store,item)=>{
       taxMode:get('taxMode')==='net'?'net':'gross',
       reinvest:get('reinvest')===false?false:true,
       includeInTotal:get('includeInTotal')===false?false:true,
+      lastImportAt:toIso(get('lastImportAt'))||null,
       ...dates(),
     };
   }
@@ -967,6 +968,7 @@ const renderHome=async()=>{
   const withVal=accounts.map(a=>{
     const val=accountValue(a,cfs,positions);if(a.includeInTotal!==false)total+=val;return {a,val};
   });
+    const lastImport=accounts.reduce((mx,a)=>a.lastImportAt&&(!mx||a.lastImportAt>mx)?a.lastImportAt:mx,'');
     const segMap={};
   positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
     const cls=p.assetClass||'other';segMap[cls]=(segMap[cls]||0)+(+p.qty||0)*(+p.currentPrice||0)*100;
@@ -1003,7 +1005,7 @@ const renderHome=async()=>{
     return `<div class="acc bank-${bt}" data-acc="${esc(a.id)}"><div class="bank-emb">${bankLogo(bt)}</div><div class="bank-info"><div class="bank-name">${esc(a.name)}</div><div class="bank-role">${ATYPES[a.type]||''}${goalPart}</div></div><div class="bank-bal">${fmtMoney(val)}</div></div>`;
   }).join('')||'<p class="muted">Нет счетов.</p>';
   app.innerHTML=`<header class="top"><h1>Главная</h1></header>
-  <section class="hero"><div class="hero-lbl">Стоимость портфеля</div><div class="hero-val">${fmtMoney(total)}</div></section>
+    <section class="hero"><div class="hero-lbl">Стоимость портфеля</div><div class="hero-val">${fmtMoney(total)}</div>${lastImport?`<div style="font-size:11px;opacity:.75;margin-top:6px">Данные на ${fmtDate(lastImport.slice(0,10))}</div>`:''}</section>
   <section class="card"><h3>Структура портфеля</h3>${chartHtml}</section>
   <section class="card"><h3>Ближайшие выплаты (30 дней)</h3>${upHtml}</section>
   <section><h2 class="sec-title">Счета</h2>${accHtml}</section>
@@ -1012,7 +1014,14 @@ const renderHome=async()=>{
     const a=accounts.find(x=>x.id===el.dataset.acc);if(a)openAccountSheet(a);
   });
 };
-
+const positionPnl=p=>{
+  const q=+p.qty||0,avg=+p.avgPrice||0,cur=+p.currentPrice||0;
+  if(!q||!avg||!cur)return null;
+  const cost=avg*q*100,val=cur*q*100;
+  const abs=val-cost;
+  const pct=cost>0?(abs/cost*100):0;
+  return {abs,pct};
+};
 const openAccountSheet=async acc=>{
   const [positions,cfs,goal,schedules]=await Promise.all([
     listPositions(acc.id),listCashflows({accountId:acc.id}),ensureRetirement(),listSchedules(acc.id)
@@ -1021,10 +1030,14 @@ const openAccountSheet=async acc=>{
   const cash=computeCash(acc,cfs);
   const papersVal=positionsValue(positions);
   const collapsed=JSON.parse(localStorage.getItem('grpCollapsed')||'{}');
-
+  let pnlAbs=0,pnlCost=0,hasPnl=false;
+  positions.forEach(p=>{const x=positionPnl(p);if(x){pnlAbs+=x.abs;pnlCost+=x.cost;hasPnl=true;}});
+  const pnlPct=pnlCost>0?pnlAbs/pnlCost*100:0;
+  const pnlSummary=hasPnl?`${pnlAbs>=0?'+':''}${fmtMoneyInt(pnlAbs)} (${pnlPct>=0?'+':''}${pnlPct.toFixed(1).replace('.',',')}%)`:'';
   const fmtQty=q=>String(Math.round((+q||0)*10000)/10000);
-  const rowHtml=(icoHtml,title,sub,pv,id,extraRight)=>{
-  const right=`<div class="pos-right"><div class="op-amt">${fmtMoneyInt(pv)}</div>${extraRight?`<div class="pos-nkd">${esc(extraRight)}</div>`:''}</div>`;
+    const rowHtml=(icoHtml,title,sub,pv,id,extraRight,pnl)=>{
+  const pnlHtml=pnl?`<div class="pos-nkd" style="color:${pnl.abs>=0?'var(--ok)':'var(--red)'}">${pnl.abs>=0?'+':''}${fmtMoneyInt(pnl.abs)} (${pnl.pct>=0?'+':''}${pnl.pct.toFixed(1).replace('.',',')}%)</div>`:'';
+  const right=`<div class="pos-right"><div class="op-amt">${fmtMoneyInt(pv)}</div>${extraRight?`<div class="pos-nkd">${esc(extraRight)}</div>`:''}${pnlHtml}</div>`;
   return `<div class="op-row">${icoHtml}<div class="op-info"><div class="op-name">${esc(title)}</div><div class="op-sub">${esc(sub)}</div></div>${right}</div>`;
 };
   
@@ -1047,14 +1060,14 @@ const openAccountSheet=async acc=>{
     const bg=t==='USD'?'#1f4e9c':t==='CNY'?'#d93025':'#64748b';
     const sign=t==='USD'?'$':t==='CNY'?'¥':t==='EUR'?'€':'';
     const sub=`${fmtQty(p.qty)} ${sign} · ${fmtMoneyInt(Math.round((+p.currentPrice||0)*100))}`;
-    curRows.push({html:issImgHtml(files,em,bg),title:p.name||t,sub,pv:(+p.qty||0)*(+p.currentPrice||0)*100,id:p.id,extra:null});
+    curRows.push({html:issImgHtml(files,em,bg),title:p.name||t,sub,pv:(+p.qty||0)*(+p.currentPrice||0)*100,id:p.id,extra:null,pnl:positionPnl(p)});
   });
 
   // Акции
     const stockRows=sortByValue(groups.stock).map(p=>{
     const pv=(+p.qty||0)*(+p.currentPrice||0)*100;
     const sub=`${fmtQty(p.qty)} шт · ${fmtMoneyInt(Math.round((+p.currentPrice||0)*100))}/шт`;
-    return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,null);
+    return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,null,positionPnl(p));
   });
 
   // Облигации
@@ -1063,14 +1076,14 @@ const openAccountSheet=async acc=>{
     const pct=p.pricePercent!=null?p.pricePercent:(+p.currentPrice||0)/10;
 const sub=`${fmtQty(p.qty)} шт · ${Math.round(pct)} %`;
 const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
-    return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,extra);
+    return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,extra,positionPnl(p));
   });
 
   // Прочее
     const otherRows=sortByValue(groups.other).map(p=>{
     const pv=(+p.qty||0)*(+p.currentPrice||0)*100;
     const sub=`${fmtQty(p.qty)} шт · ${fmtMoneyInt(Math.round((+p.currentPrice||0)*100))}/шт`;
-    return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,null);
+    return rowHtml(issIconHtml(p),p.name||p.ticker||'?',sub,pv,p.id,null,positionPnl(p));
   });
 
   const sectionHtml=(key,label,itemsHtml)=>{
@@ -1083,7 +1096,7 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
   <div class="grp-body" data-grp-body="${key}" style="${isCollapsed?'display:none':''}">${body}</div>`;
 };
 
-    const curHtml=curRows.map(x=>rowHtml(x.html,x.title,x.sub,x.pv,x.id,x.extra)).join('');
+      const curHtml=curRows.map(x=>rowHtml(x.html,x.title,x.sub,x.pv,x.id,x.extra,x.pnl)).join('');
   const sectionsHtml =
   (curRows.length?sectionHtml('currency','Валюта',curHtml):'') +
   (stockRows.length?sectionHtml('stock','Акции',stockRows):'') +
@@ -1095,8 +1108,10 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
     <div class="card" style="margin-bottom:12px">
       <div class="muted" style="font-size:12px">Стоимость счёта</div>
       <div class="value">${fmtMoney(val)}</div>
-          ${(acc.type==='broker'||acc.type==='iis')?`<div class="op-sub" style="margin-top:6px">Деньги (RUB): ${fmtMoney(cash)} · Бумаги: ${fmtMoney(Math.round(papersVal))}</div>`:`<div class="op-sub" style="margin-top:6px">Ставка: ${acc.ratePercent!=null?acc.ratePercent+'%':'—'}</div>`}
+                ${(acc.type==='broker'||acc.type==='iis')?`<div class="op-sub" style="margin-top:6px">Деньги (RUB): ${fmtMoney(cash)} · Бумаги: ${fmtMoney(Math.round(papersVal))}</div>`:`<div class="op-sub" style="margin-top:6px">Ставка: ${acc.ratePercent!=null?acc.ratePercent+'%':'—'}</div>`}
+      ${hasPnl?`<div class="op-sub" style="margin-top:4px">Прибыль/убыток: <span style="color:${pnlAbs>=0?'var(--ok)':'var(--red)'}">${pnlSummary}</span></div>`:''}
       ${acc.goalId?`<div class="op-sub">Цель: ${acc.goalId===RET_ID?'На старость':'Своя цель'}</div>`:''}
+      ${acc.lastImportAt?`<div class="op-sub" style="margin-top:4px">Данные на ${fmtDate(acc.lastImportAt.slice(0,10))}</div>`:''}
     </div>
             ${(acc.type==='broker'||acc.type==='iis')?`<div class="card"><h3>Позиции</h3>${hasAny?sectionsHtml:'<p class="muted">Нет позиций.</p>'}</div>`:''}
         <button class="btn-sec" id="edit-acc" style="width:100%">⚙ Настройки счёта</button>
@@ -1893,19 +1908,49 @@ async function importAlfaFile(accountId,file){
   if(!parsed.positions.length&&!parsed.cashflows.length)throw new Error('В отчёте не найдено позиций и движений');
   const acc=await idbGet('accounts',accountId);
   if(!acc)throw new Error('Счёт не найден');
-  if(!confirm('Найдено позиций: '+parsed.positions.length+', движений: '+parsed.cashflows.length+'.\nОбновить позиции и добавить движения в счёт «'+acc.name+'»?'))return false;
+  if(!(await modalConfirm('Найдено позиций: '+parsed.positions.length+', движений: '+parsed.cashflows.length+'.\nОбновить позиции и добавить движения в счёт «'+acc.name+'»?','Импортировать')))return false;
+
   const existing=await idbAll('positions').then(a=>a.filter(x=>x.accountId===accountId&&!x.deletedAt));
   const matchedIds=new Set();
+  let posAdded=0,posUpdated=0;
   for(const p of parsed.positions){
     const ex=existing.find(x=>(p.isin&&x.isin===p.isin)||x.ticker===p.ticker);
-    if(ex)matchedIds.add(ex.id);
+    if(ex){matchedIds.add(ex.id);posUpdated++;}
+    else posAdded++;
     await upsertPosition({...p,id:ex?.id,accountId,avgPrice:ex?.avgPrice||p.currentPrice});
   }
-  for(const ex of existing){if(!matchedIds.has(ex.id)&&(+ex.qty||0)>0){ex.qty=0;ex.updatedAt=new Date().toISOString();await idbPut('positions',ex);}}
-  for(const cf of parsed.cashflows){await addCashflow({...cf,accountId});}
+  let posZeroed=0;
+  for(const ex of existing){
+    if(!matchedIds.has(ex.id)&&(+ex.qty||0)>0){
+      ex.qty=0;ex.updatedAt=new Date().toISOString();await idbPut('positions',ex);posZeroed++;
+    }
+  }
+
+  const existingCfs=await idbAll('cashflows');
+  const extSet=new Set(existingCfs.filter(x=>x.externalId&&!x.deletedAt).map(x=>x.externalId));
+  let cfAdded=0,cfSkipped=0;
+  for(const cf of parsed.cashflows){
+    if(cf.externalId&&extSet.has(cf.externalId)){cfSkipped++;continue;}
+    await addCashflow({...cf,accountId});
+    if(cf.externalId)extSet.add(cf.externalId);
+    cfAdded++;
+  }
+
   const allCfs=await listCashflows({accountId});
   let sum=0;allCfs.forEach(x=>{const t=CF_TYPES[x.type];if(t)sum+=t.sign*(+x.amount||0);});
-  acc.initialCash=parsed.rubEnd-sum;acc.updatedAt=new Date().toISOString();await idbPut('accounts',acc);
+  const nowIso=new Date().toISOString();
+  acc.initialCash=parsed.rubEnd-sum;
+  acc.lastImportAt=nowIso;
+  acc.updatedAt=nowIso;
+  await idbPut('accounts',acc);
+
+  const lines=[
+    'Импорт завершён:',
+    '• Позиции: +'+posAdded+' новых, обновлено '+posUpdated+(posZeroed?', обнулено '+posZeroed:''),
+    '• Движения: +'+cfAdded+' добавлено'+(cfSkipped?', пропущено дублей '+cfSkipped:''),
+    '• Денежный остаток: '+fmtMoney(parsed.rubEnd)
+  ];
+  await modalAlert(lines.join('\n'),'OK');
   return true;
 }
 
