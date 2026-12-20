@@ -206,6 +206,52 @@ button:active{transform:scale(.97)}
 .cf-acc-trash:active{background:rgba(0,0,0,.38);color:#E5E5EA}
   button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #6366F1;outline-offset:2px}
 .cf-head-clear:focus-visible,.cf-head-back:focus-visible,.cf-acc-back:focus-visible,.cf-acc-trash:focus-visible{outline:2px solid #6366F1;outline-offset:2px}
+/* === Главная: новый стиль (Этап 1) === */
+.ds-home-head{position:sticky;top:0;z-index:50;background:var(--bg);height:calc(60px + max(var(--st), 12px));padding-top:calc(20px + max(var(--st), 12px));display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;margin:calc(-28px - var(--st)) -16px 0;padding-left:16px;padding-right:16px}
+.ds-home-head h1{margin:0;font-size:22px;font-weight:700;line-height:1;text-align:left}
+.ds-eye{width:40px;height:40px;border:none;background:transparent;color:#C7C7CC;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0}
+.ds-eye:active{background:rgba(255,255,255,.06)}
+.ds-eye svg{display:block}
+.ds-card{background:#161618;border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:16px;margin-bottom:12px}
+.ds-card h3{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--muted)}
+.ds-hero{background:linear-gradient(135deg,#6366f1,#8b5cf6,#d946ef);color:#fff;border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:0 8px 24px rgba(99,102,241,.35);position:relative;overflow:hidden}
+.ds-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ds-hero-lbl{font-size:13px;opacity:.85}
+.ds-hero-val{font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.ds-hero-sub{font-size:11px;opacity:.75;margin-top:6px}
+.ds-hero-right{text-align:right;flex-shrink:0}
+.ds-hero-delta{font-size:13px;font-weight:600;opacity:.95}
+.ds-hero-delta.neg{color:#fecaca}
+.ds-hero-import{margin-top:8px;padding:8px 12px;border-radius:999px;border:none;background:#fff;color:#1f1f2e;font-size:12px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.ds-hero-import:active{opacity:.85}
+.ds-alloc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ds-alloc-head h3{margin:0}
+.ds-seg{display:inline-flex;background:#222226;border-radius:999px;padding:2px}
+.ds-seg-btn{border:none;background:transparent;color:var(--muted);font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ds-seg-btn.active{background:var(--acc);color:#fff}
+.ds-alloc-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#222226;gap:2px;margin:4px 0 12px}
+.ds-alloc-bar>div{height:100%;min-width:2px}
+.ds-donut{display:flex;justify-content:center;padding:4px 0 6px}
+.ds-alloc-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ds-alloc-item{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);min-width:0}
+.ds-alloc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ds-alloc-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-alloc-pct{margin-left:auto;color:var(--text);font-weight:600;white-space:nowrap}
+.ds-bento{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.ds-tile{background:#161618;border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:12px 14px;min-height:76px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+.ds-tile:active{background:#1c1c1f}
+.ds-tile-title{font-size:13px;font-weight:600;color:var(--text)}
+.ds-tile-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px}
+.ds-tile-sub{font-size:12px;color:var(--muted)}
+.ds-tile-val{font-size:15px;font-weight:700;color:var(--text);white-space:nowrap}
+.ds-tile-delta{font-size:12px;font-weight:600;color:var(--ok);white-space:nowrap}
+.ds-tile-delta.neg{color:var(--red)}
+.ds-accs-head{display:flex;align-items:baseline;justify-content:space-between;margin:16px 0 8px}
+.ds-accs-title{margin:0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.ds-accs-count{font-size:12px;color:var(--muted)}
+.ds-acc{padding:12px 14px;border-radius:16px;margin-bottom:8px}
+.ds-acc .bank-bal{margin-left:auto}
+.ds-chev{opacity:.55;font-size:18px;margin-left:6px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -998,70 +1044,82 @@ okBtn.disabled=!canOk;
     renderPinRecovery(()=>{isLocked=false;onUnlock();},()=>renderPinLock(onUnlock));
   };
 };
+const donutSvgHtml=segs=>{
+  const total=segs.reduce((s,x)=>s+x.value,0);if(total<=0)return '<p class="muted">Нет данных.</p>';
+  const r=40,c=2*Math.PI*r;let off=0;
+  const circles=segs.map(s=>{const dash=s.value/total*c;const el=`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${dash.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 50 50)"/>`;off+=dash;return el;}).join('');
+  return `<div class="ds-donut"><svg viewBox="0 0 100 100" width="120" height="120">${circles}</svg></div>`;
+};
 
-const renderHome=async()=>{
-  showFab(true);
-  const my=routeSeq;
-    const [accounts,positions,cfs,goal,chartMode,reduceMotion,snapshots]=await Promise.all([listAccounts(),listPositions(),listCashflows(),ensureRetirement(),getSetting('homeChart','bar'),getSetting('reduceMotion',false),idbAll('snapshots')]);
-   if(my!==routeSeq)return;
-  document.documentElement.classList.toggle('no-anim',!!reduceMotion);
-  let total=0;
-  const withVal=accounts.map(a=>{
-    const val=accountValue(a,cfs,positions);if(a.includeInTotal!==false)total+=val;return {a,val};
+const openImportSheet=async()=>{
+  const accounts=await listAccounts();
+  if(!accounts.length){showToast('Сначала добавьте счёт');return;}
+  const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${ATYPES[a.type]||''})</option>`).join('');
+  openSheet(`<h3>Импорт отчёта брокера</h3>
+    <div class="inline-form">
+      <label>Счёт<select id="ds-imp-acc">${accOpts}</select></label>
+      <label class="btn-sec" style="display:block;cursor:pointer;text-align:center">Выбрать XLSX-файл<input type="file" id="ds-imp-file" accept=".xlsx,.xls" style="display:none"></label>
+      <p id="ds-imp-status" class="muted" style="font-size:12px;margin:0"></p>
+    </div>`,
+  body=>{
+    body.querySelector('#ds-imp-file').onchange=async e=>{
+      const f=e.target.files[0];if(!f)return;
+      suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
+      const accId=body.querySelector('#ds-imp-acc').value;
+      const st=body.querySelector('#ds-imp-status');st.textContent='Чтение файла…';
+      try{
+        const ok=await importAlfaFile(accId,f);
+        if(ok){st.textContent='Готово';closeSheet();renderHome();}
+        else st.textContent='Отменено.';
+      }catch(err){st.textContent='Ошибка: '+err.message;}
+      finally{suppressAutoLock=false;}
+    };
   });
-    const lastImport=accounts.reduce((mx,a)=>a.lastImportAt&&(!mx||a.lastImportAt>mx)?a.lastImportAt:mx,'');
-    const segMap={};
-  positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
-    const cls=p.assetClass||'other';segMap[cls]=(segMap[cls]||0)+(+p.qty||0)*(+p.currentPrice||0)*100;
-  });
-    let cashTotal=0;
-  accounts.forEach(a=>{
-    if(a.type==='goal'||a.type==='savings')cashTotal+=accountValue(a,cfs,positions);
-    else cashTotal+=Math.max(0,computeCash(a,cfs));
-  });
-  if(cashTotal>0)segMap.cash=(segMap.cash||0)+cashTotal;
-  const segs=Object.keys(segMap).filter(k=>segMap[k]>0).map(k=>({label:k==='cash'?'Деньги / Цели':(CLASS_LABEL[k]||k),value:segMap[k],color:SEG_COLORS[k]||'#64748b'}));
-  const chartHtml=chartMode==='donut'?donutChartHtml(segs):barChartHtml(segs);
-    const snapshotsSorted=[...snapshots].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  let historyHtml='';
-  if(snapshotsSorted.length){
-    let histChart='';
-    if(snapshotsSorted.length>=2){
-      const W=300,H=110,P=10;
-      const vals=snapshotsSorted.map(s=>+s.total||0);
-      let mn=Math.min(...vals),mx=Math.max(...vals);
-      if(mx===mn){mn-=1;mx+=1;}
-      const pts=snapshotsSorted.map((s,i)=>{
-        const x=P+(W-2*P)*i/(snapshotsSorted.length-1);
-        const y=H-P-(((+s.total||0)-mn)/(mx-mn))*(H-2*P);
-        return [x,y];
-      });
-      const poly=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
-      const area='M '+pts[0][0].toFixed(1)+','+(H-P).toFixed(1)+' L '+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L ')+' L '+pts[pts.length-1][0].toFixed(1)+','+(H-P).toFixed(1)+' Z';
-      const dots=pts.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2" fill="#C7C7CC"/>').join('');
-      histChart='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;margin-top:6px"><defs><linearGradient id="hgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366F1" stop-opacity=".35"/><stop offset="100%" stop-color="#6366F1" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#hgrad)"/><polyline points="'+poly+'" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+dots+'</svg>';
-    }
-    const listItems=[];
-    for(let i=snapshotsSorted.length-1;i>=0;i--){
-      const s=snapshotsSorted[i];
-      const prev=i>0?snapshotsSorted[i-1]:null;
-      let deltaHtml='';
-      if(prev){
-        const d=(+s.total||0)-(+prev.total||0);
-        const pct=(+prev.total)?(d/Math.abs(+prev.total)*100):0;
-        deltaHtml='<div style="font-size:12px;margin-top:2px;color:'+(d>=0?'var(--ok)':'var(--red)')+'">'+(d>=0?'+':'')+fmtMoneyInt(d)+' ('+(pct>=0?'+':'')+pct.toFixed(1).replace('.',',')+'%)</div>';
-      }
-      listItems.push('<div class="op-row"><div class="op-info"><div class="op-name">'+fmtDate(s.date)+'</div>'+(prev?'':'<div class="op-sub">Первый снимок</div>')+'</div><div style="text-align:right;flex-shrink:0"><div class="op-amt">'+fmtMoney(s.total)+'</div>'+deltaHtml+'</div></div>');
-    }
-    historyHtml=histChart+'<div style="max-height:220px;overflow-y:auto;margin-top:8px">'+listItems.join('')+'</div>';
+};
+
+const openHistorySheet=async()=>{
+  const snapshots=await idbAll('snapshots');
+  const sorted=[...snapshots].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  if(!sorted.length){openSheet('<h3>История портфеля</h3><p class="muted">Пока нет снимков. Сделайте импорт отчёта.</p>');return;}
+  let chart='';
+  if(sorted.length>=2){
+    const W=300,H=110,P=10;
+    const vals=sorted.map(s=>+s.total||0);
+    let mn=Math.min(...vals),mx=Math.max(...vals);
+    if(mx===mn){mn-=1;mx+=1;}
+    const pts=sorted.map((s,i)=>{
+      const x=P+(W-2*P)*i/(sorted.length-1);
+      const y=H-P-(((+s.total||0)-mn)/(mx-mn))*(H-2*P);
+      return [x,y];
+    });
+    const poly=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const area='M '+pts[0][0].toFixed(1)+','+(H-P).toFixed(1)+' L '+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L ')+' L '+pts[pts.length-1][0].toFixed(1)+','+(H-P).toFixed(1)+' Z';
+    chart='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;margin:6px 0"><defs><linearGradient id="hgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366F1" stop-opacity=".35"/><stop offset="100%" stop-color="#6366F1" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#hgrad)"/><polyline points="'+poly+'" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   }
-  // Upcoming 30d
-  const now=new Date(),in30=new Date(now.getTime()+30*86400000),today=dateStr(now);const up=[];
+  const items=[];
+  for(let i=sorted.length-1;i>=0;i--){
+    const s=sorted[i];
+    const prev=i>0?sorted[i-1]:null;
+    let deltaHtml='';
+    if(prev){
+      const d=(+s.total||0)-(+prev.total||0);
+      const pct=(+prev.total)?(d/Math.abs(+prev.total)*100):0;
+      deltaHtml='<div style="font-size:12px;margin-top:2px;color:'+(d>=0?'var(--ok)':'var(--red)')+'">'+(d>=0?'+':'')+fmtMoneyInt(d)+' ('+(pct>=0?'+':'')+pct.toFixed(1).replace('.',',')+'%)</div>';
+    }
+    items.push('<div class="op-row"><div class="op-info"><div class="op-name">'+fmtDate(s.date)+'</div>'+(prev?'':'<div class="op-sub">Первый снимок</div>')+'</div><div style="text-align:right;flex-shrink:0"><div class="op-amt">'+fmtMoney(s.total)+'</div>'+deltaHtml+'</div></div>');
+  }
+  openSheet(`<h3>История портфеля</h3><div class="inline-form">${chart}${items.join('')}</div>`);
+};
+
+const openUpcomingSheet=async()=>{
+  const positions=await listPositions();
+  const now=new Date(),in30=new Date(now.getTime()+30*86400000);
+  const up=[];
   positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
     const q=+p.qty||0;
     if(p.assetClass==='bond'&&p.nextCouponDate){
       const d=parseD(p.nextCouponDate);
-            if(d>=now&&d<=in30){
+      if(d>=now&&d<=in30){
         const amt=Math.round(q*(+p.nominal||1000)*((+p.couponRate||0)/100)*((+p.couponPeriodDays||182)/365)*100);
         up.push({date:p.nextCouponDate,ticker:p.ticker||'?',label:'Купон',amount:amt});
       }
@@ -1072,22 +1130,97 @@ const renderHome=async()=>{
     }
   });
   up.sort((a,b)=>a.date.localeCompare(b.date));
-  const upHtml=up.length?up.map(u=>`<div class="op-row"><div class="op-em">${u.label==='Купон'?'🧾':'💰'}</div><div class="op-info"><div class="op-name">${esc(u.ticker)} — ${u.label}</div><div class="op-sub">${fmtDate(u.date)}</div></div><div class="op-amt inc">${fmtMoney(u.amount)}</div></div>`).join(''):'<p class="muted">Нет выплат в ближайшие 30 дней.</p>';
-    const accHtml=withVal.map(({a,val})=>{
-    const bt=bankType(a);
-    const goalPart=a.goalId?(a.goalId===RET_ID?' · На старость':' · Цель'):'';
-    return `<div class="acc bank-${bt}" data-acc="${esc(a.id)}"><div class="bank-emb">${bankLogo(bt)}</div><div class="bank-info"><div class="bank-name">${esc(a.name)}</div><div class="bank-role">${ATYPES[a.type]||''}${goalPart}</div></div><div class="bank-bal">${fmtMoney(val)}</div></div>`;
-  }).join('')||'<p class="muted">Нет счетов.</p>';
-  app.innerHTML=`<header class="top"><h1>Главная</h1></header>
-    <section class="hero"><div class="hero-lbl">Стоимость портфеля</div><div class="hero-val">${fmtMoney(total)}</div>${lastImport?`<div style="font-size:11px;opacity:.75;margin-top:6px">Данные на ${fmtDate(lastImport.slice(0,10))}</div>`:''}</section>
-    <section class="card"><h3>Структура портфеля</h3>${chartHtml}</section>
-  ${historyHtml?`<section class="card"><h3>История портфеля</h3>${historyHtml}</section>`:''}
-  <section class="card"><h3>Ближайшие выплаты (30 дней)</h3>${upHtml}</section>
-  <section><h2 class="sec-title">Счета</h2>${accHtml}</section>
-  ${nav('#/home')}`;
-  app.querySelectorAll('[data-acc]').forEach(el=>el.onclick=async()=>{
-    const a=accounts.find(x=>x.id===el.dataset.acc);if(a)openAccountSheet(a);
+  const html=up.length?up.map(u=>`<div class="op-row"><div class="op-em">${u.label==='Купон'?'🧾':'💰'}</div><div class="op-info"><div class="op-name">${esc(u.ticker)} — ${u.label}</div><div class="op-sub">${fmtDate(u.date)}</div></div><div class="op-amt inc">${fmtMoney(u.amount)}</div></div>`).join(''):'<p class="muted">Нет выплат в ближайшие 30 дней.</p>';
+  openSheet(`<h3>Ближайшие выплаты (30 дней)</h3><div class="inline-form">${html}</div>`);
+};
+const donutSvgHtml=segs=>{
+  const total=segs.reduce((s,x)=>s+x.value,0);if(total<=0)return '<p class="muted">Нет данных.</p>';
+  const r=40,c=2*Math.PI*r;let off=0;
+  const circles=segs.map(s=>{const dash=s.value/total*c;const el=`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${dash.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 50 50)"/>`;off+=dash;return el;}).join('');
+  return `<div class="ds-donut"><svg viewBox="0 0 100 100" width="120" height="120">${circles}</svg></div>`;
+};
+
+const openImportSheet=async()=>{
+  const accounts=await listAccounts();
+  if(!accounts.length){showToast('Сначала добавьте счёт');return;}
+  const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${ATYPES[a.type]||''})</option>`).join('');
+  openSheet(`<h3>Импорт отчёта брокера</h3>
+    <div class="inline-form">
+      <label>Счёт<select id="ds-imp-acc">${accOpts}</select></label>
+      <label class="btn-sec" style="display:block;cursor:pointer;text-align:center">Выбрать XLSX-файл<input type="file" id="ds-imp-file" accept=".xlsx,.xls" style="display:none"></label>
+      <p id="ds-imp-status" class="muted" style="font-size:12px;margin:0"></p>
+    </div>`,
+  body=>{
+    body.querySelector('#ds-imp-file').onchange=async e=>{
+      const f=e.target.files[0];if(!f)return;
+      suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
+      const accId=body.querySelector('#ds-imp-acc').value;
+      const st=body.querySelector('#ds-imp-status');st.textContent='Чтение файла…';
+      try{
+        const ok=await importAlfaFile(accId,f);
+        if(ok){st.textContent='Готово';closeSheet();renderHome();}
+        else st.textContent='Отменено.';
+      }catch(err){st.textContent='Ошибка: '+err.message;}
+      finally{suppressAutoLock=false;}
+    };
   });
+};
+
+const openHistorySheet=async()=>{
+  const snapshots=await idbAll('snapshots');
+  const sorted=[...snapshots].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  if(!sorted.length){openSheet('<h3>История портфеля</h3><p class="muted">Пока нет снимков. Сделайте импорт отчёта.</p>');return;}
+  let chart='';
+  if(sorted.length>=2){
+    const W=300,H=110,P=10;
+    const vals=sorted.map(s=>+s.total||0);
+    let mn=Math.min(...vals),mx=Math.max(...vals);
+    if(mx===mn){mn-=1;mx+=1;}
+    const pts=sorted.map((s,i)=>{
+      const x=P+(W-2*P)*i/(sorted.length-1);
+      const y=H-P-(((+s.total||0)-mn)/(mx-mn))*(H-2*P);
+      return [x,y];
+    });
+    const poly=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const area='M '+pts[0][0].toFixed(1)+','+(H-P).toFixed(1)+' L '+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L ')+' L '+pts[pts.length-1][0].toFixed(1)+','+(H-P).toFixed(1)+' Z';
+    chart='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;margin:6px 0"><defs><linearGradient id="hgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366F1" stop-opacity=".35"/><stop offset="100%" stop-color="#6366F1" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#hgrad)"/><polyline points="'+poly+'" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  }
+  const items=[];
+  for(let i=sorted.length-1;i>=0;i--){
+    const s=sorted[i];
+    const prev=i>0?sorted[i-1]:null;
+    let deltaHtml='';
+    if(prev){
+      const d=(+s.total||0)-(+prev.total||0);
+      const pct=(+prev.total)?(d/Math.abs(+prev.total)*100):0;
+      deltaHtml='<div style="font-size:12px;margin-top:2px;color:'+(d>=0?'var(--ok)':'var(--red)')+'">'+(d>=0?'+':'')+fmtMoneyInt(d)+' ('+(pct>=0?'+':'')+pct.toFixed(1).replace('.',',')+'%)</div>';
+    }
+    items.push('<div class="op-row"><div class="op-info"><div class="op-name">'+fmtDate(s.date)+'</div>'+(prev?'':'<div class="op-sub">Первый снимок</div>')+'</div><div style="text-align:right;flex-shrink:0"><div class="op-amt">'+fmtMoney(s.total)+'</div>'+deltaHtml+'</div></div>');
+  }
+  openSheet(`<h3>История портфеля</h3><div class="inline-form">${chart}${items.join('')}</div>`);
+};
+
+const openUpcomingSheet=async()=>{
+  const positions=await listPositions();
+  const now=new Date(),in30=new Date(now.getTime()+30*86400000);
+  const up=[];
+  positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
+    const q=+p.qty||0;
+    if(p.assetClass==='bond'&&p.nextCouponDate){
+      const d=parseD(p.nextCouponDate);
+      if(d>=now&&d<=in30){
+        const amt=Math.round(q*(+p.nominal||1000)*((+p.couponRate||0)/100)*((+p.couponPeriodDays||182)/365)*100);
+        up.push({date:p.nextCouponDate,ticker:p.ticker||'?',label:'Купон',amount:amt});
+      }
+    }
+    if(p.assetClass==='stock'&&p.nextDividendDate){
+      const d=parseD(p.nextDividendDate);
+      if(d>=now&&d<=in30){up.push({date:p.nextDividendDate,ticker:p.ticker||'?',label:'Дивиденд',amount:Math.round(q*(+p.lastDividend||0)*100)});}
+    }
+  });
+  up.sort((a,b)=>a.date.localeCompare(b.date));
+  const html=up.length?up.map(u=>`<div class="op-row"><div class="op-em">${u.label==='Купон'?'🧾':'💰'}</div><div class="op-info"><div class="op-name">${esc(u.ticker)} — ${u.label}</div><div class="op-sub">${fmtDate(u.date)}</div></div><div class="op-amt inc">${fmtMoney(u.amount)}</div></div>`).join(''):'<p class="muted">Нет выплат в ближайшие 30 дней.</p>';
+  openSheet(`<h3>Ближайшие выплаты (30 дней)</h3><div class="inline-form">${html}</div>`);
 };
 const positionPnl=p=>{
   const q=+p.qty||0,avg=+p.avgPrice||0,cur=+p.currentPrice||0;
