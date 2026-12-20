@@ -1807,7 +1807,7 @@ const linkedBreakdown=vals.map((x,i)=>{
   const col=LINK_COLORS[i%LINK_COLORS.length];
   return `<div class="op-sub" style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0"></span><span style="flex:1;color:var(--muted)">${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`;
 }).join('');
-      // SVG-график 2026–2040 (с сеткой, осями, заливкой): прогноз + взносы
+        // SVG-график 2026–2040: прогноз + взносы
   const yrProj=[],yrContrib=[];
   for(let i=0;i<=years;i++){
     let sumFv=0,sumDep=0;
@@ -1815,51 +1815,66 @@ const linkedBreakdown=vals.map((x,i)=>{
       const g2={...goal,targetYear:nowY+i};
       const fc2=forecastAccount(x.a,g2,positions,schedules.filter(s=>s.accountId===x.a.id),cfs);
       sumFv+=fc2.fv;
-      sumDep+=x.val + fc2.depM*12*i;
+      sumDep+=x.val+fc2.depM*12*i;
     }
     yrProj.push(sumFv);
     yrContrib.push(sumDep);
   }
-  const niceStep=(mx,n)=>{const raw=mx/n;const mag=Math.pow(10,Math.floor(Math.log10(raw||1)));const norm=raw/mag;const step=(norm<=1?1:norm<=2?2:norm<=5?5:10)*mag;return step||1;};
+  const niceStep=(mx,n)=>{
+    const raw=(mx||1)/Math.max(1,n);
+    const mag=Math.pow(10,Math.floor(Math.log10(raw||1)));
+    const norm=raw/mag;
+    const mult=norm<=1?1:norm<=2?2:norm<=3?3:norm<=4?4:norm<=5?5:norm<=6?6:norm<=8?8:10;
+    return mult*mag;
+  };
   const yMaxRaw=Math.max(...yrProj,...yrContrib,1);
-  const stepY=niceStep(yMaxRaw,4);
+  const stepY=niceStep(yMaxRaw,5);
   const yMax=Math.ceil(yMaxRaw/stepY)*stepY;
-  const yTicks=[];for(let v=0;v<=yMax+stepY/2;v+=stepY)yTicks.push(v);
+  const yTicks=[];
+  for(let v=0;v<=yMax+stepY/2;v+=stepY)yTicks.push(v);
   const fmtAxis=v=>{
-    if(isHide())return '';
+    if(v===0)return '0';
+    if(isHide())return Math.round(v/yMax*100)+'%';
     const r=v/100;
-    if(r>=1e6)return (r/1e6).toFixed(r%1e6===0?0:1).replace('.',',')+' млн';
-    if(r>=1e3)return Math.round(r/1e3)+' тыс';
+    if(Math.abs(r)>=1e6)return (r/1e6).toFixed(Math.abs(r)%1e6===0?0:1).replace('.',',')+' млн';
+    if(Math.abs(r)>=1e3)return Math.round(r/1e3)+' тыс';
     return Math.round(r).toString();
   };
-  const W=340,H=172,padL=40,padR=10,padT=10,padB=22;
+  const W=340,H=176,padL=44,padR=10,padT=12,padB=24;
   const plotW=W-padL-padR,plotH=H-padT-padB;
   const xOf=i=>padL+plotW*i/Math.max(1,years);
   const yOf=v=>padT+plotH*(1-(v/yMax));
-  let gridSvg='',yLblSvg='',xLblSvg='';
+  let gridSvg='',yLblSvg='',xLblSvg='',xTicksSvg='';
   yTicks.forEach(v=>{
     const y=yOf(v).toFixed(1);
-    gridSvg+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`;
+    gridSvg+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="rgba(255,255,255,.08)" stroke-width="1"/>`;
     yLblSvg+=`<text x="${padL-6}" y="${(+y+3).toFixed(1)}" font-size="8.5" fill="#8E8E93" text-anchor="end">${fmtAxis(v)}</text>`;
   });
+  const stepX=years>10?2:1;
   for(let i=0;i<=years;i++){
     const x=xOf(i).toFixed(1);
-    xLblSvg+=`<text x="${x}" y="${H-6}" font-size="7.5" fill="#8E8E93" text-anchor="middle">${nowY+i}</text>`;
+    xTicksSvg+=`<line x1="${x}" y1="${(padT+plotH).toFixed(1)}" x2="${x}" y2="${(padT+plotH+3).toFixed(1)}" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`;
+    if(i===0||i===years||i%stepX===0){
+      xLblSvg+=`<text x="${x}" y="${H-6}" font-size="8.5" fill="#8E8E93" text-anchor="middle">${nowY+i}</text>`;
+    }
   }
   const projPts=yrProj.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
   const contribPts=yrContrib.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
-  const areaPath='M '+padL+','+(padT+plotH).toFixed(1)+' L '+yrProj.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' L ')+' L '+(W-padR)+','+(padT+plotH).toFixed(1)+' Z';
-  const chartSvg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin:6px 0 4px">
+  const baseY=(padT+plotH).toFixed(1);
+  const areaPath='M '+padL+','+baseY+' L '+yrProj.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' L ')+' L '+(W-padR)+','+baseY+' Z';
+  const chartSvg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin:6px 0 2px">
     <defs>
       <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#8b5cf6" stop-opacity=".45"/>
-        <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+        <stop offset="0%" stop-color="#8b5cf6" stop-opacity=".42"/>
+        <stop offset="100%" stop-color="#8b5cf6" stop-opacity=".08"/>
       </linearGradient>
     </defs>
     ${gridSvg}
     <path d="${areaPath}" fill="url(#projGrad)"/>
     <polyline points="${contribPts}" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <polyline points="${projPts}" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <line x1="${padL}" y1="${baseY}" x2="${W-padR}" y2="${baseY}" stroke="rgba(255,255,255,.14)" stroke-width="1"/>
+    ${xTicksSvg}
     ${yLblSvg}
     ${xLblSvg}
   </svg>`;
