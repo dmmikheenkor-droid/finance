@@ -252,6 +252,8 @@ button:active{transform:scale(.97)}
 .ds-acc{padding:12px 14px;border-radius:16px;margin-bottom:8px}
 .ds-acc .bank-bal{margin-left:auto}
 .ds-chev{opacity:.55;font-size:18px;margin-left:6px;flex-shrink:0}
+  .cf-recent-row{cursor:pointer}
+.cf-recent-row:active{opacity:.7}
 </style>
 </head>
 <body>
@@ -1430,6 +1432,17 @@ const renderCashflowAccounts=async()=>{
   if(my!==routeSeq)return;
   const countByAcc={};
   cfs.forEach(c=>{countByAcc[c.accountId]=(countByAcc[c.accountId]||0)+1;});
+    const accMap=Object.fromEntries(accounts.map(a=>[a.id,a]));
+  const recent=cfs.slice(0,5);
+  const recentHtml=recent.length?recent.map(c=>{
+    const t=CF_TYPES[c.type]||{label:c.type,emoji:'•',sign:1};
+    const acc=accMap[c.accountId];
+    const sign=t.sign<0?'−':'+';
+    const cls=t.sign<0?'exp':'inc';
+    const title=t.label+(c.ticker?' · '+c.ticker:'');
+    const sub=[acc?.name,fmtDate(c.date),c.comment?String(c.comment).slice(0,45):''].filter(Boolean).join(' · ');
+    return `<div class="op-row cf-recent-row" data-recent-cf="${esc(c.id)}"><div class="op-em">${t.emoji}</div><div class="op-info"><div class="op-name">${esc(title)}</div><div class="op-sub">${esc(sub)}</div></div><div class="op-amt ${cls}">${sign}${fmtMoney(c.amount).replace(/^\+/,'')}</div></div>`;
+  }).join(''):'<p class="muted" style="padding:8px 0">Пока нет операций.</p>';
 
   const accHtml=accounts.map(a=>{
     const bt=bankType(a);
@@ -1504,6 +1517,12 @@ el.classList.add('lp-holding');
       try{window.scrollTo(0,0);}catch(_){}
       renderCashflows();
     });
+  });
+    app.querySelectorAll('[data-recent-cf]').forEach(row=>{
+    row.onclick=()=>{
+      const cf=cfs.find(x=>x.id===row.dataset.recentCf);
+      if(cf) openCashflowDetails(cf,accMap);
+    };
   });
 };
 const renderCashflows=async()=>{
