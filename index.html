@@ -1460,7 +1460,6 @@ const renderCashflows=async()=>{
     </div>`;
   };
 
-  const html=dates.length?dates.map(d=>`<section class="cf-group">...
   const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
 
   app.style.paddingTop='0';
