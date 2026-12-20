@@ -553,15 +553,21 @@ const collectData=async()=>{const data={};for(const s of STORES){let arr=await i
 const downloadJson=async(obj,name)=>{
   const text=JSON.stringify(obj,null,2);
   const blob=new Blob([text],{type:'application/json'});
-  try{
-    const file=new File([blob],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
+  const file=new File([blob],name,{type:'application/json'});
+
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{
       await navigator.share({files:[file],title:name});
       return;
+    }catch(e){
+      if(e&&e.name==='AbortError')return;
+      // если share не сработал (например, NotAllowedError) — не запускаем второе скачивание,
+      // показываем сообщение
+      throw e;
     }
-  }catch(e){
-    if(e&&e.name==='AbortError')return;
   }
+
+  // fallback только для платформ без Web Share API с файлами
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url;a.download=name;a.rel='noopener';
@@ -2052,7 +2058,21 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
   app.querySelector('#pin-disable-form')?.addEventListener('submit',async e=>{e.preventDefault();try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}});
   app.querySelector('#add-acc-btn').onclick=openAddAccountSheet;
   app.querySelectorAll('[data-setacc]').forEach(el=>el.onclick=()=>{const a=accounts.find(x=>x.id===el.dataset.setacc);if(a)openAccountSheet(a);});
-  app.querySelector('#btn-export').onclick=async()=>{suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);const pwd=await modalPrompt('Пароль для шифрования (оставьте пустым — без):',{type:'password',placeholder:'Пароль',okText:'Экспорт'});if(pwd===null){suppressAutoLock=false;return;}if(!pwd&&!(await modalConfirm('Бэкап без шифрования. Продолжить?','Экспорт без пароля'))){suppressAutoLock=false;return;}doExport(pwd||'').catch(ex=>alert('Ошибка: '+ex.message));};
+    app.querySelector('#btn-export').onclick=async()=>{
+    if(window._exportBusy)return;
+    window._exportBusy=true;
+    suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);
+    try{
+      const pwd=await modalPrompt('Пароль для шифрования (оставьте пустым — без):',{type:'password',placeholder:'Пароль',okText:'Экспорт'});
+      if(pwd===null)return;
+      if(!pwd&&!(await modalConfirm('Бэкап без шифрования. Продолжить?','Экспорт без пароля')))return;
+      await doExport(pwd||'');
+    }catch(ex){
+      await modalAlert('Ошибка экспорта: '+ex.message,'OK');
+    }finally{
+      window._exportBusy=false;
+    }
+  };
   app.querySelector('#btn-export-csv').onclick=async()=>{
     try{
       const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
