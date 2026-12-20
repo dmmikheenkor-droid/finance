@@ -1141,7 +1141,150 @@ const positionPnl=p=>{
   const pct=cost>0?(abs/cost*100):0;
   return {abs,pct};
 };
-const openAccountSheet=async acc=>{
+const renderHome=async()=>{
+  showFab(true);
+  const my=routeSeq;
+  const [accounts,positions,cfs,goal,chartMode,reduceMotion,snapshots]=await Promise.all([listAccounts(),listPositions(),listCashflows(),ensureRetirement(),getSetting('homeChart','bar'),getSetting('reduceMotion',false),idbAll('snapshots')]);
+  if(my!==routeSeq)return;
+  document.documentElement.classList.toggle('no-anim',!!reduceMotion);
+
+  let total=0;
+  const withVal=accounts.map(a=>{
+    const val=accountValue(a,cfs,positions);if(a.includeInTotal!==false)total+=val;return {a,val};
+  });
+
+  // Структура портфеля
+  const segMap={};
+  positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
+    const cls=p.assetClass||'other';
+    segMap[cls]=(segMap[cls]||0)+(+p.qty||0)*(+p.currentPrice||0)*100;
+  });
+  let cashTotal=0;
+  accounts.forEach(a=>{
+    if(a.type==='goal'||a.type==='savings')cashTotal+=accountValue(a,cfs,positions);
+    else cashTotal+=Math.max(0,computeCash(a,cfs));
+  });
+  if(cashTotal>0)segMap.cash=(segMap.cash||0)+cashTotal;
+  const segs=Object.keys(segMap).filter(k=>segMap[k]>0).map(k=>({label:k==='cash'?'Деньги / Цели':(CLASS_LABEL[k]||k),value:segMap[k],color:SEG_COLORS[k]||'#64748b'}));
+  const segTotal=segs.reduce((s,x)=>s+x.value,0);
+  const allocBar=segs.length?`<div class="ds-alloc-bar">${segs.map(s=>`<div style="width:${(s.value/segTotal*100).toFixed(1)}%;background:${s.color}"></div>`).join('')}</div>`:'<p class="muted">Нет данных.</p>';
+  const allocDonut=segs.length?donutSvgHtml(segs):'<p class="muted">Нет данных.</p>';
+  const allocLegend=segs.length?`<div class="ds-alloc-legend">${segs.map(s=>`<div class="ds-alloc-item"><span class="ds-alloc-dot" style="background:${s.color}"></span><span class="ds-alloc-name">${esc(s.label)}</span><span class="ds-alloc-pct">${Math.round(s.value/segTotal*100)}%</span></div>`).join('')}</div>`:'';
+  const allocBody=(chartMode==='donut')?allocDonut:allocBar;
+
+  // История (последний и предыдущий снимок)
+  const snapshotsSorted=[...snapshots].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const lastSnap=snapshotsSorted.length?snapshotsSorted[snapshotsSorted.length-1]:null;
+  const prevSnap=snapshotsSorted.length>1?snapshotsSorted[snapshotsSorted.length-2]:null;
+  let heroDeltaHtml='';
+  if(lastSnap&&prevSnap&&(+prevSnap.total||0)>0){
+    const d=(+lastSnap.total||0)-(+prevSnap.total||0);
+    const pct=d/Math.abs(+prevSnap.total)*100;
+    heroDeltaHtml=`<div class="ds-hero-delta ${d<0?'neg':''}">${d>=0?'+':''}${fmtMoneyInt(d)} (${pct>=0?'+':''}${pct.toFixed(1).replace('.',',')}%)</div>`;
+  }
+  let histTile='';
+  if(lastSnap){
+    let dHtml='';
+    if(prevSnap&&(+prevSnap.total||0)>0){
+      const d=(+lastSnap.total||0)-(+prevSnap.total||0);
+      const pct=d/Math.abs(+prevSnap.total)*100;
+      dHtml=`<span class="ds-tile-delta ${d<0?'neg':''}">${pct>=0?'+':''}${pct.toFixed(1).replace('.',',')}%</span>`;
+    }
+    histTile=`<div class="ds-tile-title">История портфеля</div>
+      <div class="ds-tile-row"><span class="ds-tile-sub">${fmtDate(lastSnap.date)}</span>${dHtml}</div>
+      <div class="ds-tile-row"><span class="ds-tile-val">${fmtMoney(lastSnap.total)}</span></div>`;
+  }else{
+    histTile=`<div class="ds-tile-title">История портфеля</div><div class="ds-tile-row"><span class="ds-tile-sub">Нет данных</span></div>`;
+  }
+
+  // Ближайшие выплаты (30 дней)
+  const now=new Date(),in30=new Date(now.getTime()+30*86400000);
+  const up=[];
+  positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
+    const q=+p.qty||0;
+    if(p.assetClass==='bond'&&p.nextCouponDate){
+      const d=parseD(p.nextCouponDate);
+      if(d>=now&&d<=in30){
+        const amt=Math.round(q*(+p.nominal||1000)*((+p.couponRate||0)/100)*((+p.couponPeriodDays||182)/365)*100);
+        up.push({date:p.nextCouponDate,ticker:p.ticker||'?',label:'Купон',amount:amt});
+      }
+    }
+    if(p.assetClass==='stock'&&p.nextDividendDate){
+      const d=parseD(p.nextDividendDate);
+      if(d>=now&&d<=in30){up.push({date:p.nextDividendDate,ticker:p.ticker||'?',label:'Дивиденд',amount:Math.round(q*(+p.lastDividend||0)*100)});}
+    }
+  });
+  up.sort((a,b)=>a.date.localeCompare(b.date));
+  const upSum=up.reduce((s,x)=>s+x.amount,0);
+  const upTile=`<div class="ds-tile-title">Выплаты (30 дн.)</div>
+    <div class="ds-tile-row"><span class="ds-tile-sub">${up.length?esc(up[0].ticker||up[0].label):'Нет выплат'}</span><span class="ds-tile-sub">${up.length?up.length+' шт.':''}</span></div>
+    <div class="ds-tile-row"><span class="ds-tile-val">${up.length?fmtMoney(upSum):'0 ₽'}</span></div>`;
+
+  // Последний импорт
+  const lastImport=accounts.reduce((mx,a)=>a.lastImportAt&&(!mx||a.lastImportAt>mx)?a.lastImportAt:mx,'');
+
+  // Кнопка-глаз (скрыть суммы)
+  const eyeSvg=isHide()
+    ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C7 20 2.7 16.1 1 12c.7-1.6 1.8-3 3.1-4.1"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c5 0 9.3 3.9 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+  // Счета
+  const accHtml=withVal.map(({a,val})=>{
+    const bt=bankType(a);
+    const goalPart=a.goalId?(a.goalId===RET_ID?' · На старость':' · Цель'):'';
+    return `<div class="acc bank-${bt} ds-acc" data-acc="${esc(a.id)}"><div class="bank-emb">${bankLogo(bt)}</div><div class="bank-info"><div class="bank-name">${esc(a.name)}</div><div class="bank-role">${ATYPES[a.type]||''}${goalPart}</div></div><div class="bank-bal">${fmtMoney(val)}</div><span class="ds-chev">›</span></div>`;
+  }).join('')||'<p class="muted">Нет счетов.</p>';
+
+  app.innerHTML=`<header class="ds-home-head"><h1>Главная</h1><button class="ds-eye" id="ds-eye" aria-label="Скрыть суммы">${eyeSvg}</button></header>
+  <section class="ds-hero">
+    <div class="ds-hero-top">
+      <div>
+        <div class="ds-hero-lbl">Стоимость портфеля</div>
+        <div class="ds-hero-val">${fmtMoney(total)}</div>
+        ${lastImport?`<div class="ds-hero-sub">Данные на ${fmtDate(lastImport.slice(0,10))}</div>`:''}
+      </div>
+      <div class="ds-hero-right">
+        ${heroDeltaHtml}
+        <button class="ds-hero-import" id="ds-import-btn">Импорт отчёта</button>
+      </div>
+    </div>
+  </section>
+  <section class="ds-card">
+    <div class="ds-alloc-head"><h3>Структура портфеля</h3>
+      <div class="ds-seg" id="ds-seg">
+        <button class="ds-seg-btn ${chartMode!=='donut'?'active':''}" data-mode="bar">Полоса</button>
+        <button class="ds-seg-btn ${chartMode==='donut'?'active':''}" data-mode="donut">Кольцо</button>
+      </div>
+    </div>
+    ${allocBody}
+    ${allocLegend}
+  </section>
+  <div class="ds-bento">
+    <div class="ds-tile" id="ds-tile-history">${histTile}</div>
+    <div class="ds-tile" id="ds-tile-upcoming">${upTile}</div>
+  </div>
+  <div class="ds-accs-head"><h2 class="ds-accs-title">Счета</h2><span class="ds-accs-count">${accounts.length} активных</span></div>
+  <div>${accHtml}</div>
+  ${nav('#/home')}`;
+
+  app.querySelectorAll('[data-acc]').forEach(el=>el.onclick=async()=>{
+    const a=accounts.find(x=>x.id===el.dataset.acc);if(a)openAccountSheet(a);
+  });
+  app.querySelector('#ds-eye').onclick=async()=>{
+    const v=!isHide();
+    setHideLocal(v);
+    await setSetting('hideAmounts',v);
+    renderHome();
+  };
+  app.querySelectorAll('#ds-seg .ds-seg-btn').forEach(b=>b.onclick=async()=>{
+    await setSetting('homeChart',b.dataset.mode==='donut'?'donut':'bar');
+    renderHome();
+  });
+  app.querySelector('#ds-import-btn').onclick=()=>openImportSheet();
+  app.querySelector('#ds-tile-history').onclick=()=>openHistorySheet();
+  app.querySelector('#ds-tile-upcoming').onclick=()=>openUpcomingSheet();
+};
+  const openAccountSheet=async acc=>{
   const [positions,cfs,goal,schedules]=await Promise.all([
     listPositions(acc.id),listCashflows({accountId:acc.id}),ensureRetirement(),listSchedules(acc.id)
   ]);
