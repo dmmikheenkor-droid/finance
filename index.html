@@ -2056,7 +2056,7 @@ const renderSettings=async()=>{
   const ownerName=await getSetting('ownerName','');
   const pinOn=await isPinEnabled();
   const hide=await isHide();
-const chartMode=await getSetting('homeChart','bar');
+
 const persisted=navigator.storage?.persisted?await navigator.storage.persisted().catch(()=>false):false;
   const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form">
   <input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>
