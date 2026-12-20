@@ -1051,32 +1051,6 @@ const donutSvgHtml=segs=>{
   return `<div class="ds-donut"><svg viewBox="0 0 100 100" width="120" height="120">${circles}</svg></div>`;
 };
 
-const openImportSheet=async()=>{
-  const accounts=await listAccounts();
-  if(!accounts.length){showToast('Сначала добавьте счёт');return;}
-  const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${ATYPES[a.type]||''})</option>`).join('');
-  openSheet(`<h3>Импорт отчёта брокера</h3>
-    <div class="inline-form">
-      <label>Счёт<select id="ds-imp-acc">${accOpts}</select></label>
-      <label class="btn-sec" style="display:block;cursor:pointer;text-align:center">Выбрать XLSX-файл<input type="file" id="ds-imp-file" accept=".xlsx,.xls" style="display:none"></label>
-      <p id="ds-imp-status" class="muted" style="font-size:12px;margin:0"></p>
-    </div>`,
-  body=>{
-    body.querySelector('#ds-imp-file').onchange=async e=>{
-      const f=e.target.files[0];if(!f)return;
-      suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
-      const accId=body.querySelector('#ds-imp-acc').value;
-      const st=body.querySelector('#ds-imp-status');st.textContent='Чтение файла…';
-      try{
-        const ok=await importAlfaFile(accId,f);
-        if(ok){st.textContent='Готово';closeSheet();renderHome();}
-        else st.textContent='Отменено.';
-      }catch(err){st.textContent='Ошибка: '+err.message;}
-      finally{suppressAutoLock=false;}
-    };
-  });
-};
-
 const openHistorySheet=async()=>{
   const snapshots=await idbAll('snapshots');
   const sorted=[...snapshots].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
