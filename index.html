@@ -1051,25 +1051,6 @@ const donutSvgHtml=segs=>{
   return `<div class="ds-donut"><svg viewBox="0 0 100 100" width="120" height="120">${circles}</svg></div>`;
 };
 
-const openHistorySheet=async()=>{
-  const snapshots=await idbAll('snapshots');
-  const sorted=[...snapshots].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  if(!sorted.length){openSheet('<h3>История портфеля</h3><p class="muted">Пока нет снимков. Сделайте импорт отчёта.</p>');return;}
-  let chart='';
-  if(sorted.length>=2){
-    const W=300,H=110,P=10;
-    const vals=sorted.map(s=>+s.total||0);
-    let mn=Math.min(...vals),mx=Math.max(...vals);
-    if(mx===mn){mn-=1;mx+=1;}
-    const pts=sorted.map((s,i)=>{
-      const x=P+(W-2*P)*i/(sorted.length-1);
-      const y=H-P-(((+s.total||0)-mn)/(mx-mn))*(H-2*P);
-      return [x,y];
-    });
-    const poly=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
-    const area='M '+pts[0][0].toFixed(1)+','+(H-P).toFixed(1)+' L '+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L ')+' L '+pts[pts.length-1][0].toFixed(1)+','+(H-P).toFixed(1)+' Z';
-    chart='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;margin:6px 0"><defs><linearGradient id="hgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366F1" stop-opacity=".35"/><stop offset="100%" stop-color="#6366F1" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#hgrad)"/><polyline points="'+poly+'" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
-  }
   const items=[];
   for(let i=sorted.length-1;i>=0;i--){
     const s=sorted[i];
@@ -1085,28 +1066,6 @@ const openHistorySheet=async()=>{
   openSheet(`<h3>История портфеля</h3><div class="inline-form">${chart}${items.join('')}</div>`);
 };
 
-const openUpcomingSheet=async()=>{
-  const positions=await listPositions();
-  const now=new Date(),in30=new Date(now.getTime()+30*86400000);
-  const up=[];
-  positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
-    const q=+p.qty||0;
-    if(p.assetClass==='bond'&&p.nextCouponDate){
-      const d=parseD(p.nextCouponDate);
-      if(d>=now&&d<=in30){
-        const amt=Math.round(q*(+p.nominal||1000)*((+p.couponRate||0)/100)*((+p.couponPeriodDays||182)/365)*100);
-        up.push({date:p.nextCouponDate,ticker:p.ticker||'?',label:'Купон',amount:amt});
-      }
-    }
-    if(p.assetClass==='stock'&&p.nextDividendDate){
-      const d=parseD(p.nextDividendDate);
-      if(d>=now&&d<=in30){up.push({date:p.nextDividendDate,ticker:p.ticker||'?',label:'Дивиденд',amount:Math.round(q*(+p.lastDividend||0)*100)});}
-    }
-  });
-  up.sort((a,b)=>a.date.localeCompare(b.date));
-  const html=up.length?up.map(u=>`<div class="op-row"><div class="op-em">${u.label==='Купон'?'🧾':'💰'}</div><div class="op-info"><div class="op-name">${esc(u.ticker)} — ${u.label}</div><div class="op-sub">${fmtDate(u.date)}</div></div><div class="op-amt inc">${fmtMoney(u.amount)}</div></div>`).join(''):'<p class="muted">Нет выплат в ближайшие 30 дней.</p>';
-  openSheet(`<h3>Ближайшие выплаты (30 дней)</h3><div class="inline-form">${html}</div>`);
-};
 const openImportSheet=async()=>{
   const accounts=await listAccounts();
   if(!accounts.length){showToast('Сначала добавьте счёт');return;}
