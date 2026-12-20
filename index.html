@@ -1451,14 +1451,16 @@ const renderCashflows=async()=>{
         const cls=t.sign<0?'exp':'inc';
     const sign=t.sign<0?'−':'+';
     const amt=`<div class="cf-amt ${cls}">${sign}${fmtMoney(c.amount).replace(/^\+/,'')}</div>`;
-    return `<div class="cf-row" data-cf="${esc(c.id)}">
+        return `<div class="cf-row" data-cf="${esc(c.id)}">
       <div class="cf-inner">
         <div class="cf-ico-wrap">${icoHtml}</div>
         <div class="cf-info"><div class="cf-title">${esc(title)}</div>${sub?`<div class="cf-sub">${esc(sub)}</div>`:''}</div>
         <div class="cf-right">${amt}${priceHtml}</div>
       </div>
     </div>`;
-};
+  };
+
+  const html=dates.length?dates.map(d=>`<section class="cf-group">...
   const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
 
   app.style.paddingTop='0';
