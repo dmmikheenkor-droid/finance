@@ -1002,7 +1002,7 @@ okBtn.disabled=!canOk;
 const renderHome=async()=>{
   showFab(true);
   const my=routeSeq;
-  const [accounts,positions,cfs,goal,chartMode,reduceMotion]=await Promise.all([listAccounts(),listPositions(),listCashflows(),ensureRetirement(),getSetting('homeChart','bar'),getSetting('reduceMotion',false)]);
+    const [accounts,positions,cfs,goal,chartMode,reduceMotion,snapshots]=await Promise.all([listAccounts(),listPositions(),listCashflows(),ensureRetirement(),getSetting('homeChart','bar'),getSetting('reduceMotion',false),idbAll('snapshots')]);
    if(my!==routeSeq)return;
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
   let total=0;
