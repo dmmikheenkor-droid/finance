@@ -1051,22 +1051,7 @@ const donutSvgHtml=segs=>{
   return `<div class="ds-donut"><svg viewBox="0 0 100 100" width="120" height="120">${circles}</svg></div>`;
 };
 
-  const items=[];
-  for(let i=sorted.length-1;i>=0;i--){
-    const s=sorted[i];
-    const prev=i>0?sorted[i-1]:null;
-    let deltaHtml='';
-    if(prev){
-      const d=(+s.total||0)-(+prev.total||0);
-      const pct=(+prev.total)?(d/Math.abs(+prev.total)*100):0;
-      deltaHtml='<div style="font-size:12px;margin-top:2px;color:'+(d>=0?'var(--ok)':'var(--red)')+'">'+(d>=0?'+':'')+fmtMoneyInt(d)+' ('+(pct>=0?'+':'')+pct.toFixed(1).replace('.',',')+'%)</div>';
-    }
-    items.push('<div class="op-row"><div class="op-info"><div class="op-name">'+fmtDate(s.date)+'</div>'+(prev?'':'<div class="op-sub">Первый снимок</div>')+'</div><div style="text-align:right;flex-shrink:0"><div class="op-amt">'+fmtMoney(s.total)+'</div>'+deltaHtml+'</div></div>');
-  }
-  openSheet(`<h3>История портфеля</h3><div class="inline-form">${chart}${items.join('')}</div>`);
-};
-
-const openImportSheet=async()=>{
+  const openImportSheet=async()=>{
   const accounts=await listAccounts();
   if(!accounts.length){showToast('Сначала добавьте счёт');return;}
   const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${ATYPES[a.type]||''})</option>`).join('');
