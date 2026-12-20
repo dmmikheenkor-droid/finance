@@ -953,6 +953,11 @@ okBtn.disabled=!canOk;
   document.addEventListener('keydown',window._pcKeyHandler);
 
   renderDots();updateButtons();
+    getSetting('ownerName','').then(n=>{
+    if(!n)return;
+    const b=app.querySelector('#pc-brand'), nm=app.querySelector('#pc-brand-name');
+    if(b&&nm){nm.textContent=n;b.style.display='';}
+  });
     app.querySelector('#pc-forgot').onclick=async()=>{
     const hasPhrase=!!(localStorage.getItem('phraseHash')||await getSetting('phraseHash',null));
     if(!hasPhrase){alert('Контрольная фраза не задана. Отключите PIN и включите заново с фразой в Настройках (после разблокировки).');return;}
@@ -2019,7 +2024,7 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
   };
   app.querySelector('#reduce-motion').onchange=async e=>{await setSetting('reduceMotion',e.target.checked);document.documentElement.classList.toggle('no-anim',e.target.checked);};
   app.querySelector('#chart-mode').onchange=async e=>{await setSetting('homeChart',e.target.checked?'donut':'bar');};
-    {const _o=app.querySelector('#owner-name');if(_o)_o.onchange=async e=>{await setSetting('ownerName',String(e.target.value||'').trim());};}
+    {const _o=app.querySelector('#owner-name');if(_o){const sv=async()=>{await setSetting('ownerName',String(_o.value||'').trim());};_o.oninput=sv;_o.onchange=sv;}};
       app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
   app.querySelector('#btn-warm-cache').onclick=async e=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
   app.querySelector('#pin-set-form')?.addEventListener('submit',async e=>{
