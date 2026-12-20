@@ -533,8 +533,20 @@ const verifyPhrase=async phrase=>{
 };
 
 // Backup
-const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
-const unb64=s=>{const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;};
+const b64=buf=>{
+  const bytes=new Uint8Array(buf);
+  let binary='';
+  const chunk=8192;
+  for(let i=0;i<bytes.length;i+=chunk){
+    binary+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+  }
+  return btoa(binary);
+};
+const unb64=s=>{
+  const bin=atob(s),a=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return a;
+};
 const encryptBackup=async(plain,pwd)=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(plain));return {meta:{format:'finance-pwa-backup-enc',schemaVersion:3,createdAt:new Date().toISOString(),kdf:'PBKDF2-SHA256',iterations:100000,salt:bufToHex(salt),iv:bufToHex(iv)},ciphertext:b64(ct)};};
 const decryptBackup=async(obj,pwd)=>{const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:hexToBuf(obj.meta.salt),iterations:obj.meta.iterations||100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:hexToBuf(obj.meta.iv)},key,unb64(obj.ciphertext));return new TextDecoder().decode(plain);};
 const collectData=async()=>{const data={};for(const s of STORES){let arr=await idbAll(s);if(s==='settings')arr=arr.filter(x=>!/^pin/.test(x.key));data[s]=arr;}return data;};
@@ -865,10 +877,10 @@ const renderPinLock=onUnlock=>{
   const pinLen=savedLen>=4&&savedLen<=8?savedLen:0;
 
     app.innerHTML=`<div class="passcode-screen" id="pc-screen">
-        <div class="pc-brand" id="pc-brand" style="display:none">
-      <div class="pc-brand-ico"><img src="icons/icon-180.png" alt=""></div>
-      <span class="pc-brand-name" id="pc-brand-name"></span>
-    </div>
+        <div class="pc-brand" id="pc-brand">
+  <div class="pc-brand-ico"><img src="icons/icon-180.png" alt=""></div>
+  <span class="pc-brand-name" id="pc-brand-name" style="display:none"></span>
+</div>
     <div class="passcode-top">
       <div class="passcode-title">Введите код </div>
       <div class="passcode-dots" id="pc-dots"></div>
@@ -953,11 +965,12 @@ okBtn.disabled=!canOk;
   document.addEventListener('keydown',window._pcKeyHandler);
 
   renderDots();updateButtons();
-    getSetting('ownerName','').then(n=>{
-    if(!n)return;
-    const b=app.querySelector('#pc-brand'), nm=app.querySelector('#pc-brand-name');
-    if(b&&nm){nm.textContent=n;b.style.display='';}
-  });
+   getSetting('ownerName','').then(n=>{
+  const nm=app.querySelector('#pc-brand-name');
+  if(!nm)return;
+  if(n){nm.textContent=n;nm.style.display='';}
+  else{nm.style.display='none';}
+});
     app.querySelector('#pc-forgot').onclick=async()=>{
     const hasPhrase=!!(localStorage.getItem('phraseHash')||await getSetting('phraseHash',null));
     if(!hasPhrase){alert('Контрольная фраза не задана. Отключите PIN и включите заново с фразой в Настройках (после разблокировки).');return;}
