@@ -2054,6 +2054,7 @@ const renderSettings=async()=>{
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
     const accHtml=accounts.map(a=>`<div class="op-row" data-setacc="${esc(a.id)}"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${ATYPES[a.type]||''}${a.goalId?' · '+(a.goalId===RET_ID?'На старость':'Цель'):''}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
   const ownerName=await getSetting('ownerName','');
+  const pinOn=await isPinEnabled();
   const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form">
   <input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>
   <input name="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Повторите PIN" required>
