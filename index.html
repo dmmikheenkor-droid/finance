@@ -1802,22 +1802,50 @@ const renderForecast=async()=>{
     rows.push(`<div class="op-row"><div class="op-info"><div class="op-name">${y}</div></div><div class="op-amt inc">${fmtMoney(allAnnual*Math.pow(1+rr,i))}/год</div></div>`);
   }
 
-  const linkedBreakdown=vals.map(x=>`<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`).join('');
-  app.innerHTML=`<header class="top"><h1>Прогноз</h1></header>
-  <section class="card"><h3>Цель «На старость»</h3>
-    <div class="value">${fmtMoney(projectedFV)}</div>
+  const LINK_COLORS=['#6366f1','#14b8a6','#8b5cf6','#f59e0b','#ef4444','#10b981','#a78bfa','#fb7185','#0ea5e9','#f43f5e'];
+const linkedBreakdown=vals.map((x,i)=>{
+  const col=LINK_COLORS[i%LINK_COLORS.length];
+  return `<div class="op-sub" style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0"></span><span style="flex:1;color:var(--muted)">${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`;
+}).join('');
+    // SVG-график 2026–2040: прогноз и цель
+  const yrVals=[];
+  for(let i=0;i<=years;i++){
+    let sum=0;
+    for(const x of vals){
+      const g2={...goal,targetYear:nowY+i};
+      const fc2=forecastAccount(x.a,g2,positions,schedules.filter(s=>s.accountId===x.a.id),cfs);
+      sum+=fc2.fv;
+    }
+    yrVals.push(sum);
+  }
+  const chartW=300,chartH=140,padX=10,padY=14;
+  const maxVal=Math.max(projectedFV,reqCapKop,...yrVals,1);
+  const minVal=Math.min(0,...yrVals);
+  const xOf=i=>padX+(chartW-2*padX)*i/Math.max(1,years);
+  const yOf=v=>padY+(chartH-2*padY)*(1-(v-minVal)/((maxVal-minVal)||1));
+  const projPts=yrVals.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
+  const targetY=yOf(reqCapKop).toFixed(1);
+  const targetLine=reqCapKop>0?`<path d="M ${padX},${targetY} L ${chartW-padX},${targetY}" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>`:'';
+  const midY=nowY+Math.floor(years/2);
+  const chartSvg=`<svg viewBox="0 0 ${chartW} ${chartH}" style="width:100%;height:auto;display:block;margin:10px 0 4px">${targetLine}<polyline points="${projPts}" fill="none" stroke="#818cf8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="${padX}" y="${chartH-2}" font-size="9" fill="var(--muted)">${nowY}</text><text x="${chartW/2}" y="${chartH-2}" font-size="9" fill="var(--muted)" text-anchor="middle">${midY}</text><text x="${chartW-padX}" y="${chartH-2}" font-size="9" fill="var(--muted)" text-anchor="end">${nowY+years}</text></svg>`;
+      app.innerHTML=`<header class="top"><h1>Прогноз</h1></header>
+  <section class="ds-card">
+    <h3 style="margin:0 0 10px;font-size:13px;color:var(--muted)">Цель «На старость»</h3>
+    <div class="value" style="font-size:28px;font-weight:700;margin:0">${fmtMoney(projectedFV)}</div>
     <div class="muted" style="font-size:12px;margin-top:4px">Прогноз капитала к ${goal.targetYear}${goal.realTerms?' (в сегодняшних ₽)':''}</div>
-    <div class="op-sub" style="margin-top:8px">Текущий капитал цели: ${fmtMoney(currentTotal)} из ${fmtMoney(reqCapKop)}</div>
-    <div class="prog ${progCap>=100?'':progCap>=70?'mid':'bad'}"><div style="width:${progCap}%"></div></div> ${linkedBreakdown?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)"><div class="muted" style="font-size:12px;margin-bottom:6px">Вклад счетов</div>${linkedBreakdown}</div>`:''}
-    <div class="op-sub" style="margin-top:8px">Пассивный доход (оценка): ${fmtMoney(monthlyIncome)}/мес из ${fmtMoney(targetMonthKop)}/мес</div>
+    <div class="op-sub" style="margin-top:10px">Текущий капитал цели: ${fmtMoney(currentTotal)} из ${fmtMoney(reqCapKop)}</div>
+    <div class="prog ${progCap>=100?'':progCap>=70?'mid':'bad'}"><div style="width:${progCap}%"></div></div>
+    ${linkedBreakdown?`<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div class="muted" style="font-size:12px;margin-bottom:6px">Вклад счетов</div>${linkedBreakdown}</div>`:''}
+    <div class="op-sub" style="margin-top:10px">Пассивный доход (оценка): ${fmtMoney(monthlyIncome)}/мес из ${fmtMoney(targetMonthKop)}/мес</div>
     <div class="prog ${progInc>=100?'':progInc>=70?'mid':'bad'}"><div style="width:${progInc}%"></div></div>
-    <div class="op-sub" style="margin-top:8px">Нужно откладывать: ${fmtMoney(needMonthly)}/мес (при доходности ${goal.expectedReturn}%${goal.realTerms?', инфляции '+goal.inflation+'%':''})</div>
-    <button class="btn-sec" id="edit-ret" style="width:100%;margin-top:12px">Настроить цель</button>
-    <button class="btn-sec" id="link-acc" style="width:100%;margin-top:8px">Привязать счета (${linked.length})</button>
+    <div class="op-sub" style="margin-top:10px">Нужно откладывать: ${fmtMoney(needMonthly)}/мес (при доходности ${goal.expectedReturn}%${goal.realTerms?', инфляции '+goal.inflation+'%':''})</div>
+    ${chartSvg}
+    <div style="display:flex;gap:14px;font-size:11px;color:var(--muted);margin:2px 0 8px"><span><span style="display:inline-block;width:12px;height:2.5px;background:#818cf8;vertical-align:middle;border-radius:2px"></span> Прогноз</span><span><span style="display:inline-block;width:12px;height:0;border-top:2px dashed #fb7185;vertical-align:middle"></span> Цель</span></div>
+    <div class="row" style="margin-top:10px"><button class="btn-sec" id="edit-ret">Настроить цель</button><button class="btn-sec" id="link-acc">Привязать счета (${linked.length})</button></div>
   </section>
-  <section class="card"><h3>Свои цели</h3>${customHtml}<button class="btn-sec" id="add-goal" style="width:100%;margin-top:10px">+ Добавить цель</button></section>
-  <section class="card"><h3>Плановые пополнения</h3><div id="sched-list"></div><button class="btn-sec" id="add-sched" style="width:100%;margin-top:10px">+ Добавить пополнение</button></section>
-  <section class="card"><h3>Прогноз пассивного дохода</h3>${rows.join('')}</section>
+  <section class="ds-card"><h3>Свои цели</h3>${customHtml}<button class="btn-sec" id="add-goal" style="width:100%;margin-top:10px">+ Добавить цель</button></section>
+  <section class="ds-card"><h3>Плановые пополнения</h3><div id="sched-list"></div><button class="btn-sec" id="add-sched" style="width:100%;margin-top:10px">+ Добавить пополнение</button></section>
+  <section class="ds-card"><h3>Прогноз пассивного дохода</h3>${rows.join('')}</section>
   ${nav('#/forecast')}`;
 
   app.querySelector('#edit-ret').onclick=()=>{
