@@ -1407,14 +1407,15 @@ const renderCashflows=async()=>{
       sub=qtyLabel(c,pos);
       const pr=(+c.price||0);
       if(pr>0)priceHtml=`<div class="cf-price">${fmtMoneyInt(Math.round(pr*100))}</div>`;
-    }else if(c.type==='fee'){
+       }else if(c.type==='fee'){
       icoHtml=`<div class="cf-ico"><img src="icons/issuers/Commission.png" alt=""></div>`;
       title='Комиссия брокера за сделку';
       sub=cleanAssetName(issuer||'');
       const comm=String(c.comment||'');
       const m=comm.match(/Комисси[^\n:]*:\s*(.+)$/i);
       if(m&&m[1])sub=cleanAssetName(m[1]);
-    }else if(c.type==='coupon'||c.type==='dividend'){
+    }
+    else if(c.type==='coupon'||c.type==='dividend'){
       if(!pos)pos=findPosByText(c.comment)||findPosByText(issuer)||null;
       const cleanPos=pos?{...pos,name:cleanAssetName(pos.name)}:null;
       let iss=cleanPos?cleanAssetName(cleanPos.name||cleanPos.ticker||''):cleanAssetName(issuer||'');
@@ -1447,7 +1448,7 @@ const renderCashflows=async()=>{
       const comm=String(c.comment||'').trim();
       sub=[acc?.name,comm].filter(Boolean).join(' · ');
     }
-    const cls=t.sign<0?'exp':'inc';
+        const cls=t.sign<0?'exp':'inc';
     const sign=t.sign<0?'−':'+';
     const amt=`<div class="cf-amt ${cls}">${sign}${fmtMoney(c.amount).replace(/^\+/,'')}</div>`;
     return `<div class="cf-row" data-cf="${esc(c.id)}">
@@ -1457,7 +1458,6 @@ const renderCashflows=async()=>{
         <div class="cf-right">${amt}${priceHtml}</div>
       </div>
     </div>`;
-  };
 
   const html=dates.length?dates.map(d=>`<section class="cf-group"><div class="cf-date">${esc(fmtDateFull(d))}</div>${groups.get(d).map(renderRow).join('')}</section>`).join(''):'<p class="muted" style="padding:12px 0">Пока нет движений.</p>';
 
