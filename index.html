@@ -216,8 +216,8 @@ button:active{transform:scale(.97)}
 <script>
 (() => {
 'use strict';
-const DB_NAME='finance_pwa',DB_VERSION=4;
-const STORES=['accounts','positions','cashflows','goals','depositSchedules','settings'];
+const DB_NAME='finance_pwa',DB_VERSION=5;
+const STORES=['accounts','positions','cashflows','goals','depositSchedules','settings','snapshots'];
 const OLD_STORES=['accounts','categories','transactions','recurringPayments','budgets','loans','creditCards','debts'];
 const app=document.getElementById('app'),fab=document.getElementById('fab'),sheetOv=document.getElementById('sheet-ov'),sheetBody=document.getElementById('sheet-body');
 let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false,routeSeq=0,cfAccountId=null;
@@ -257,6 +257,11 @@ const openDB=()=>dbPromise||(dbPromise=new Promise((res,rej)=>{
           }
           c.continue();
         };
+      }
+    }
+        if(old<5){
+      if(!db.objectStoreNames.contains('snapshots')){
+        db.createObjectStore('snapshots',{keyPath:'id'});
       }
     }
   };
@@ -714,7 +719,17 @@ const sanitizeItem=(store,item)=>{
       createdAt:toIso(get('createdAt'))||nowIso,
     };
   }
-
+  if(store==='snapshots'){
+    const id=toStr(get('id')||get('date')||'',40);
+    if(!DATE_RE.test(id))throw new Error('Некорректная дата снимка');
+    return {
+      id,
+      date:toDate(get('date'))||id,
+      total:Math.round(toNum(get('total'),0)),
+      updatedAt:toIso(get('updatedAt'))||nowIso,
+      createdAt:toIso(get('createdAt'))||nowIso,
+    };
+  }
   throw new Error('Неизвестное хранилище');
 };
 const importBackupFile=async file=>{
@@ -1007,6 +1022,39 @@ const renderHome=async()=>{
   if(cashTotal>0)segMap.cash=(segMap.cash||0)+cashTotal;
   const segs=Object.keys(segMap).filter(k=>segMap[k]>0).map(k=>({label:k==='cash'?'Деньги / Цели':(CLASS_LABEL[k]||k),value:segMap[k],color:SEG_COLORS[k]||'#64748b'}));
   const chartHtml=chartMode==='donut'?donutChartHtml(segs):barChartHtml(segs);
+    const snapshotsSorted=[...snapshots].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  let historyHtml='';
+  if(snapshotsSorted.length){
+    let histChart='';
+    if(snapshotsSorted.length>=2){
+      const W=300,H=110,P=10;
+      const vals=snapshotsSorted.map(s=>+s.total||0);
+      let mn=Math.min(...vals),mx=Math.max(...vals);
+      if(mx===mn){mn-=1;mx+=1;}
+      const pts=snapshotsSorted.map((s,i)=>{
+        const x=P+(W-2*P)*i/(snapshotsSorted.length-1);
+        const y=H-P-(((+s.total||0)-mn)/(mx-mn))*(H-2*P);
+        return [x,y];
+      });
+      const poly=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+      const area='M '+pts[0][0].toFixed(1)+','+(H-P).toFixed(1)+' L '+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L ')+' L '+pts[pts.length-1][0].toFixed(1)+','+(H-P).toFixed(1)+' Z';
+      const dots=pts.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2" fill="#C7C7CC"/>').join('');
+      histChart='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;margin-top:6px"><defs><linearGradient id="hgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366F1" stop-opacity=".35"/><stop offset="100%" stop-color="#6366F1" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#hgrad)"/><polyline points="'+poly+'" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+dots+'</svg>';
+    }
+    const listItems=[];
+    for(let i=snapshotsSorted.length-1;i>=0;i--){
+      const s=snapshotsSorted[i];
+      const prev=i>0?snapshotsSorted[i-1]:null;
+      let deltaHtml='';
+      if(prev){
+        const d=(+s.total||0)-(+prev.total||0);
+        const pct=(+prev.total)?(d/Math.abs(+prev.total)*100):0;
+        deltaHtml='<div style="font-size:12px;margin-top:2px;color:'+(d>=0?'var(--ok)':'var(--red)')+'">'+(d>=0?'+':'')+fmtMoneyInt(d)+' ('+(pct>=0?'+':'')+pct.toFixed(1).replace('.',',')+'%)</div>';
+      }
+      listItems.push('<div class="op-row"><div class="op-info"><div class="op-name">'+fmtDate(s.date)+'</div>'+(prev?'':'<div class="op-sub">Первый снимок</div>')+'</div><div style="text-align:right;flex-shrink:0"><div class="op-amt">'+fmtMoney(s.total)+'</div>'+deltaHtml+'</div></div>');
+    }
+    historyHtml=histChart+'<div style="max-height:220px;overflow-y:auto;margin-top:8px">'+listItems.join('')+'</div>';
+  }
   // Upcoming 30d
   const now=new Date(),in30=new Date(now.getTime()+30*86400000),today=dateStr(now);const up=[];
   positions.filter(p=>!p.deletedAt&&(+p.qty||0)>0).forEach(p=>{
@@ -1032,7 +1080,8 @@ const renderHome=async()=>{
   }).join('')||'<p class="muted">Нет счетов.</p>';
   app.innerHTML=`<header class="top"><h1>Главная</h1></header>
     <section class="hero"><div class="hero-lbl">Стоимость портфеля</div><div class="hero-val">${fmtMoney(total)}</div>${lastImport?`<div style="font-size:11px;opacity:.75;margin-top:6px">Данные на ${fmtDate(lastImport.slice(0,10))}</div>`:''}</section>
-  <section class="card"><h3>Структура портфеля</h3>${chartHtml}</section>
+    <section class="card"><h3>Структура портфеля</h3>${chartHtml}</section>
+  ${historyHtml?`<section class="card"><h3>История портфеля</h3>${historyHtml}</section>`:''}
   <section class="card"><h3>Ближайшие выплаты (30 дней)</h3>${upHtml}</section>
   <section><h2 class="sec-title">Счета</h2>${accHtml}</section>
   ${nav('#/home')}`;
@@ -1921,7 +1970,11 @@ async function importAlfaFile(accountId,file){
   acc.lastImportAt=nowIso;
   acc.updatedAt=nowIso;
   await idbPut('accounts',acc);
-
+  const [allAccs,allPos,allCfs]=await Promise.all([listAccounts(),listPositions(),listCashflows()]);
+  let totalNow=0;
+  allAccs.forEach(a=>{if(a.includeInTotal!==false)totalNow+=accountValue(a,allCfs,allPos);});
+  const todayStr=dateStr(new Date());
+  await idbPut('snapshots',{id:todayStr,date:todayStr,total:totalNow,updatedAt:nowIso,createdAt:nowIso});
   const lines=[
     'Импорт завершён:',
     '• Позиции: +'+posAdded+' новых, обновлено '+posUpdated+(posZeroed?', обнулено '+posZeroed:''),
@@ -1995,8 +2048,8 @@ const issIconHtml=p=>{
   
 const renderSettings=async()=>{
   showFab(false);
-  const my=routeSeq;
-  const [accounts,pinOn,hide,persisted,chartMode,reduceMotion]=await Promise.all([listAccounts(),isPinEnabled(),isHide(),navigator.storage?.persisted?navigator.storage.persisted().catch(()=>false):false,getSetting('homeChart','bar'),getSetting('reduceMotion',false)]);
+    const my=routeSeq;
+  const [accounts,positions,cfs,goal,chartMode,reduceMotion,snapshots]=await Promise.all([listAccounts(),listPositions(),listCashflows(),ensureRetirement(),getSetting('homeChart','bar'),getSetting('reduceMotion',false),idbAll('snapshots')]);
   if(my!==routeSeq)return;
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
     const accHtml=accounts.map(a=>`<div class="op-row" data-setacc="${esc(a.id)}"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${ATYPES[a.type]||''}${a.goalId?' · '+(a.goalId===RET_ID?'На старость':'Цель'):''}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
