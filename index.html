@@ -2132,9 +2132,23 @@ async function parseVtbWorkbook(file){
 
   return out;
 }  
- 
+
+async function parseBrokerWorkbook(file){
+  await ensureXlsx();
+  const data=await file.arrayBuffer();
+  const wb=XLSX.read(data,{type:'array',cellDates:true});
+  const names=wb.SheetNames;
+  if(names.some(n=>/Динамика позиций/i.test(n)))return parseAlfaWorkbook(file);
+  for(const sn of names){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
+    const t=rows.slice(0,80).map(r=>r.map(c=>String(c||'')).join(' ')).join('\n');
+    if(/Отчет Банка ВТБ|brokerage_report|ВТБ \(ПАО\)/i.test(t))return parseVtbWorkbook(file);
+  }
+  throw new Error('Неизвестный формат отчёта. Поддерживаются: Альфа-Брокер (XLSX), ВТБ (XLSX).');
+}
+  
 async function importAlfaFile(accountId,file){
-  const parsed=await parseAlfaWorkbook(file);
+    const parsed=await parseBrokerWorkbook(file);
   if(!parsed.positions.length&&!parsed.cashflows.length)throw new Error('В отчёте не найдено позиций и движений');
   const acc=await idbGet('accounts',accountId);
   if(!acc)throw new Error('Счёт не найден');
@@ -2278,7 +2292,7 @@ const persisted=navigator.storage?.persisted?await navigator.storage.persisted()
   ${persisted?'':'<button id="btn-persist" class="btn-sec" style="margin-top:8px">Запросить постоянное</button>'}</div>
   <div class="card"><h3>📶 Офлайн-кэш</h3><details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика</summary><p id="offline-status" class="muted" style="font-size:12px;margin-top:6px">Проверка…</p></details><button id="btn-warm-cache" class="btn-sec" style="margin-top:8px">Обновить офлайн-кэш</button></div>
   <div class="card"><h3>💼 Счета</h3>${accHtml}<button id="add-acc-btn" class="btn-sec" style="margin-top:12px;width:100%">+ Добавить счёт</button></div>
-  <div class="card"><h3>📥 Импорт отчёта Альфа</h3>
+  <div class="card"><h3>📥 Импорт отчёта брокера</h3>
   <p class="muted" style="font-size:12px">Выберите счёт и XLSX-файл отчёта брокера.</p>
   <select id="imp-acc" style="margin-top:8px">${accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${ATYPES[a.type]||''})</option>`).join('')}</select>
   <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Выбрать XLSX-файл<input type="file" id="imp-file" accept=".xlsx,.xls" style="display:none"></label>
