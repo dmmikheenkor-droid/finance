@@ -1807,27 +1807,62 @@ const linkedBreakdown=vals.map((x,i)=>{
   const col=LINK_COLORS[i%LINK_COLORS.length];
   return `<div class="op-sub" style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0"></span><span style="flex:1;color:var(--muted)">${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`;
 }).join('');
-    // SVG-график 2026–2040: прогноз и цель
-  const yrVals=[];
+      // SVG-график 2026–2040 (с сеткой, осями, заливкой): прогноз + взносы
+  const yrProj=[],yrContrib=[];
   for(let i=0;i<=years;i++){
-    let sum=0;
+    let sumFv=0,sumDep=0;
     for(const x of vals){
       const g2={...goal,targetYear:nowY+i};
       const fc2=forecastAccount(x.a,g2,positions,schedules.filter(s=>s.accountId===x.a.id),cfs);
-      sum+=fc2.fv;
+      sumFv+=fc2.fv;
+      sumDep+=x.val + fc2.depM*12*i;
     }
-    yrVals.push(sum);
+    yrProj.push(sumFv);
+    yrContrib.push(sumDep);
   }
-  const chartW=300,chartH=140,padX=10,padY=14;
-  const maxVal=Math.max(projectedFV,reqCapKop,...yrVals,1);
-  const minVal=Math.min(0,...yrVals);
-  const xOf=i=>padX+(chartW-2*padX)*i/Math.max(1,years);
-  const yOf=v=>padY+(chartH-2*padY)*(1-(v-minVal)/((maxVal-minVal)||1));
-  const projPts=yrVals.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
-  const targetY=yOf(reqCapKop).toFixed(1);
-  const targetLine=reqCapKop>0?`<path d="M ${padX},${targetY} L ${chartW-padX},${targetY}" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>`:'';
-  const midY=nowY+Math.floor(years/2);
-  const chartSvg=`<svg viewBox="0 0 ${chartW} ${chartH}" style="width:100%;height:auto;display:block;margin:10px 0 4px">${targetLine}<polyline points="${projPts}" fill="none" stroke="#818cf8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="${padX}" y="${chartH-2}" font-size="9" fill="var(--muted)">${nowY}</text><text x="${chartW/2}" y="${chartH-2}" font-size="9" fill="var(--muted)" text-anchor="middle">${midY}</text><text x="${chartW-padX}" y="${chartH-2}" font-size="9" fill="var(--muted)" text-anchor="end">${nowY+years}</text></svg>`;
+  const niceStep=(mx,n)=>{const raw=mx/n;const mag=Math.pow(10,Math.floor(Math.log10(raw||1)));const norm=raw/mag;const step=(norm<=1?1:norm<=2?2:norm<=5?5:10)*mag;return step||1;};
+  const yMaxRaw=Math.max(...yrProj,...yrContrib,1);
+  const stepY=niceStep(yMaxRaw,4);
+  const yMax=Math.ceil(yMaxRaw/stepY)*stepY;
+  const yTicks=[];for(let v=0;v<=yMax+stepY/2;v+=stepY)yTicks.push(v);
+  const fmtAxis=v=>{
+    if(isHide())return '';
+    const r=v/100;
+    if(r>=1e6)return (r/1e6).toFixed(r%1e6===0?0:1).replace('.',',')+' млн';
+    if(r>=1e3)return Math.round(r/1e3)+' тыс';
+    return Math.round(r).toString();
+  };
+  const W=340,H=172,padL=40,padR=10,padT=10,padB=22;
+  const plotW=W-padL-padR,plotH=H-padT-padB;
+  const xOf=i=>padL+plotW*i/Math.max(1,years);
+  const yOf=v=>padT+plotH*(1-(v/yMax));
+  let gridSvg='',yLblSvg='',xLblSvg='';
+  yTicks.forEach(v=>{
+    const y=yOf(v).toFixed(1);
+    gridSvg+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`;
+    yLblSvg+=`<text x="${padL-6}" y="${(+y+3).toFixed(1)}" font-size="8.5" fill="#8E8E93" text-anchor="end">${fmtAxis(v)}</text>`;
+  });
+  for(let i=0;i<=years;i++){
+    const x=xOf(i).toFixed(1);
+    xLblSvg+=`<text x="${x}" y="${H-6}" font-size="7.5" fill="#8E8E93" text-anchor="middle">${nowY+i}</text>`;
+  }
+  const projPts=yrProj.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
+  const contribPts=yrContrib.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
+  const areaPath='M '+padL+','+(padT+plotH).toFixed(1)+' L '+yrProj.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' L ')+' L '+(W-padR)+','+(padT+plotH).toFixed(1)+' Z';
+  const chartSvg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin:6px 0 4px">
+    <defs>
+      <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#8b5cf6" stop-opacity=".45"/>
+        <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${gridSvg}
+    <path d="${areaPath}" fill="url(#projGrad)"/>
+    <polyline points="${contribPts}" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="${projPts}" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${yLblSvg}
+    ${xLblSvg}
+  </svg>`;
       app.innerHTML=`<header class="top"><h1>Прогноз</h1></header>
   <section class="ds-card">
     <h3 style="margin:0 0 10px;font-size:13px;color:var(--muted)">Цель «На старость»</h3>
