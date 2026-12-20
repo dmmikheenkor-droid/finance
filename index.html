@@ -2001,33 +2001,7 @@ const renderSettings=async()=>{
   <p id="imp-status" class="muted" style="font-size:12px;margin-top:8px"></p></div>
   <div class="card"><h3>💾 Бэкап</h3><button id="btn-export" class="btn-sec" style="width:100%">Экспорт JSON</button>
     <button id="btn-export-csv" class="btn-sec" style="width:100%;margin-top:8px">Экспорт CSV (движения)</button>
-      app.querySelector('#btn-export-csv').onclick=async()=>{
-    try{
-      const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
-      const accMap=Object.fromEntries(accounts.map(a=>[a.id,a.name]));
-      const head=['Дата','Счёт','Тип','Сумма','Комментарий','Тикер','ISIN','Кол-во','Цена'];
-      const escCsv=v=>{const s=String(v==null?'':v).replace(/"/g,'""');return /[",\n;]/.test(s)?'"'+s+'"':s;};
-      const lines=[head.join(';')].concat(cfs.map(c=>[
-        c.date||'',accMap[c.accountId]||'',c.type||'',
-        ((+c.amount||0)/100).toFixed(2).replace('.',','),
-        c.comment||'',c.ticker||'',c.isin||'',
-        c.qty!=null?String(c.qty):'',c.price!=null?String(c.price):''
-      ].map(escCsv).join(';')));
-      const csv='\ufeff'+lines.join('\r\n');
-      const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-      const name='finance-cashflows-'+dateStr(new Date())+'.csv';
-      try{
-        const file=new File([blob],name,{type:'text/csv'});
-        if(navigator.canShare&&navigator.canShare({files:[file]})){
-          await navigator.share({files:[file],title:name});return;
-        }
-      }catch(e){if(e&&e.name==='AbortError')return;}
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';
-      document.body.appendChild(a);a.click();a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),10000);
-    }catch(ex){showToast('Ошибка CSV: '+ex.message);}
-  };
+  
   <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label></div>
     <div class="card" style="margin-top:16px"><h3>⚠ Опасная зона</h3>
     <button id="btn-reset-all" class="btn-mini" style="width:100%;padding:12px">Сбросить все данные</button>
@@ -2061,7 +2035,34 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
   app.querySelector('#add-acc-btn').onclick=openAddAccountSheet;
   app.querySelectorAll('[data-setacc]').forEach(el=>el.onclick=()=>{const a=accounts.find(x=>x.id===el.dataset.setacc);if(a)openAccountSheet(a);});
   app.querySelector('#btn-export').onclick=async()=>{suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);const pwd=await modalPrompt('Пароль для шифрования (оставьте пустым — без):',{type:'password',placeholder:'Пароль',okText:'Экспорт'});if(pwd===null){suppressAutoLock=false;return;}if(!pwd&&!(await modalConfirm('Бэкап без шифрования. Продолжить?','Экспорт без пароля'))){suppressAutoLock=false;return;}doExport(pwd||'').catch(ex=>alert('Ошибка: '+ex.message));};
-    app.querySelector('#btn-import').onchange=async e=>{
+  app.querySelector('#btn-export-csv').onclick=async()=>{
+    try{
+      const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
+      const accMap=Object.fromEntries(accounts.map(a=>[a.id,a.name]));
+      const head=['Дата','Счёт','Тип','Сумма','Комментарий','Тикер','ISIN','Кол-во','Цена'];
+      const escCsv=v=>{const s=String(v==null?'':v).replace(/"/g,'""');return /[",\n;]/.test(s)?'"'+s+'"':s;};
+      const lines=[head.join(';')].concat(cfs.map(c=>[
+        c.date||'',accMap[c.accountId]||'',c.type||'',
+        ((+c.amount||0)/100).toFixed(2).replace('.',','),
+        c.comment||'',c.ticker||'',c.isin||'',
+        c.qty!=null?String(c.qty):'',c.price!=null?String(c.price):''
+      ].map(escCsv).join(';')));
+      const csv='\ufeff'+lines.join('\r\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+      const name='finance-cashflows-'+dateStr(new Date())+'.csv';
+      try{
+        const file=new File([blob],name,{type:'text/csv'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:name});return;
+        }
+      }catch(e){if(e&&e.name==='AbortError')return;}
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),10000);
+    }catch(ex){showToast('Ошибка CSV: '+ex.message);}
+  }; 
+  app.querySelector('#btn-import').onchange=async e=>{
     suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
     const f=e.target.files[0];if(!f){suppressAutoLock=false;return;}
     try{if(await importBackupFile(f)){alert('Импорт выполнен. Перезагрузка.');location.reload();}}
