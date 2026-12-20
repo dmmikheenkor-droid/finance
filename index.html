@@ -1875,7 +1875,7 @@ const linkedBreakdown=vals.map((x,i)=>{
     <div class="prog ${progInc>=100?'':progInc>=70?'mid':'bad'}"><div style="width:${progInc}%"></div></div>
     <div class="op-sub" style="margin-top:10px">Нужно откладывать: ${fmtMoney(needMonthly)}/мес (при доходности ${goal.expectedReturn}%${goal.realTerms?', инфляции '+goal.inflation+'%':''})</div>
     ${chartSvg}
-    <div style="display:flex;gap:14px;font-size:11px;color:var(--muted);margin:2px 0 8px"><span><span style="display:inline-block;width:12px;height:2.5px;background:#818cf8;vertical-align:middle;border-radius:2px"></span> Прогноз</span><span><span style="display:inline-block;width:12px;height:0;border-top:2px dashed #fb7185;vertical-align:middle"></span> Цель</span></div>
+        <div style="display:flex;gap:14px;font-size:11px;color:var(--muted);margin:2px 0 8px"><span><span style="display:inline-block;width:12px;height:2.5px;background:#a78bfa;vertical-align:middle;border-radius:2px"></span> Прогноз</span><span><span style="display:inline-block;width:12px;height:2.5px;background:#3b82f6;vertical-align:middle;border-radius:2px"></span> Взносы</span></div>
     <div class="row" style="margin-top:10px"><button class="btn-sec" id="edit-ret">Настроить цель</button><button class="btn-sec" id="link-acc">Привязать счета (${linked.length})</button></div>
   </section>
   <section class="ds-card"><h3>Свои цели</h3>${customHtml}<button class="btn-sec" id="add-goal" style="width:100%;margin-top:10px">+ Добавить цель</button></section>
