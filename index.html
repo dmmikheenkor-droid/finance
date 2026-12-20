@@ -1970,9 +1970,9 @@ async function importAlfaFile(accountId,file){
   acc.lastImportAt=nowIso;
   acc.updatedAt=nowIso;
   await idbPut('accounts',acc);
-  const [allAccs,allPos,allCfs]=await Promise.all([listAccounts(),listPositions(),listCashflows()]);
+    const [allAccs,allPos,allCfsAll]=await Promise.all([listAccounts(),listPositions(),listCashflows()]);
   let totalNow=0;
-  allAccs.forEach(a=>{if(a.includeInTotal!==false)totalNow+=accountValue(a,allCfs,allPos);});
+  allAccs.forEach(a=>{if(a.includeInTotal!==false)totalNow+=accountValue(a,allCfsAll,allPos);});
   const todayStr=dateStr(new Date());
   await idbPut('snapshots',{id:todayStr,date:todayStr,total:totalNow,updatedAt:nowIso,createdAt:nowIso});
   const lines=[
