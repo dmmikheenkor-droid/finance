@@ -1928,6 +1928,51 @@ function defaultFxRates() {
   return { USD: 85, CNY: 12.4, EUR: 95 };
 }
 
+// === Доп. сопоставление: тикер / номер ОФЗ → ISIN ===
+const TICKER_TO_ISIN = {
+  'SU26238RMFS4':'RU000A1038V6',
+  'SU26243RMFS4':'RU000A106E90',
+  'SU26244RMFS4':'RU000A1074G2',
+  'SU26247RMFS4':'RU000A108EF8',
+  'SU26248RMFS4':'RU000A108EH4',
+  'SU26250RMFS4':'RU000A10BVH7',
+  'SU26252RMFS4':'RU000A10D4Y2',
+  'SU26253RMFS4':'RU000A10D517',
+  'SU26254RMFS4':'RU000A10D533'
+};
+const OFZ_NUM_TO_ISIN = {
+  '26238':'RU000A1038V6',
+  '26243':'RU000A106E90',
+  '26244':'RU000A1074G2',
+  '26247':'RU000A108EF8',
+  '26248':'RU000A108EH4',
+  '26250':'RU000A10BVH7',
+  '26252':'RU000A10D4Y2',
+  '26253':'RU000A10D517',
+  '26254':'RU000A10D533'
+};
+
+function resolveBondCatalogKey(p) {
+  if (p.isin && BOND_CATALOG[p.isin]) return p.isin;
+  const t = String(p.ticker || '').toUpperCase().trim();
+  if (t && TICKER_TO_ISIN[t] && BOND_CATALOG[TICKER_TO_ISIN[t]]) return TICKER_TO_ISIN[t];
+  const nm = String(p.name || '');
+  const m = nm.match(/ОФЗ[\s№-]*(\d{5})/i);
+  if (m && OFZ_NUM_TO_ISIN[m[1]] && BOND_CATALOG[OFZ_NUM_TO_ISIN[m[1]]]) return OFZ_NUM_TO_ISIN[m[1]];
+  return null;
+}
+
+function resolveDivCatalogKey(p) {
+  if (p.isin && DIVIDEND_CATALOG[p.isin]) return p.isin;
+  const t = String(p.ticker || '').toUpperCase().trim();
+  if (t) {
+    for (const k in DIVIDEND_CATALOG) {
+      if (DIVIDEND_CATALOG[k].ticker === t) return k;
+    }
+  }
+  return null;
+}
+  
 async function applyCatalogs() {
   try {
     const positions = await listPositions();
