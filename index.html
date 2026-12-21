@@ -3733,6 +3733,7 @@ openDB().then(async()=>{
       if(!(await idbGet('settings','targetYield'))) await setSetting('targetYield',null);
       if(!(await idbGet('settings','includeRevaluation'))) await setSetting('includeRevaluation',true);
       if(!(await idbGet('settings','ndflRate'))) await setSetting('ndflRate',13);
+      if(!(await idbGet('settings','fxRates'))) await setSetting('fxRates',defaultFxRates());
     }catch(e){}
   })();
 }).catch(e=>showError(e,true));
