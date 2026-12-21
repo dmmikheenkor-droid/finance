@@ -2172,7 +2172,7 @@ const isIsin=s=>/^[A-Z]{2}[A-Z0-9]{9}\d$/i.test(String(s||'').trim());
 function shortDepositComment(cf,acc){
   const bank=((acc?.bank||'')+' '+(acc?.name||'')).toLowerCase();
   if(/втб|vtb/.test(bank)) return cf.type==='deposit'?'из ПАО ВТБ':'в ПАО ВТБ';
-  if(/альфа|alfa/.test(bank)) return cf.type==='deposit'?'из АО "Альфа-Банк"':'в АО "Альфа-Банк"';
+if(/альфа|alfa/.test(bank)) return cf.type==='deposit'?'из АО "Альфа-Банк"':'в АО "Альфа-Банк"';
   if(/сбер|sber/.test(bank)) return cf.type==='deposit'?'из ПАО Сбербанк':'в ПАО Сбербанк';
   const c=String(cf.comment||'').trim();
   if(c) return c.length>60?c.slice(0,57)+'…':c;
