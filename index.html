@@ -3482,6 +3482,7 @@ app.querySelector('#btn-test-model').onclick=async()=>{
   const out=app.querySelector('#test-model-out');
   out.textContent='Считаю…';
   try{
+    await applyCatalogs();
     const [accounts,positions,cfs,schedules,facts,goal]=await Promise.all([
       listAccounts(),listPositions(),listCashflows(),listSchedules(),idbAll('monthlyFacts'),ensureRetirement()
     ]);
@@ -3493,17 +3494,17 @@ app.querySelector('#btn-test-model').onclick=async()=>{
       includeRevaluation:await getSetting('includeRevaluation',true),
       ndflRate:await getSetting('ndflRate',13)
     };
-        await applyCatalogs();
     const fxRates=await getSetting('fxRates',defaultFxRates());
     const state={accounts:accounts,positions:positions,cashflows:cfs,schedules:schedules,monthlyFacts:facts,fxRates:fxRates};
-       const bondDiag=positions.filter(function(p){return p.assetClass==='bond'&&!p.deletedAt;}).slice(0,8).map(function(p){
+    const bondDiag=positions.filter(function(p){return p.assetClass==='bond'&&!p.deletedAt;}).slice(0,10).map(function(p){
       const key=resolveBondCatalogKey(p);
       return '<div style="display:flex;justify-content:space-between;gap:6px;font-size:11.5px;padding:2px 0;border-bottom:1px solid var(--border)"><span class="muted">'+
-        esc((p.name||p.ticker||'?').slice(0,18))+'</span>'+
+        esc((p.name||p.ticker||'?').slice(0,20))+'</span>'+
         '<span style="text-align:right;white-space:nowrap">'+
         'ISIN:'+(p.isin?'✓':'—')+
         ' · key:'+(key?'✓':'—')+
         ' · ставка:'+(p.couponRate?p.couponRate+'%':'—')+
+        ' · купон:'+(p.couponValue!=null?p.couponValue:'—')+
         '</span></div>';
     }).join('');
     const res=calculateForecast(state,goal,params);
@@ -3519,7 +3520,16 @@ app.querySelector('#btn-test-model').onclick=async()=>{
       '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Gap (разрыв)</span><span style="text-align:right">'+fmtMoney(res.gap)+'</span></div>'+
       '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Месяцев в прогнозе</span><span style="text-align:right">'+res.monthly.length+'</span></div>'+
       (lastMonth?'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><span class="muted">Капитал на '+lastMonth.ym+'</span><span style="text-align:right">'+fmtMoney(lastMonth.capital)+'</span></div>':'')+
-      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Факт/план месяцев</span><span style="text-align:right">'+res.monthly.filter(function(m){return m.isFact;}).length+' / '+res.monthly.filter(function(m){return !m.isFact;}).length+'</span></div>';
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Факт/план месяцев</span><span style="text-align:right">'+res.monthly.filter(function(m){return m.isFact;}).length+' / '+res.monthly.filter(function(m){return !m.isFact;}).length+'</span></div>'+
+      '<div style="margin-top:10px;font-size:11.5px;color:var(--muted);font-weight:600">Облигации: диагностика сопоставления</div>'+
+      (bondDiag||'<div class="muted" style="font-size:11.5px">Нет bond-позиций</div>')+
+      '<button id="btn-apply-catalogs" class="btn-sec" style="width:100%;margin-top:8px">Применить каталоги ещё раз</button>';
+    const b=app.querySelector('#btn-apply-catalogs');
+    if(b){b.onclick=async function(){
+      const n=await applyCatalogs();
+      const out2=app.querySelector('#test-model-out');
+      if(out2)out2.insertAdjacentHTML('beforeend','<div style="margin-top:6px;font-size:11.5px;color:var(--ok)">Каталоги применены: обновлено позиций '+n+'</div>');
+    };}
   }catch(e){
     out.textContent='Ошибка: '+e.message;
     console.error(e);
