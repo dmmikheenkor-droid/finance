@@ -2292,10 +2292,10 @@ function calculateForecast(state, goal, params) {
     const amort = l1.amortization || 0;
     papers = Math.max(0, papers - amort);
     cash += amort;
+    
     papers += deps.broker + deps.iis;
     savings = savings * (1 + savingsRate / 12) + deps.savings;
-    papers += deps.broker + deps.iis;
-    savings = savings * (1 + savingsRate / 12) + deps.savings;
+        cash += recommendedMonthly;
     const cashIncome = Math.round(cash * reinvestMonthly);
     cash = cash + incomeFromPapers + taxRefund + cashIncome;
 
