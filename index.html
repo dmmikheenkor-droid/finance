@@ -2299,7 +2299,7 @@ const updateOfflineStatus=async()=>{
       if(u===base||u===base+'index.html')hasIndex=true;
     });
   }
-  el.textContent=`SW: ${reg?.active?'активен ✓':'не активен'}, файлов: ${total}, index.html: ${hasIndex?'да ✓':'нет'}`;
+  el.textContent='SW: '+(reg&&reg.active?'активен ✓':'не активен')+', файлов: '+total+', index.html: '+(hasIndex?'да ✓':'нет');
 };
 const getActiveCacheName=async()=>{
   const reg=navigator.serviceWorker?await navigator.serviceWorker.ready.catch(()=>null):null;
@@ -2324,7 +2324,7 @@ const updatePinDiag=async()=>{
   const el=app.querySelector('#pin-diag');if(!el)return;
   const dbPin=await getSetting('pinEnabled',false),dbSalt=await getSetting('pinSalt',null),dbHash=await getSetting('pinHash',null);
   const lsOn=localStorage.getItem('pinOn')||'0',lsSalt=localStorage.getItem('pinSalt')?'да':'нет',lsHash=localStorage.getItem('pinHash')?'да':'нет';
-  el.textContent=`PIN: ${dbPin?'вкл':'выкл'} · localStorage: ${lsOn==='1'?'вкл':'выкл'} · соль/хэш: ${lsSalt}/${lsHash}`;
+  el.textContent='PIN: '+(dbPin?'вкл':'выкл')+' · localStorage: '+(lsOn==='1'?'вкл':'выкл')+' · соль/хэш: '+lsSalt+'/'+lsHash;
 };
 
 // ---- Alpha broker XLSX import ----
