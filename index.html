@@ -1807,13 +1807,27 @@ const openEditGoalSheet=g=>{
   });
 };
   const openEditScheduleSheet=(s,accounts)=>{
-  const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('');
-  openSheet(`<h3>Редактировать пополнение</h3><form id="esf" class="inline-form">
-    <label>Счёт<select name="accountId">${accOpts}</select></label>
-    <div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required value="${esc((s.amount||0)/100)}"></label><label>Частота<select name="frequency"><option value="monthly" ${s.frequency==='monthly'?'selected':''}>Ежемесячно</option><option value="yearly" ${s.frequency==='yearly'?'selected':''}>Ежегодно</option></select></label></div>
-    <div class="row"><label>Начало<input name="startDate" type="date" value="${s.startDate||''}"></label><label>Окончание<input name="endDate" type="date" value="${s.endDate||''}"></label></div>
-    <button type="submit">Сохранить</button></form>`,
-  body=>{
+  const accOpts=accounts.map(a=>{
+    const label=(typeof accLabel==='function')?accLabel(a):((a.name||'')+(ATYPES[a.type]?' · '+ATYPES[a.type]:''));
+    return '<option value="'+esc(a.id)+'"'+(a.id===s.accountId?' selected':'')+'>'+esc(label)+'</option>';
+  }).join('');
+  const html='<h3>Редактировать пополнение</h3>'+
+    '<form id="esf" class="inline-form">'+
+    '<label>Счёт<select name="accountId">'+accOpts+'</select></label>'+
+    '<div class="row">'+
+      '<label>Сумма, ₽<input name="amount" inputmode="decimal" required value="'+esc((s.amount||0)/100)+'"></label>'+
+      '<label>Частота<select name="frequency">'+
+        '<option value="monthly"'+(s.frequency==='monthly'?' selected':'')+'>Ежемесячно</option>'+
+        '<option value="yearly"'+(s.frequency==='yearly'?' selected':'')+'>Ежегодно</option>'+
+      '</select></label>'+
+    '</div>'+
+    '<div class="row">'+
+      '<label>Начало<input name="startDate" type="date" value="'+(s.startDate||'')+'"></label>'+
+      '<label>Окончание<input name="endDate" type="date" value="'+(s.endDate||'')+'"></label>'+
+    '</div>'+
+    '<button type="submit">Сохранить</button>'+
+    '</form>';
+  openSheet(html, body=>{
     body.querySelector('#esf').onsubmit=async e=>{
       e.preventDefault();
       const fd=new FormData(e.target);
