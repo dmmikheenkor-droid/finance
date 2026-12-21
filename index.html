@@ -3496,6 +3496,16 @@ app.querySelector('#btn-test-model').onclick=async()=>{
         await applyCatalogs();
     const fxRates=await getSetting('fxRates',defaultFxRates());
     const state={accounts:accounts,positions:positions,cashflows:cfs,schedules:schedules,monthlyFacts:facts,fxRates:fxRates};
+       const bondDiag=positions.filter(function(p){return p.assetClass==='bond'&&!p.deletedAt;}).slice(0,8).map(function(p){
+      const key=resolveBondCatalogKey(p);
+      return '<div style="display:flex;justify-content:space-between;gap:6px;font-size:11.5px;padding:2px 0;border-bottom:1px solid var(--border)"><span class="muted">'+
+        esc((p.name||p.ticker||'?').slice(0,18))+'</span>'+
+        '<span style="text-align:right;white-space:nowrap">'+
+        'ISIN:'+(p.isin?'✓':'—')+
+        ' · key:'+(key?'✓':'—')+
+        ' · ставка:'+(p.couponRate?p.couponRate+'%':'—')+
+        '</span></div>';
+    }).join('');
     const res=calculateForecast(state,goal,params);
     const lastMonth=res.monthly.length?res.monthly[res.monthly.length-1]:null;
     const pctYp=res.yieldPortfolio*100;
