@@ -3290,6 +3290,42 @@ const renderSettings=async()=>{
     try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}
   });
 
+app.querySelector('#btn-test-model').onclick=async()=>{
+  const out=app.querySelector('#test-model-out');
+  out.textContent='Считаю…';
+  try{
+    const [accounts,positions,cfs,schedules,facts,goal]=await Promise.all([
+      listAccounts(),listPositions(),listCashflows(),listSchedules(),idbAll('monthlyFacts'),ensureRetirement()
+    ]);
+    const params={
+      reinvestRateBroker:await getSetting('reinvestRateBroker',7),
+      reinvestRateIIS:await getSetting('reinvestRateIIS',7),
+      reinvestRateSavings:await getSetting('reinvestRateSavings',null),
+      targetYield:await getSetting('targetYield',null),
+      includeRevaluation:await getSetting('includeRevaluation',true),
+      ndflRate:await getSetting('ndflRate',13)
+    };
+    const state={accounts:accounts,positions:positions,cashflows:cfs,schedules:schedules,monthlyFacts:facts};
+    const res=calculateForecast(state,goal,params);
+    const lastMonth=res.monthly.length?res.monthly[res.monthly.length-1]:null;
+    const pctYp=res.yieldPortfolio*100;
+    const pctYr=res.yieldReinvest*100;
+    out.innerHTML=
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Текущий капитал</span><span style="text-align:right">'+fmtMoney(res.currentTotal)+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Y_портф (текущая)</span><span style="text-align:right">'+pctYp.toFixed(2)+'%</span></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Y_реинв</span><span style="text-align:right">'+pctYr.toFixed(2)+'%</span></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">K_цель</span><span style="text-align:right">'+fmtMoney(res.targetCapital)+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">C_рек (нужно откладывать)</span><span style="text-align:right;color:var(--ok)">'+fmtMoney(res.recommendedMonthly)+'/мес</span></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Gap (разрыв)</span><span style="text-align:right">'+fmtMoney(res.gap)+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Месяцев в прогнозе</span><span style="text-align:right">'+res.monthly.length+'</span></div>'+
+      (lastMonth?'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><span class="muted">Капитал на '+lastMonth.ym+'</span><span style="text-align:right">'+fmtMoney(lastMonth.capital)+'</span></div>':'')+
+      '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Факт/план месяцев</span><span style="text-align:right">'+res.monthly.filter(function(m){return m.isFact;}).length+' / '+res.monthly.filter(function(m){return !m.isFact;}).length+'</span></div>';
+  }catch(e){
+    out.textContent='Ошибка: '+e.message;
+    console.error(e);
+  }
+};
+  
   app.querySelector('#btn-export').onclick=async()=>{
     if(window._exportBusy)return;
     window._exportBusy=true;
