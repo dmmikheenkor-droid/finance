@@ -2222,32 +2222,33 @@ const openEditAccountSheet=async acc=>{
 const openAddAccountSheet=()=>{
   Promise.all([ensureRetirement(),listGoals()]).then(([ret,goals])=>{
     const customGoals=goals.filter(g=>g.id!==RET_ID);
-    const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}">На старость</option>`+
-      customGoals.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')+
-      `<option value="__new__">+ Добавить цель…</option>`;
-    openSheet(`<h3>Новый счёт</h3><form id="aaf" class="inline-form">
-    <label>Название<input name="name" required placeholder="Альфа брокерский"></label>
-    <label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер"></label>
-    <label>Тип<select name="type" id="aaf-type">
-      <option value="broker">Брокерский</option>
-      <option value="iis">ИИС</option>
-      <option value="savings">Копилка (накопительный)</option>
-      <option value="goal">Счёт на цель</option>
-    </select></label>
-    <label>Цель<select name="goalId" id="aaf-goal">${goalOpts}</select></label>
-    <div id="aaf-newgoal" style="display:none">
-      <label>Название цели<input name="newGoalName" placeholder="Например, Отпуск"></label>
-      <div class="row"><label>Сумма цели, ₽<input name="newGoalAmount" inputmode="decimal" placeholder="0"></label>
-      <label>Срок<input name="newGoalDate" type="date"></label></div>
-    </div>
-    <label>Начальная сумма, ₽<input name="initialCash" inputmode="decimal" placeholder="0"></label>
-    <div id="aaf-rate" style="display:none">
-      <label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" placeholder="необязательно"></label>
-    </div>
-    <label class="toggle"><span>Учитывать НДФЛ 13% (net)</span><input type="checkbox" name="taxNet"></label>
-    <label class="toggle"><span>Реинвестировать доход</span><input type="checkbox" name="reinvest" checked></label>
-    <button type="submit">Добавить</button></form>`,
-    body=>{
+    const goalOpts='<option value="">Без цели</option>'+
+      '<option value="'+RET_ID+'">На старость</option>'+
+      customGoals.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('')+
+      '<option value="__new__">+ Добавить цель…</option>';
+    const html='<h3>Новый счёт</h3><form id="aaf" class="inline-form">'+
+      '<label>Название<input name="name" required placeholder="Альфа брокерский"></label>'+
+      '<label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер"></label>'+
+      '<label>Тип<select name="type" id="aaf-type">'+
+        '<option value="broker">Брокерский</option>'+
+        '<option value="iis">ИИС</option>'+
+        '<option value="savings">Копилка (накопительный)</option>'+
+        '<option value="goal">Счёт на цель</option>'+
+      '</select></label>'+
+      '<label>Цель<select name="goalId" id="aaf-goal">'+goalOpts+'</select></label>'+
+      '<div id="aaf-newgoal" style="display:none">'+
+        '<label>Название цели<input name="newGoalName" placeholder="Например, Отпуск"></label>'+
+        '<div class="row"><label>Сумма цели, ₽<input name="newGoalAmount" inputmode="decimal" placeholder="0"></label>'+
+        '<label>Срок<input name="newGoalDate" type="date"></label></div>'+
+      '</div>'+
+      '<label>Начальная сумма, ₽<input name="initialCash" inputmode="decimal" placeholder="0"></label>'+
+      '<div id="aaf-rate" style="display:none">'+
+        '<label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" placeholder="необязательно"></label>'+
+      '</div>'+
+      '<label class="toggle"><span>Учитывать НДФЛ 13% (net)</span><input type="checkbox" name="taxNet"></label>'+
+      '<label class="toggle"><span>Реинвестировать доход</span><input type="checkbox" name="reinvest" checked></label>'+
+      '<button type="submit">Добавить</button></form>';
+    openSheet(html, body=>{
       const typeSel=body.querySelector('#aaf-type'),rateWrap=body.querySelector('#aaf-rate');
       const goalSel=body.querySelector('#aaf-goal'),newGoalWrap=body.querySelector('#aaf-newgoal');
       const upd=()=>{const t=typeSel.value;rateWrap.style.display=(t==='savings'||t==='goal')?'':'none';};
@@ -2855,9 +2856,9 @@ const issImgHtml=(files,label,bg)=>{
   const isEmoji=/[\u{1F300}-\u{1FAFF}]/u.test(label);
   const arr=Array.isArray(files)?files:(files?[files]:[]);
   const img=arr.length
-    ? `<img src="icons/issuers/${esc(arr[0])}" data-files="${esc(arr.join('|'))}" data-idx="0" alt="" onload="this.previousElementSibling.style.visibility='hidden'" onerror="(function(el){var f=(el.dataset.files||'').split('|');var i=(+el.dataset.idx||0)+1;if(i<f.length){el.dataset.idx=i;el.src='icons/issuers/'+f[i];}else{el.remove();}})(this)">`
+    ? '<img src="icons/issuers/'+esc(arr[0])+'" data-files="'+esc(arr.join('|'))+'" data-idx="0" alt="" onload="this.previousElementSibling.style.visibility=\'hidden\'" onerror="(function(el){var f=(el.dataset.files||\'\').split(\'|\');var i=(+el.dataset.idx||0)+1;if(i<f.length){el.dataset.idx=i;el.src=\'icons/issuers/\'+f[i];}else{el.remove();}})(this)">'
     : '';
-  return `<div class="iss-ico"><span class="iss-fb${isEmoji?' emoji':''}" style="background:${bg||'#64748b'}">${esc(label)}</span>${img}</div>`;
+  return '<div class="iss-ico"><span class="iss-fb'+(isEmoji?' emoji':'')+'" style="background:'+(bg||'#64748b')+'">'+esc(label)+'</span>'+img+'</div>';
 };
 const issIconHtml=p=>{
   const ic=getIssuerIcon(p);
