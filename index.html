@@ -1815,6 +1815,28 @@ const openEditGoalSheet=g=>{
     };
   });
 };
+const openDepositHistorySheet=(acc,cfs,monthFact,monthLabel)=>{
+  const list=cfs.filter(c=>c.accountId===acc.id&&c.type==='deposit'&&!c.deletedAt)
+    .sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const total=list.reduce((s,c)=>s+Math.abs(+c.amount||0),0);
+  const fmtDateFull=d=>{if(!d)return '';const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;const dt=new Date(+m[1],+m[2]-1,+m[3]);return dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});};
+  const groups=new Map();
+  list.forEach(c=>{const d=String(c.date||'');if(!groups.has(d))groups.set(d,[]);groups.get(d).push(c);});
+  const dates=[...groups.keys()].sort((a,b)=>b.localeCompare(a));
+  const rows=dates.map(d=>{
+    const items=groups.get(d).map(c=>`<div class="op-row" data-dep-cf="${esc(c.id)}" style="cursor:pointer"><div class="op-em"><img src="icons/issuers/Replenishment.png" alt="" style="width:100%;height:100%;border-radius:11px;display:block"></div><div class="op-info"><div class="op-name">Пополнение счета</div><div class="op-sub">${esc(shortDepositComment(c,acc))}</div></div><div class="op-amt inc">+${fmtMoney(c.amount)}</div></div>`).join('');
+    return `<div class="grp-head" style="cursor:default"><span class="grp-title">${esc(fmtDateFull(d))}</span></div>${items}`;
+  }).join('');
+  const accMap={[acc.id]:acc};
+  openSheet(`<h3>Пополнения · ${esc(acc.name)}</h3>
+    <div class="op-sub" style="margin-bottom:8px">Всего: ${fmtMoney(total)} · ${list.length} шт.${monthFact?` · за ${esc(monthLabel)}: ${fmtMoney(monthFact)}`:''}</div>
+    ${rows||'<p class="muted">Пока нет пополнений.</p>'}`,body=>{
+      body.querySelectorAll('[data-dep-cf]').forEach(r=>r.onclick=()=>{
+        const cf=list.find(x=>x.id===r.dataset.depCf);
+        if(cf)openCashflowDetails(cf,accMap);
+      });
+    });
+};
 const renderForecast=async()=>{
   showFab(false);
   const my=routeSeq;
@@ -2006,17 +2028,17 @@ const linkedBreakdown=vals.map((x,i)=>{
   const totalPlan=Object.values(planByAcc).reduce((x,y)=>x+y,0);
   const totalFact=Object.values(factByAcc).reduce((x,y)=>x+y,0);
 
-  const sHtml=schedules.map(s=>{
+    const sHtml=schedules.map(s=>{
     const a=accounts.find(x=>x.id===s.accountId);
     const plan=planForMonth(s,curMonth);
     const fact=factByAcc[s.accountId]||0;
     const pct=plan>0?Math.min(100,Math.round(fact/plan*100)):0;
     const cls=plan>0?(fact>=plan?'':pct>=70?'mid':'bad'):'';
-    return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div><div class="op-sub" style="margin-top:2px">Факт за ${esc(monthLabel)}: ${fmtMoney(fact)}${plan>0?' из '+fmtMoney(plan):''}</div>${plan>0?`<div class="prog ${cls}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}</div><button class="btn-ok" data-edit-sched="${esc(s.id)}" aria-label="Редактировать пополнение" style="margin-right:4px">✎</button><button class="btn-mini" data-del-sched="${esc(s.id)}" aria-label="Удалить пополнение">×</button></div>`;
+    return `<div class="op-row" data-plan-acc="${esc(s.accountId)}" style="cursor:pointer"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div><div class="op-sub" style="margin-top:2px">Факт за ${esc(monthLabel)}: ${fmtMoney(fact)}${plan>0?' из '+fmtMoney(plan):''}</div>${plan>0?`<div class="prog ${cls}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}</div></div>`;
   }).join('')||'<p class="muted">Нет плановых пополнений.</p>';
 
   const extraAccs=accounts.filter(a=>factByAcc[a.id]>0&&!(planByAcc[a.id]>0));
-  const extraHtml=extraAccs.length?('<div class="op-sub" style="margin:10px 0 4px;color:var(--muted)">Пополнения без плана</div>'+extraAccs.map(a=>`<div class="op-row"><div class="op-em">💰</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">Факт за ${esc(monthLabel)}: ${fmtMoney(factByAcc[a.id])}</div></div></div>`).join('')):'';
+  const extraHtml=extraAccs.length?('<div class="op-sub" style="margin:10px 0 4px;color:var(--muted)">Пополнения без плана</div>'+extraAccs.map(a=>`<div class="op-row" data-plan-acc="${esc(a.id)}" style="cursor:pointer"><div class="op-em">💰</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">Факт за ${esc(monthLabel)}: ${fmtMoney(factByAcc[a.id])}</div></div></div>`).join('')):'';
 
   const schedListEl=app.querySelector('#sched-list');if(schedListEl)schedListEl.innerHTML=sHtml;
   const schedExtraEl=app.querySelector('#sched-extra');if(schedExtraEl)schedExtraEl.innerHTML=extraHtml;
@@ -2027,10 +2049,9 @@ const linkedBreakdown=vals.map((x,i)=>{
       schedSumEl.innerHTML=`Факт за ${esc(monthLabel)}: ${fmtMoney(totalFact)}${totalPlan>0?' из '+fmtMoney(totalPlan):''}${totalPlan>0?`<div class="prog ${totalFact>=totalPlan?'':pct>=70?'mid':'bad'}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}`;
     }else schedSumEl.innerHTML='';
   }
-  app.querySelectorAll('[data-del-sched]').forEach(b=>b.onclick=async()=>{if(await modalConfirm('Удалить пополнение?','Удалить')){await idbDel('depositSchedules',b.dataset.delSched);renderForecast();}});
-  app.querySelectorAll('[data-edit-sched]').forEach(b=>b.onclick=()=>{
-    const s=schedules.find(x=>x.id===b.dataset.editSched);
-    if(s)openEditScheduleSheet(s,accounts);
+    app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=()=>{
+    const acc=accounts.find(a=>a.id===el.dataset.planAcc);
+    if(acc) openDepositHistorySheet(acc, cfs, factByAcc[acc.id]||0, monthLabel);
   });
   app.querySelector('#add-sched').onclick=()=>{
     const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('');
