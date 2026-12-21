@@ -1953,7 +1953,37 @@ const OFZ_NUM_TO_ISIN = {
 };
 
 function resolveBondCatalogKey(p) {
-  if (p.isin && BOND_CATALOG[p.isin]) return p.isin;
+  // 1. ISIN без учёта регистра
+  if (p.isin) {
+    const k = String(p.isin).toUpperCase().trim();
+    if (BOND_CATALOG[k]) return k;
+  }
+  // 2. Тикер MOEX
+  const t = String(p.ticker || '').toUpperCase().trim();
+  if (t && TICKER_TO_ISIN[t] && BOND_CATALOG[TICKER_TO_ISIN[t]]) return TICKER_TO_ISIN[t];
+  // 3. ОФЗ по номеру в названии
+  const nm = String(p.name || '');
+  const m = nm.match(/ОФЗ[\s№-]*(\d{5})/i);
+  if (m && OFZ_NUM_TO_ISIN[m[1]] && BOND_CATALOG[OFZ_NUM_TO_ISIN[m[1]]]) return OFZ_NUM_TO_ISIN[m[1]];
+  // 4. Fuzzy-матч по значимому слову из названия
+  const pnameLower = nm.toLowerCase();
+  for (const isin in BOND_CATALOG) {
+    const c = BOND_CATALOG[isin];
+    const cname = String(c.name || '').toLowerCase();
+    const parts = cname.split(/[\s()\-]+/).filter(function(w){
+      return w.length >= 4 && !/^(пао|оао|зао|ооо|бо|пбо|ао|обл|облигац|холдинг)$/i.test(w);
+    });
+    // для коротких аббревиатур (РЖД) — отдельно
+    const shortParts = cname.split(/[\s()\-]+/).filter(function(w){
+      return w.length === 3 && /^[а-яё]+$/i.test(w);
+    });
+    const allParts = parts.concat(shortParts);
+    if (allParts.length > 0 && allParts.some(function(w){ return pnameLower.indexOf(w) !== -1; })) {
+      return isin;
+    }
+  }
+  return null;
+}
   const t = String(p.ticker || '').toUpperCase().trim();
   if (t && TICKER_TO_ISIN[t] && BOND_CATALOG[TICKER_TO_ISIN[t]]) return TICKER_TO_ISIN[t];
   const nm = String(p.name || '');
