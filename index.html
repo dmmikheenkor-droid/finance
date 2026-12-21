@@ -3238,7 +3238,18 @@ openDB().then(async()=>{
       else{await setSetting('pinEnabled',false);localStorage.removeItem('pinOn');pinEnabledCache=false;}
     }
   }
-  if(!isLocked)startRouter();
+    if(!isLocked)startRouter();
+  monthlyFactRefresh();
+  (async()=>{
+    try{
+      if(!(await idbGet('settings','reinvestRateBroker'))) await setSetting('reinvestRateBroker',7);
+      if(!(await idbGet('settings','reinvestRateIIS'))) await setSetting('reinvestRateIIS',7);
+      if(!(await idbGet('settings','reinvestRateSavings'))) await setSetting('reinvestRateSavings',null);
+      if(!(await idbGet('settings','targetYield'))) await setSetting('targetYield',null);
+      if(!(await idbGet('settings','includeRevaluation'))) await setSetting('includeRevaluation',true);
+      if(!(await idbGet('settings','ndflRate'))) await setSetting('ndflRate',13);
+    }catch(e){}
+  })();
 }).catch(e=>showError(e,true));
   fab.onclick=()=>{openAddAccountSheet();};
 })();
