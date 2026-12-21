@@ -1791,11 +1791,11 @@ const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
   }
 };
 const openEditGoalSheet=g=>{
-  openSheet(`<h3>Редактировать цель</h3><form id="egf" class="inline-form">
-    <label>Название<input name="name" required value="${esc(g.name)}"></label>
-    <label>Целевая сумма, ₽<input name="targetAmount" inputmode="decimal" required value="${esc((g.targetAmount||0)/100)}"></label>
-    <label>Срок<input name="targetDate" type="date" value="${g.targetDate||''}"></label>
-    <button type="submit">Сохранить</button></form>`,
+  openSheet('<h3>Редактировать цель</h3><form id="egf" class="inline-form">' +
+    '<label>Название<input name="name" required value="' + esc(g.name) + '"></label>' +
+    '<label>Целевая сумма, ₽<input name="targetAmount" inputmode="decimal" required value="' + esc((g.targetAmount||0)/100) + '"></label>' +
+    '<label>Срок<input name="targetDate" type="date" value="' + (g.targetDate||'') + '"></label>' +
+    '<button type="submit">Сохранить</button></form>',
   body=>{
     body.querySelector('#egf').onsubmit=async e=>{
       e.preventDefault();
