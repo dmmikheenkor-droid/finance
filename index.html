@@ -1886,7 +1886,96 @@ function computeSavingsRate(accounts, cfs, positions) {
   if (total > 0) return sum / total / 100;
   return 0;
 }
+// === Справочники облигаций и дивидендов (Этап 2b) ===
+const BOND_CATALOG = {
+  'RU000A10F108': { name:'Акрон (ПАО) БО-002P-03', nominal:1000, currency:'CNY', couponRate:7.85, couponValue:6.45, periodDays:30, nextCouponDate:'2026-12-26', maturityDate:'2029-10-11', amortization:[{date:'2029-04-14',pct:30}] },
+  'RU000A1038V6': { name:'ОФЗ 26238', nominal:1000, currency:'RUB', couponRate:7.1, couponValue:35.4, periodDays:182, nextCouponDate:'2027-06-02', maturityDate:'2041-05-15' },
+  'RU000A106E90': { name:'ОФЗ 26243', nominal:1000, currency:'RUB', couponRate:9.8, couponValue:48.87, periodDays:182, nextCouponDate:'2027-06-02', maturityDate:'2038-05-19' },
+  'RU000A1074G2': { name:'ОФЗ 26244', nominal:1000, currency:'RUB', couponRate:11.25, couponValue:56.1, periodDays:182, nextCouponDate:'2027-03-24', maturityDate:'2034-03-15' },
+  'RU000A108EF8': { name:'ОФЗ 26247', nominal:1000, currency:'RUB', couponRate:12.25, couponValue:61.08, periodDays:182, nextCouponDate:'2027-05-26', maturityDate:'2039-05-11' },
+  'RU000A108EH4': { name:'ОФЗ 26248', nominal:1000, currency:'RUB', couponRate:12.25, couponValue:61.08, periodDays:182, nextCouponDate:'2027-06-02', maturityDate:'2040-05-16' },
+  'RU000A10BVH7': { name:'ОФЗ 26250', nominal:1000, currency:'RUB', couponRate:12, couponValue:59.84, periodDays:182, nextCouponDate:'2026-12-23', maturityDate:'2037-06-10' },
+  'RU000A10D4Y2': { name:'ОФЗ 26252', nominal:1000, currency:'RUB', couponRate:12.5, couponValue:62.33, periodDays:182, nextCouponDate:'2027-04-21', maturityDate:'2033-10-12' },
+  'RU000A10D517': { name:'ОФЗ 26253', nominal:1000, currency:'RUB', couponRate:13, couponValue:64.82, periodDays:182, nextCouponDate:'2027-04-21', maturityDate:'2038-10-06' },
+  'RU000A10D533': { name:'ОФЗ 26254', nominal:1000, currency:'RUB', couponRate:13, couponValue:64.82, periodDays:182, nextCouponDate:'2027-04-21', maturityDate:'2040-10-03' },
+  'RU000A10FGV0': { name:'Полюс ПБО-11', nominal:1000, currency:'CNY', couponRate:7.8, couponValue:6.41, periodDays:30, nextCouponDate:'2027-01-19', maturityDate:'2033-05-17', offerDate:'2031-06-02' },
+  'RU000A10E8P0': { name:'РЖД БО 001P-51R', nominal:1000, currency:'CNY', couponRate:7.6, couponValue:6.25, periodDays:30, nextCouponDate:'2027-01-07', maturityDate:'2029-09-23' },
+  'RU000A10CMR3': { name:'СИБУР Холдинг 001Р-08', nominal:100, currency:'USD', couponRate:6.65, couponValue:0.55, periodDays:30, nextCouponDate:'2026-12-27', maturityDate:'2030-08-08' },
+  'RU000A10EER6': { name:'ФосАгро БО-02-05', nominal:1000, currency:'CNY', couponRate:8, couponValue:19.95, periodDays:91, nextCouponDate:'2027-03-02', maturityDate:'2029-05-29' }
+};
 
+const DIVIDEND_CATALOG = {
+  'RU0009062467': { ticker:'SIBN', total2026:70.62, payouts:2, months:[7,10] },
+  'RU0007288411': { ticker:'GMKN', total2026:1.85, payouts:1, months:[10] },
+  'RU000A0JQUZ6': { ticker:'RAGR', total2026:16.48, payouts:1, months:[8] },
+  'RU000A108X38': { ticker:'X5', total2026:817, payouts:3, months:[1,7,12] },
+  'RU000A108KL3': { ticker:'MDMG', total2026:85, payouts:2, months:[7,11] },
+  'RU0009024277': { ticker:'LKOH', total2026:1210, payouts:3, months:[1,5,12] },
+  'RU0009084446': { ticker:'NMTP', total2026:1.1448, payouts:1, months:[7] },
+  'RU000A0J2Q06': { ticker:'ROSN', total2026:13.83, payouts:2, months:[1,7] },
+  'RU000A0JNAA8': { ticker:'PLZL', total2026:85.85, payouts:2, months:[6,7] },
+  'RU0009092134': { ticker:'LSNGP', total2026:36.7247, payouts:1, months:[7] },
+  'RU0009046700': { ticker:'RTKMP', total2026:2.71, payouts:1, months:[8] },
+  'RU0009029540': { ticker:'SBER', total2026:37.64, payouts:1, months:[8] },
+  'RU0009029557': { ticker:'SBERP', total2026:37.64, payouts:1, months:[8] },
+  'RU000A0JXNU8': { ticker:'FLOT', total2026:4.87, payouts:1, months:[7] },
+  'RU0009029524': { ticker:'SNGSP', total2026:0.85, payouts:1, months:[7] },
+  'RU0009091573': { ticker:'TRNFP', total2026:204.17, payouts:1, months:[8] },
+  'RU000A0JRKT8': { ticker:'PHOR', total2026:309, payouts:1, months:[12] }
+};
+
+function defaultFxRates() {
+  return { USD: 85, CNY: 12.4, EUR: 95 };
+}
+
+async function applyCatalogs() {
+  try {
+    const positions = await listPositions();
+    let updated = 0;
+    for (const p of positions) {
+      let changed = false;
+
+      if (p.assetClass === 'bond' && p.isin && BOND_CATALOG[p.isin]) {
+        const c = BOND_CATALOG[p.isin];
+        if (p.couponRate == null || p.couponRate === 0) { p.couponRate = c.couponRate; changed = true; }
+        if (p.couponValue == null) { p.couponValue = c.couponValue; changed = true; }
+        if (!p.couponPeriodDays) { p.couponPeriodDays = c.periodDays; changed = true; }
+        if (!p.nextCouponDate) { p.nextCouponDate = c.nextCouponDate; changed = true; }
+        if (!p.maturityDate) { p.maturityDate = c.maturityDate; changed = true; }
+        if (!p.nominal) { p.nominal = c.nominal; changed = true; }
+        if (c.currency && (!p.currency || p.currency === 'RUB')) { p.currency = c.currency; changed = true; }
+        if (c.amortization && !p.amortization) { p.amortization = c.amortization; changed = true; }
+      }
+
+      if ((p.assetClass === 'stock' || p.assetClass === 'etf') && p.isin && DIVIDEND_CATALOG[p.isin]) {
+        const c = DIVIDEND_CATALOG[p.isin];
+        if (c.total2026 > 0) {
+          if (!p.lastDividend || p.lastDividend === 0) {
+            p.lastDividend = Math.round((c.total2026 / c.payouts) * 10000) / 10000;
+            changed = true;
+          }
+          if (!p.dividendFreq || p.dividendFreq === 1) {
+            if (c.payouts > 1) { p.dividendFreq = c.payouts; changed = true; }
+          }
+          if (!p.dividendMonths || !Array.isArray(p.dividendMonths) || p.dividendMonths.length === 0) {
+            p.dividendMonths = c.months.slice();
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
+        p.updatedAt = new Date().toISOString();
+        await idbPut('positions', p);
+        updated++;
+      }
+    }
+    return updated;
+  } catch (e) {
+    console.warn('applyCatalogs:', e);
+    return 0;
+  }
+}
 function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
   const result = {};
   const accMap = {};
