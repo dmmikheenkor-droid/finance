@@ -1858,7 +1858,7 @@ const linkedBreakdown=vals.map((x,i)=>{
   const col=LINK_COLORS[i%LINK_COLORS.length];
   return `<div class="op-sub" style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0"></span><span style="flex:1;color:var(--muted)">${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`;
 }).join('');
-        // SVG-график 2026–2040: прогноз + взносы
+         // SVG-график 2026–2040: прогноз + взносы
   const yrProj=[],yrContrib=[];
   for(let i=0;i<=years;i++){
     let sumFv=0,sumDep=0;
@@ -1879,7 +1879,7 @@ const linkedBreakdown=vals.map((x,i)=>{
     return mult*mag;
   };
   const yMaxRaw=Math.max(...yrProj,...yrContrib,1);
-  const stepY=niceStep(yMaxRaw,5);
+  const stepY=niceStep(yMaxRaw,4);
   const yMax=Math.ceil(yMaxRaw/stepY)*stepY;
   const yTicks=[];
   for(let v=0;v<=yMax+stepY/2;v+=stepY)yTicks.push(v);
@@ -1891,7 +1891,8 @@ const linkedBreakdown=vals.map((x,i)=>{
     if(Math.abs(r)>=1e3)return Math.round(r/1e3)+' тыс';
     return Math.round(r).toString();
   };
-  const W=340,H=176,padL=44,padR=10,padT=12,padB=24;
+  const compactAxis=isHide();
+  const W=360,H=190,padL=compactAxis?26:40,padR=8,padT=10,padB=22;
   const plotW=W-padL-padR,plotH=H-padT-padB;
   const xOf=i=>padL+plotW*i/Math.max(1,years);
   const yOf=v=>padT+plotH*(1-(v/yMax));
@@ -1899,7 +1900,7 @@ const linkedBreakdown=vals.map((x,i)=>{
   yTicks.forEach(v=>{
     const y=yOf(v).toFixed(1);
     gridSvg+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="rgba(255,255,255,.08)" stroke-width="1"/>`;
-    yLblSvg+=`<text x="${padL-6}" y="${(+y+3).toFixed(1)}" font-size="8.5" fill="#8E8E93" text-anchor="end">${fmtAxis(v)}</text>`;
+    yLblSvg+=`<text x="${padL-4}" y="${(+y+3).toFixed(1)}" font-size="8.5" fill="#8E8E93" text-anchor="end">${fmtAxis(v)}</text>`;
   });
   const stepX=years>10?2:1;
   for(let i=0;i<=years;i++){
@@ -1913,11 +1914,11 @@ const linkedBreakdown=vals.map((x,i)=>{
   const contribPts=yrContrib.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
   const baseY=(padT+plotH).toFixed(1);
   const areaPath='M '+padL+','+baseY+' L '+yrProj.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' L ')+' L '+(W-padR)+','+baseY+' Z';
-  const chartSvg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin:6px 0 2px">
+  const chartSvg=`<svg viewBox="0 0 ${W} ${H}" style="width:calc(100% + 16px);height:auto;display:block;margin:8px -8px 2px">
     <defs>
       <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#8b5cf6" stop-opacity=".42"/>
-        <stop offset="100%" stop-color="#8b5cf6" stop-opacity=".08"/>
+        <stop offset="0%" stop-color="#8b5cf6" stop-opacity=".45"/>
+        <stop offset="100%" stop-color="#8b5cf6" stop-opacity=".06"/>
       </linearGradient>
     </defs>
     ${gridSvg}
