@@ -11,7 +11,7 @@ const ASSETS = [
   BASE + 'libs/xlsx.full.min.js'
 ];
 const ICON_ASSETS = [
-  'SU.png', 'Commission.png','Rubl.png','RUB.png','CNY.png','USD.png',
+  'SU.png', 'BELU.png','Commission.png','Rubl.png','RUB.png','CNY.png','USD.png',
   'AFLT.png','VTBR.png','SBER.png','LKOH.png','GAZPN.png','SIBN.png',
   'ROSN.png','GMKN.png','SNGSP.png','TRNFP.png','PHOR.png','PLZL.png',
   'RZD.png','X5.png','MMK.png','MAGN.png','MDMG.png','NMTP.png','FLOT.png',
