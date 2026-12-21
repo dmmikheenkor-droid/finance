@@ -1438,20 +1438,56 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
 const renderCashflowAccounts=async()=>{
   showFab(false);
   const my=routeSeq;
-  const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
+  const [accounts,cfs,positions]=await Promise.all([listAccounts(),listCashflows(),idbAll('positions')]);
   if(my!==routeSeq)return;
   const countByAcc={};
   cfs.forEach(c=>{countByAcc[c.accountId]=(countByAcc[c.accountId]||0)+1;});
-    const accMap=Object.fromEntries(accounts.map(a=>[a.id,a]));
+  const accMap=Object.fromEntries(accounts.map(a=>[a.id,a]));
+  const posByIsin={},posByTicker={};
+  positions.filter(p=>!p.deletedAt).forEach(p=>{if(p.isin)posByIsin[p.isin]=p;if(p.ticker)posByTicker[p.ticker]=p;});
+  const findPos=c=>{
+    if(c.isin&&posByIsin[c.isin])return posByIsin[c.isin];
+    if(c.ticker&&posByTicker[c.ticker])return posByTicker[c.ticker];
+    const txt=String(c.comment||'').toLowerCase();
+    for(const p of positions){if(p.deletedAt)continue;if(p.ticker&&txt.includes(String(p.ticker).toLowerCase()))return p;if(p.isin&&txt.includes(String(p.isin).toLowerCase()))return p;}
+    return null;
+  };
+
   const recent=cfs.slice(0,5);
   const recentHtml=recent.length?recent.map(c=>{
     const t=CF_TYPES[c.type]||{label:c.type,emoji:'•',sign:1};
     const acc=accMap[c.accountId];
+    const pos=findPos(c);
+    let icoHtml='',title='',sub='';
+    if(c.type==='deposit'){
+      icoHtml=`<div class="cf-ico"><img src="icons/issuers/Replenishment.png" alt=""></div>`;
+      title='Пополнение счета';
+      sub=shortDepositComment(c,acc);
+    }else if(c.type==='withdraw'){
+      icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
+      title='Вывод средств';
+      sub=shortDepositComment(c,acc);
+    }else if(c.type==='fee'){
+      icoHtml=`<div class="cf-ico"><img src="icons/issuers/Commission.png" alt=""></div>`;
+      title='Комиссия брокера';
+      sub=acc?.name||'';
+    }else if(c.type==='coupon'||c.type==='dividend'){
+      const cleanPos=pos?{...pos,name:cleanAssetName(pos.name)}:null;
+      icoHtml=issIconHtml(cleanPos||{name:'',ticker:c.ticker||'',isin:c.isin||''});
+      if(c.type==='coupon'){title=couponIssuerTitle(c,pos);sub='Купоны';}
+      else{title=dividendTitle(c,pos);sub='Дивиденды';}
+    }else if(c.type==='buy'||c.type==='sell'){
+      icoHtml=issIconHtml(pos?{...pos,name:cleanAssetName(pos.name)}:{name:c.ticker||'',ticker:c.ticker||'',isin:c.isin||''});
+      title=(c.type==='buy'?'Покупка ':'Продажа ')+cleanAssetName(pos?.name||c.ticker||'');
+      sub=acc?.name||'';
+    }else{
+      icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
+      title=t.label;
+      sub=[acc?.name,c.comment].filter(Boolean).join(' · ');
+    }
     const sign=t.sign<0?'−':'+';
     const cls=t.sign<0?'exp':'inc';
-    const title=t.label+(c.ticker?' · '+c.ticker:'');
-    const sub=[acc?.name,fmtDate(c.date),c.comment?String(c.comment).slice(0,45):''].filter(Boolean).join(' · ');
-    return `<div class="op-row cf-recent-row" data-recent-cf="${esc(c.id)}"><div class="op-em">${t.emoji}</div><div class="op-info"><div class="op-name">${esc(title)}</div><div class="op-sub">${esc(sub)}</div></div><div class="op-amt ${cls}">${sign}${fmtMoney(c.amount).replace(/^\+/,'')}</div></div>`;
+    return `<div class="cf-recent-row" data-recent-cf="${esc(c.id)}"><div class="cf-ico-wrap">${icoHtml}</div><div class="cf-info"><div class="cf-title">${esc(title)}</div>${sub?`<div class="cf-sub">${esc(sub)}</div>`:''}</div><div class="cf-right"><div class="cf-amt ${cls}">${sign}${fmtMoney(c.amount).replace(/^\+/,'')}</div></div></div>`;
   }).join(''):'<p class="muted" style="padding:8px 0">Пока нет операций.</p>';
 
   const accHtml=accounts.map(a=>{
@@ -1469,7 +1505,11 @@ const renderCashflowAccounts=async()=>{
   app.style.background='#0A0A0C';
   document.body.style.background='#0A0A0C';
 
-  app.innerHTML=`<header class="cf-head"><div class="cf-head-inner"><h1>Движения</h1></div></header><div class="cf-wrap">${accHtml}</div>${nav('#/cashflows')}`;
+  app.innerHTML=`<header class="cf-head"><div class="cf-head-inner"><h1>Движения</h1></div></header>
+  <div class="cf-wrap">${accHtml}
+    <div class="ds-accs-head" style="margin-top:18px"><h2 class="ds-accs-title">Последние операции</h2><span class="ds-accs-count">${recent.length}</span></div>
+    <div class="cf-recent">${recentHtml}</div>
+  </div>${nav('#/cashflows')}`;
 
   app.querySelectorAll('[data-cfa]').forEach(el=>{
     const accId=el.dataset.cfa;
@@ -1479,15 +1519,9 @@ const renderCashflowAccounts=async()=>{
     let timer=null,lpFired=false,startX=0,startY=0;
     const bar=el.querySelector('.lp-bar');
     const resetBar=()=>{
-  el.classList.remove('lp-holding');
-  if(bar){
-    bar.style.transition='none';
-    bar.style.width='0';
-    void bar.offsetWidth;
-    bar.style.transition='';
-    bar.style.width='';
-  }
-};
+      el.classList.remove('lp-holding');
+      if(bar){bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='';bar.style.width='';}
+    };
     const cancel=()=>{if(timer){clearTimeout(timer);timer=null;}resetBar();};
     el.addEventListener('touchstart',e=>{
       if(e.touches.length!==1)return;
@@ -1495,14 +1529,8 @@ const renderCashflowAccounts=async()=>{
       startX=e.touches[0].clientX;startY=e.touches[0].clientY;
       if(!hasMoves)return;
       el.classList.remove('lp-holding');
-if(bar){
-  bar.style.transition='none';
-  bar.style.width='0';
-  void bar.offsetWidth;
-  bar.style.transition='';
-  bar.style.width='';
-}
-el.classList.add('lp-holding');
+      if(bar){bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='';bar.style.width='';}
+      el.classList.add('lp-holding');
       timer=setTimeout(async()=>{
         timer=null;lpFired=true;resetBar();
         const ok=await modalConfirm('Удалить все движения счёта «'+acc.name+'»?','Удалить');
@@ -1528,7 +1556,8 @@ el.classList.add('lp-holding');
       renderCashflows();
     });
   });
-    app.querySelectorAll('[data-recent-cf]').forEach(row=>{
+
+  app.querySelectorAll('[data-recent-cf]').forEach(row=>{
     row.onclick=()=>{
       const cf=cfs.find(x=>x.id===row.dataset.recentCf);
       if(cf) openCashflowDetails(cf,accMap);
@@ -1644,16 +1673,15 @@ const renderCashflows=async()=>{
         title=t.label;
         sub=acc?.name||'';
       }
-    }else if(c.type==='deposit'||c.type==='withdraw'){
+        }else if(c.type==='deposit'||c.type==='withdraw'){
       if(c.type==='deposit'){
         icoHtml=`<div class="cf-ico"><img src="icons/issuers/Replenishment.png" alt=""></div>`;
         title='Пополнение счета';
       }else{
         icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
-        title=t.label;
+        title='Вывод средств';
       }
-      const comm=String(c.comment||'').trim();
-      sub=[acc?.name,comm].filter(Boolean).join(' · ');
+      sub=shortDepositComment(c,acc);
     }else if(c.type==='interest'){
       icoHtml=`<div class="cf-ico"><span class="iss-fb emoji">${t.emoji}</span></div>`;
       title='Проценты';
