@@ -1668,19 +1668,13 @@ const renderCashflows=async()=>{
       const m=comm.match(/Комисси[^\n:]*:\s*(.+)$/i);
       if(m&&m[1])sub=cleanAssetName(m[1]);
     }
-    else if(c.type==='coupon'||c.type==='dividend'){
+        else if(c.type==='coupon'||c.type==='dividend'){
       if(!pos)pos=findPosByText(c.comment)||findPosByText(issuer)||null;
       const cleanPos=pos?{...pos,name:cleanAssetName(pos.name)}:null;
-      let iss=cleanPos?cleanAssetName(cleanPos.name||cleanPos.ticker||''):cleanAssetName(issuer||'');
-      if(!iss)iss=extractIssuerFromComment(c);
-      icoHtml=issIconHtml(cleanPos||{name:iss,ticker:c.ticker||'',isin:c.isin||''});
-      if(iss){
-        title='Выплата '+iss;
-        sub=c.type==='coupon'?'Купоны':'Дивиденды';
-      }else{
-        title=t.label;
-        sub=acc?.name||'';
-      }
+      const isOfz=c.type==='coupon'&&(/офз/i.test(String(c.comment||''))||/(\d{5})\s*RMFS/i.test(String(c.comment||''))||/офз/i.test(cleanPos?.name||''));
+      icoHtml=issIconHtml(cleanPos||(isOfz?{name:'ОФЗ',ticker:'',isin:''}:{name:issuer||'',ticker:c.ticker||'',isin:c.isin||''}));
+      if(c.type==='coupon'){title=couponIssuerTitle(c,pos);sub='Купоны';}
+      else{title=dividendTitle(c,pos);sub='Дивиденды';}
         }else if(c.type==='deposit'||c.type==='withdraw'){
       if(c.type==='deposit'){
         icoHtml=`<div class="cf-ico"><img src="icons/issuers/Replenishment.png" alt=""></div>`;
