@@ -3256,10 +3256,11 @@ async function importAlfaFile(accountId,file){
   const allCfs=await listCashflows({accountId});
   let sum=0;allCfs.forEach(x=>{const t=CF_TYPES[x.type];if(t)sum+=t.sign*(+x.amount||0);});
   const nowIso=new Date().toISOString();
-  acc.initialCash=parsed.rubEnd-sum;
+    acc.initialCash=parsed.rubEnd-sum;
   acc.lastImportAt=nowIso;
   acc.updatedAt=nowIso;
   await idbPut('accounts',acc);
+  await applyCatalogs();
     const [allAccs,allPos,allCfsAll]=await Promise.all([listAccounts(),listPositions(),listCashflows()]);
   let totalNow=0;
   allAccs.forEach(a=>{if(a.includeInTotal!==false)totalNow+=accountValue(a,allCfsAll,allPos);});
