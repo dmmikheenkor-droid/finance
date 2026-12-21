@@ -1568,8 +1568,10 @@ const renderCashflowAccounts=async()=>{
     },{passive:true});
     el.addEventListener('touchend',()=>{if(timer)cancel();},{passive:true});
     el.addEventListener('touchcancel',()=>{if(timer)cancel();},{passive:true});
-    el.addEventListener('click',e=>{
+        el.addEventListener('click',e=>{
       if(lpFired){e.preventDefault();e.stopPropagation();lpFired=false;return;}
+      cfOnlyDeposits=false;
+      cfReturnTo='#/cashflows';
       cfAccountId=accId;
       try{window.scrollTo(0,0);}catch(_){}
       renderCashflows();
