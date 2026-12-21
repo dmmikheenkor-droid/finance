@@ -1829,6 +1829,309 @@ const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
     return {V,depM,incomeAnnual,fv,incomeAtTarget:incomeAnnual};
   }
 };
+  // === Cash Flow Model v2 (Этап 2) ===
+// Чистые функции. Суммы — в копейках.
+
+function computeEffectiveYield(acc, positions, params) {
+  const ndfl = ((params && params.ndflRate) || 13) / 100;
+  const pos = positions.filter(function(p){
+    return p.accountId === acc.id && !p.deletedAt && (+p.qty || 0) > 0;
+  });
+  if (acc.type === 'savings' || acc.type === 'goal') {
+    const r = (+acc.ratePercent || 0) / 100;
+    const tax = acc.taxMode === 'net' ? ndfl : 0;
+    return { gross: r, net: r * (1 - tax), taxRate: tax };
+  }
+  const isIIS = acc.type === 'iis';
+  const isIISA = isIIS && acc.iisType !== '3';
+  let couponsGross = 0, divsGross = 0;
+  pos.forEach(function(p){
+    const q = +p.qty || 0;
+    if (p.assetClass === 'bond') {
+      couponsGross += q * (+p.nominal || 1000) * (+p.couponRate || 0) / 100;
+    } else if (p.assetClass === 'stock' || p.assetClass === 'etf') {
+      divsGross += q * (+p.lastDividend || 0) * (+p.dividendFreq || 1);
+    }
+  });
+  const cG = Math.round(couponsGross * 100);
+  const dG = Math.round(divsGross * 100);
+  const cN = isIISA ? cG : Math.round(cG * (1 - ndfl));
+  const dN = Math.round(dG * (1 - ndfl));
+  return {
+    gross: cG + dG,
+    net: cN + dN,
+    couponsGross: cG,
+    couponsNet: cN,
+    divsGross: dG,
+    divsNet: dN,
+    taxRate: ndfl
+  };
+}
+
+function computeReinvestRate(params) {
+  const brokerRate = (params && params.reinvestRateBroker != null) ? +params.reinvestRateBroker : 7;
+  const iisRate = (params && params.reinvestRateIIS != null) ? +params.reinvestRateIIS : 7;
+  return (brokerRate + iisRate) / 2 / 100;
+}
+
+function computeSavingsRate(accounts, cfs, positions) {
+  let total = 0, sum = 0;
+  accounts.forEach(function(a){
+    if (a.type === 'savings' || a.type === 'goal') {
+      const v = Math.max(0, accountValue(a, cfs, positions));
+      total += v;
+      sum += v * (+a.ratePercent || 0);
+    }
+  });
+  if (total > 0) return sum / total / 100;
+  return 0;
+}
+
+function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
+  const result = {};
+  const accMap = {};
+  accounts.forEach(function(a){ accMap[a.id] = a; });
+  const ndfl = ((params && params.ndflRate) || 13) / 100;
+  const startIdx = fromY * 12 + fromM;
+  const endIdx = toY * 12 + 11;
+  positions.forEach(function(p){
+    if (p.deletedAt || (+p.qty || 0) <= 0) return;
+    const acc = accMap[p.accountId];
+    if (!acc) return;
+    if (acc.type !== 'broker' && acc.type !== 'iis') return;
+    const isIIS = acc.type === 'iis';
+    const isIISA = isIIS && acc.iisType !== '3';
+    const q = +p.qty || 0;
+    const nominal = +p.nominal || 1000;
+    const couponRate = +p.couponRate || 0;
+    const periodDays = +p.couponPeriodDays || 182;
+    const qtyNominal = q * nominal;
+
+    if (p.assetClass === 'bond' && p.nextCouponDate && couponRate > 0) {
+      const nextDate = parseD(p.nextCouponDate);
+      const maturityDate = p.maturityDate ? parseD(p.maturityDate) : null;
+      const couponPerPeriod = Math.round(qtyNominal * couponRate / 100 * periodDays / 365 * 100);
+      const couponNet = isIISA ? couponPerPeriod : Math.round(couponPerPeriod * (1 - ndfl));
+      let d = new Date(nextDate.getTime());
+      let safety = 0;
+      while (safety < 500) {
+        const idx = d.getFullYear() * 12 + d.getMonth();
+        if (idx > endIdx) break;
+        if (maturityDate && d.getTime() > maturityDate.getTime()) break;
+        if (idx >= startIdx) {
+          const ym = d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+          if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
+          result[ym].coupon += couponNet;
+        }
+        d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + periodDays);
+        safety++;
+      }
+      if (maturityDate) {
+        const idx = maturityDate.getFullYear() * 12 + maturityDate.getMonth();
+        if (idx >= startIdx && idx <= endIdx) {
+          const ym = maturityDate.getFullYear() + '-' + pad2(maturityDate.getMonth() + 1);
+          if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
+          result[ym].amortization += Math.round(qtyNominal * 100);
+        }
+      }
+    }
+
+    if ((p.assetClass === 'stock' || p.assetClass === 'etf') && (+p.lastDividend || 0) > 0) {
+      const freq = +p.dividendFreq || 1;
+      const annualGross = Math.round(q * (+p.lastDividend) * freq * 100);
+      const annualNet = Math.round(annualGross * (1 - ndfl));
+      const perMonth = Math.round(annualNet / 12);
+      for (let idx = startIdx; idx <= endIdx; idx++) {
+        const y = Math.floor(idx / 12);
+        const m = idx % 12;
+        const ym = y + '-' + pad2(m + 1);
+        if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
+        result[ym].dividend += perMonth;
+      }
+    }
+  });
+  return result;
+}
+
+function calculateForecast(state, goal, params) {
+  const now = new Date();
+  const nowY = now.getFullYear();
+  const nowM = now.getMonth();
+  const targetY = +goal.targetYear || 2040;
+  const totalMonths = (targetY - nowY) * 12 + (12 - nowM);
+  const accounts = state.accounts || [];
+  const positions = state.positions || [];
+  const cfs = state.cashflows || [];
+  const schedules = state.schedules || [];
+  const facts = state.monthlyFacts || [];
+
+  if (totalMonths <= 0) {
+    return {
+      monthly: [], targetCapital: 0, yieldPortfolio: 0, yieldReinvest: 0,
+      recommendedMonthly: 0, gap: 0, currentTotal: 0
+    };
+  }
+
+  let papersCapital = 0, cashCapital = 0, savingsCapital = 0, currentTotal = 0;
+  accounts.forEach(function(a){
+    const val = accountValue(a, cfs, positions);
+    currentTotal += val;
+    if (a.type === 'broker' || a.type === 'iis') {
+      const posVal = positionsValue(positions.filter(function(p){
+        return p.accountId === a.id && !p.deletedAt;
+      }));
+      papersCapital += posVal;
+      cashCapital += Math.max(0, val - posVal);
+    } else if (a.type === 'savings' || a.type === 'goal') {
+      savingsCapital += val;
+    }
+  });
+
+  let annualIncomeNet = 0;
+  accounts.forEach(function(a){
+    if (a.type === 'broker' || a.type === 'iis') {
+      const y = computeEffectiveYield(a, positions, params);
+      annualIncomeNet += y.net || 0;
+    } else if (a.type === 'savings' || a.type === 'goal') {
+      const v = Math.max(0, accountValue(a, cfs, positions));
+      annualIncomeNet += Math.round(v * (+a.ratePercent || 0) / 100);
+    }
+  });
+
+  const ypOverride = (params && params.targetYield != null && params.targetYield !== '')
+    ? (+params.targetYield) / 100 : null;
+  const yieldPortfolio = ypOverride != null
+    ? ypOverride
+    : (currentTotal > 0 ? annualIncomeNet / currentTotal : 0);
+
+  const reinvestRate = computeReinvestRate(params);
+  const reinvestMonthly = reinvestRate / 12;
+
+  const targetCapital = yieldPortfolio > 0
+    ? Math.round((+goal.monthlyIncome || 0) * 12 / yieldPortfolio * 100)
+    : 0;
+
+  const layer1 = buildLayer1Payments(positions, accounts, nowY, nowM, targetY, params);
+
+  const factsMap = {};
+  facts.forEach(function(f){ factsMap[f.id] = f; });
+
+  const ndfl = ((params && params.ndflRate) || 13) / 100;
+  const savingsRate = computeSavingsRate(accounts, cfs, positions);
+
+  function findSchedulesForMonth(ym) {
+    const deps = { broker: 0, iis: 0, savings: 0 };
+    schedules.forEach(function(s){
+      if (s.enabled === false) return;
+      const sd = s.startDate ? String(s.startDate).slice(0, 7) : '';
+      const ed = s.endDate ? String(s.endDate).slice(0, 7) : '';
+      if (sd && ym < sd) return;
+      if (ed && ym > ed) return;
+      const isActive = (s.frequency === 'yearly') ? (sd === ym) : true;
+      if (!isActive) return;
+      const acc = accounts.find(function(a){ return a.id === s.accountId; });
+      if (!acc) return;
+      const amt = +s.amount || 0;
+      if (acc.type === 'broker') deps.broker += amt;
+      else if (acc.type === 'iis') deps.iis += amt;
+      else deps.savings += amt;
+    });
+    return deps;
+  }
+
+  const iisDepositsByYear = {};
+  const monthly = [];
+  let papers = papersCapital;
+  let savings = savingsCapital;
+  let cash = cashCapital;
+
+  for (let m = 0; m < totalMonths; m++) {
+    const idx = nowY * 12 + nowM + m;
+    const y = Math.floor(idx / 12);
+    const mo = idx % 12;
+    const ym = y + '-' + pad2(mo + 1);
+
+    const fact = factsMap[ym];
+    if (fact) {
+      monthly.push({
+        ym: ym,
+        capital: fact.totalCapital,
+        income: fact.incomeMonth,
+        deposits: fact.depositsMonth,
+        taxRefund: fact.taxRefundMonth || 0,
+        reinvest: 0,
+        isFact: true
+      });
+      continue;
+    }
+
+    const l1 = layer1[ym] || { coupon: 0, dividend: 0, amortization: 0 };
+    const incomeFromPapers = l1.coupon + l1.dividend;
+    const savingsIncome = Math.round(savings * savingsRate / 12);
+
+    const deps = findSchedulesForMonth(ym);
+    const depositsTotal = deps.broker + deps.iis + deps.savings;
+    if (deps.iis > 0) iisDepositsByYear[y] = (iisDepositsByYear[y] || 0) + deps.iis;
+
+    let taxRefund = 0;
+    if (mo === 3) {
+      const iisPrev = iisDepositsByYear[y - 1] || 0;
+      const refund = Math.min(5200000, Math.round(iisPrev * 0.13));
+      if (refund > 0) taxRefund = refund;
+    }
+
+    const er = (+goal.expectedReturn || 8) / 100;
+    const growthRate = Math.max(0, er - yieldPortfolio) / 12;
+    papers = papers * (1 + growthRate);
+    const amort = l1.amortization || 0;
+    papers = Math.max(0, papers - amort);
+    cash += amort;
+    papers += deps.broker + deps.iis;
+    savings = savings * (1 + savingsRate / 12) + deps.savings;
+
+    const cashIncome = Math.round(cash * reinvestMonthly);
+    cash = cash + incomeFromPapers + taxRefund + cashIncome;
+
+    const total = Math.round(papers + savings + cash);
+    monthly.push({
+      ym: ym,
+      capital: total,
+      income: incomeFromPapers + savingsIncome,
+      deposits: depositsTotal,
+      taxRefund: taxRefund,
+      reinvest: cashIncome,
+      isFact: false
+    });
+  }
+
+  const gap = targetCapital - currentTotal;
+  const remainingMonths = totalMonths;
+  const recommendedMonthly = solveMonthlyContribution(targetCapital, currentTotal, remainingMonths, reinvestRate);
+
+  return {
+    monthly: monthly,
+    targetCapital: targetCapital,
+    yieldPortfolio: yieldPortfolio,
+    yieldReinvest: reinvestRate,
+    recommendedMonthly: recommendedMonthly,
+    gap: gap,
+    currentTotal: currentTotal,
+    papersCapital: papersCapital,
+    cashCapital: cashCapital,
+    savingsCapital: savingsCapital,
+    yieldPortfolioNet: annualIncomeNet
+  };
+}
+
+function solveMonthlyContribution(targetCapital, currentTotal, remainingMonths, yieldReinvest) {
+  const gap = targetCapital - currentTotal;
+  if (gap <= 0 || remainingMonths <= 0) return 0;
+  const r = yieldReinvest / 12;
+  const pmtFactor = Math.abs(r) > 1e-9
+    ? r / (Math.pow(1 + r, remainingMonths) - 1)
+    : 1 / remainingMonths;
+  return Math.round(gap * pmtFactor);
+}
 const openEditGoalSheet=g=>{
   openSheet('<h3>Редактировать цель</h3><form id="egf" class="inline-form">' +
     '<label>Название<input name="name" required value="' + esc(g.name) + '"></label>' +
