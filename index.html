@@ -419,7 +419,7 @@ const createAccount=async d=>{
   if(type==='goal'&&!goalId)goalId=RET_ID;
   if(type!=='goal'&&type!=='savings'){/* broker/iis тоже могут иметь goalId */ }
   const role=goalId===RET_ID?'retirement':(goalId?'goal':'');
-  const acc={id:newId(),name:String(d.name||'Счёт').trim(),bank:String(d.bank||'').trim(),type,role,goalId,initialCash:d.initialCash||0,ratePercent:(type==='savings'||type==='goal')&&d.ratePercent!=null&&d.ratePercent!==''?+d.ratePercent:null,taxMode:d.taxMode==='net'?'net':'gross',reinvest:d.reinvest!==false,includeInTotal:true,createdAt:now,updatedAt:now,deletedAt:null};
+  const acc={id:newId(),name:String(d.name||'Счёт').trim(),bank:String(d.bank||'').trim(),type,role,goalId,iisType:type==='iis'?(d.iisType==='3'?'3':'A'):null,initialCash:d.initialCash||0,ratePercent:(type==='savings'||type==='goal')&&d.ratePercent!=null&&d.ratePercent!==''?+d.ratePercent:null,taxMode:d.taxMode==='net'?'net':'gross',reinvest:d.reinvest!==false,includeInTotal:true,createdAt:now,updatedAt:now,deletedAt:null};
   await idbAdd('accounts',acc);
   return acc;
 };
