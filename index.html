@@ -263,6 +263,10 @@ button:active{transform:scale(.97)}
 /* dashed-зона импорта */
 .ds-drop{border:1.5px dashed rgba(255,255,255,.18);border-radius:14px;padding:16px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
 .ds-drop:active{background:rgba(255,255,255,.04)}
+  .cf-recent{display:flex;flex-direction:column}
+.cf-recent-row{display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cf-recent-row:active{opacity:.7}
+.cf-recent-row .cf-ico-wrap{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -2165,6 +2169,35 @@ const isIsin=s=>/^[A-Z]{2}[A-Z0-9]{9}\d$/i.test(String(s||'').trim());
   str=str.replace(/[,\s]+\b[A-Z]{2}[A-Z0-9]{9}\d\b/g,'');
   return str.replace(/[,\s]+$/,'').trim();
 };
+function shortDepositComment(cf,acc){
+  const bank=((acc?.bank||'')+' '+(acc?.name||'')).toLowerCase();
+  if(/втб|vtb/.test(bank)) return cf.type==='deposit'?'из ПАО ВТБ':'в ПАО ВТБ';
+  if(/альфа|alfa/.test(bank)) return cf.type==='deposit'?'из АО "Альфа-Банк"':'в АО "Альфа-Банк"';
+  if(/сбер|sber/.test(bank)) return cf.type==='deposit'?'из ПАО Сбербанк':'в ПАО Сбербанк';
+  const c=String(cf.comment||'').trim();
+  if(c) return c.length>60?c.slice(0,57)+'…':c;
+  return cf.type==='deposit'?'':'';
+}
+function couponIssuerTitle(cf,pos){
+  const nm=pos?cleanAssetName(pos.name||pos.ticker||''):'';
+  const comm=String(cf.comment||'');
+  if(/офз/i.test(nm)||/офз/i.test(comm)||/(\d{5})RMFS/i.test(comm)){
+    const m=comm.match(/(\d{5})/)||nm.match(/(\d{5})/);
+    if(m) return 'Выплата ОФЗ '+m[1];
+  }
+  if(nm) return 'Выплата '+nm;
+  let s=cleanAssetName(comm);
+  s=s.replace(/^(погашение\s+)?купон[а-я]*\s*/i,'').replace(/\s*д\.ф\..*$/i,'').replace(/\(облигации.*?\)/i,'').trim();
+  if(s) return 'Выплата '+s;
+  return 'Выплата купона';
+}
+function dividendTitle(cf,pos){
+  const nm=pos?cleanAssetName(pos.name||pos.ticker||''):'';
+  if(nm) return 'Выплата '+nm;
+  const s=cleanAssetName(cf.comment||'');
+  if(s) return 'Выплата '+s;
+  return 'Выплата дивидендов';
+}
 let xlsxPromise=null;
 const ensureXlsx=()=>xlsxPromise||(xlsxPromise=new Promise((res,rej)=>{
   if(typeof XLSX!=='undefined')return res();
@@ -2559,9 +2592,13 @@ async function importAlfaFile(accountId,file){
   const existingCfs=await idbAll('cashflows');
   const extSet=new Set(existingCfs.filter(x=>x.externalId&&!x.deletedAt).map(x=>x.externalId));
   let cfAdded=0,cfSkipped=0;
-  for(const cf of parsed.cashflows){
+    for(const cf of parsed.cashflows){
     if(cf.externalId&&extSet.has(cf.externalId)){cfSkipped++;continue;}
-    await addCashflow({...cf,accountId});
+    const _cf={...cf,accountId};
+    if(_cf.type==='deposit'||_cf.type==='withdraw') _cf.comment=shortDepositComment(_cf,acc);
+    else if(_cf.type==='coupon') _cf.comment=couponIssuerTitle(_cf,null);
+    else if(_cf.type==='dividend') _cf.comment=dividendTitle(_cf,null);
+    await addCashflow(_cf);
     if(cf.externalId)extSet.add(cf.externalId);
     cfAdded++;
   }
