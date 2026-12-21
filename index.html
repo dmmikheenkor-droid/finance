@@ -3527,14 +3527,14 @@ app.querySelector('#btn-test-model').onclick=async()=>{
     const fxRates=await getSetting('fxRates',defaultFxRates());
     const state={accounts:accounts,positions:positions,cashflows:cfs,schedules:schedules,monthlyFacts:facts,fxRates:fxRates};
     const bondPositionsAll=positions.filter(function(p){return p.assetClass==='bond'&&!p.deletedAt;});
-const bondDiag=bondPositionsAll.map(function(p){
+    const bondDiag=bondPositionsAll.map(function(p){
       const key=resolveBondCatalogKey(p);
       return '<div style="display:flex;justify-content:space-between;gap:6px;font-size:11.5px;padding:2px 0;border-bottom:1px solid var(--border)"><span class="muted">'+
         esc((p.name||p.ticker||'?').slice(0,20))+'</span>'+
         '<span style="text-align:right;white-space:nowrap">'+
         'ISIN:'+(p.isin?'✓':'—')+
         ' · key:'+(key?'✓':'—')+
-                ' · ставка:'+(p.couponRate?p.couponRate+'%':'—')+
+        ' · ставка:'+(p.couponRate?p.couponRate+'%':'—')+
         ' · купон:'+(p.couponValue!=null?p.couponValue:'—')+
         (p.amortization?' · ам:'+(Array.isArray(p.amortization)?p.amortization.length:'✓'):'')+
         '</span></div>';
@@ -3553,7 +3553,7 @@ const bondDiag=bondPositionsAll.map(function(p){
       '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Месяцев в прогнозе</span><span style="text-align:right">'+res.monthly.length+'</span></div>'+
       (lastMonth?'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><span class="muted">Капитал на '+lastMonth.ym+'</span><span style="text-align:right">'+fmtMoney(lastMonth.capital)+'</span></div>':'')+
       '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Факт/план месяцев</span><span style="text-align:right">'+res.monthly.filter(function(m){return m.isFact;}).length+' / '+res.monthly.filter(function(m){return !m.isFact;}).length+'</span></div>'+
-      '<div style="margin-top:10px;font-size:11.5px;color:var(--muted);font-weight:600">Облигации: диагностика сопоставления</div>'+
+      '<div style="margin-top:10px;font-size:11.5px;color:var(--muted);font-weight:600">Облигации: диагностика сопоставления ('+bondPositionsAll.length+' шт.)</div>'+
       (bondDiag||'<div class="muted" style="font-size:11.5px">Нет bond-позиций</div>')+
       '<button id="btn-apply-catalogs" class="btn-sec" style="width:100%;margin-top:8px">Применить каталоги ещё раз</button>';
     const b=app.querySelector('#btn-apply-catalogs');
