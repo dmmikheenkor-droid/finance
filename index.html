@@ -254,6 +254,15 @@ button:active{transform:scale(.97)}
 .ds-chev{opacity:.55;font-size:18px;margin-left:6px;flex-shrink:0}
   .cf-recent-row{cursor:pointer}
 .cf-recent-row:active{opacity:.7}
+/* iOS-свитчи (перекрываем круглый чекбокс) */
+.toggle input[type="checkbox"]{-webkit-appearance:none;appearance:none;width:51px;height:31px;min-width:51px;border-radius:16px;background:#39393D;border:none;padding:0;margin:0;position:relative;cursor:pointer;transition:background .2s;background-image:none}
+.toggle input[type="checkbox"]::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.35);transition:transform .2s}
+.toggle input[type="checkbox"]:checked{background:#34C759;background-image:none}
+.toggle input[type="checkbox"]:checked::after{transform:translateX(20px)}
+.toggle input[type="checkbox"]:disabled{opacity:.5}
+/* dashed-зона импорта */
+.ds-drop{border:1.5px dashed rgba(255,255,255,.18);border-radius:14px;padding:16px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+.ds-drop:active{background:rgba(255,255,255,.04)}
 </style>
 </head>
 <body>
@@ -2619,74 +2628,80 @@ const issIconHtml=p=>{
   
 const renderSettings=async()=>{
   showFab(false);
-    const my=routeSeq;
-  const [accounts,positions,cfs,goal,chartMode,reduceMotion,snapshots]=await Promise.all([listAccounts(),listPositions(),listCashflows(),ensureRetirement(),getSetting('homeChart','bar'),getSetting('reduceMotion',false),idbAll('snapshots')]);
+  const my=routeSeq;
+  const [accounts,reduceMotion]=await Promise.all([listAccounts(),getSetting('reduceMotion',false)]);
   if(my!==routeSeq)return;
   document.documentElement.classList.toggle('no-anim',!!reduceMotion);
-    const accHtml=accounts.map(a=>`<div class="op-row" data-setacc="${esc(a.id)}"><div class="op-em">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${ATYPES[a.type]||''}${a.goalId?' · '+(a.goalId===RET_ID?'На старость':'Цель'):''}</div></div></div>`).join('')||'<p class="muted">Нет счетов.</p>';
   const ownerName=await getSetting('ownerName','');
   const pinOn=await isPinEnabled();
-  const hide=await isHide();
+  const persisted=navigator.storage?.persisted?await navigator.storage.persisted().catch(()=>false):false;
+  const pinBlock=pinOn
+    ? `<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`
+    : `<form id="pin-set-form" class="inline-form">
+        <input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>
+        <input name="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Повторите PIN" required>
+        <input name="phrase" type="text" autocomplete="off" placeholder="Контрольная фраза (для восстановления)" required>
+        <button type="submit">Включить PIN</button></form>`;
 
-const persisted=navigator.storage?.persisted?await navigator.storage.persisted().catch(()=>false):false;
-  const pinBlock=pinOn?`<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`:`<form id="pin-set-form" class="inline-form">
-  <input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>
-  <input name="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Повторите PIN" required>
-  <input name="phrase" type="text" autocomplete="off" placeholder="Контрольная фраза (для восстановления)" required>
-  <button type="submit">Включить PIN</button></form>`;
   app.innerHTML=`<header class="top"><h1>Настройки <span id="app-version" style="font-size:11px;color:var(--muted);font-weight:400"></span></h1></header>
-  <div class="card"><h3>🔒 Безопасность и вид</h3>
-  <label class="toggle"><span>Скрывать суммы</span><input type="checkbox" id="hide-amounts" ${hide?'checked':''}></label>
-  <label class="toggle"><span>Меньше анимаций</span><input type="checkbox" id="reduce-motion" ${reduceMotion?'checked':''}></label>
-  <label class="toggle"><span>График портфеля: кольцо</span><input type="checkbox" id="chart-mode" ${chartMode==='donut'?'checked':''}></label>
-  <label style="margin-top:8px">Имя владельца (показывается на экране PIN)<input id="owner-name" value="${esc(ownerName)}" placeholder="необязательно"></label>
-  <div style="margin-top:12px">${pinBlock}</div>
-  <details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика PIN</summary><p class="muted" style="font-size:12px;margin-top:6px" id="pin-diag">Проверка PIN…</p></details>
-  <p class="muted" style="font-size:12px;margin-top:8px">Постоянное хранилище: ${persisted?'да ✓':'нет'}</p>
-  ${persisted?'':'<button id="btn-persist" class="btn-sec" style="margin-top:8px">Запросить постоянное</button>'}</div>
-  <div class="card"><h3>📶 Офлайн-кэш</h3><details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика</summary><p id="offline-status" class="muted" style="font-size:12px;margin-top:6px">Проверка…</p></details><button id="btn-warm-cache" class="btn-sec" style="margin-top:8px">Обновить офлайн-кэш</button></div>
-  <div class="card"><h3>💼 Счета</h3>${accHtml}<button id="add-acc-btn" class="btn-sec" style="margin-top:12px;width:100%">+ Добавить счёт</button></div>
-  <div class="card"><h3>📥 Импорт отчёта брокера</h3>
-  <p class="muted" style="font-size:12px">Выберите счёт и XLSX-файл отчёта брокера.</p>
-  <select id="imp-acc" style="margin-top:8px">${accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${ATYPES[a.type]||''})</option>`).join('')}</select>
-  <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Выбрать XLSX-файл<input type="file" id="imp-file" accept=".xlsx,.xls" style="display:none"></label>
-  <p id="imp-status" class="muted" style="font-size:12px;margin-top:8px"></p></div>
-  <div class="card"><h3>💾 Бэкап</h3><button id="btn-export" class="btn-sec" style="width:100%">Экспорт JSON</button>
-    <button id="btn-export-csv" class="btn-sec" style="width:100%;margin-top:8px">Экспорт CSV (движения)</button>
-  
-  <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label></div>
-    <div class="card" style="margin-top:16px"><h3>⚠ Опасная зона</h3>
+
+  <section class="ds-card"><h3>🔒 Безопасность</h3>
+    <label style="margin-top:2px">Имя владельца (показывается на экране PIN)
+      <input id="owner-name" value="${esc(ownerName)}" placeholder="необязательно"></label>
+    <div style="margin-top:14px">${pinBlock}</div>
+    <details style="margin-top:10px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика PIN</summary><p class="muted" style="font-size:12px;margin-top:6px" id="pin-diag">Проверка PIN…</p></details>
+  </section>
+
+  <section class="ds-card"><h3>📶 Офлайн и хранилище</h3>
+    <details style="margin-top:2px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика</summary><p id="offline-status" class="muted" style="font-size:12px;margin-top:6px">Проверка…</p></details>
+    <button id="btn-warm-cache" class="btn-sec" style="width:100%;margin-top:10px">Обновить офлайн-кэш</button>
+    <p class="muted" style="font-size:12px;margin-top:10px">Постоянное хранилище: ${persisted?'да ✓':'нет'}</p>
+    ${persisted?'':'<button id="btn-persist" class="btn-sec" style="margin-top:8px;width:100%">Запросить постоянное</button>'}
+  </section>
+
+  <section class="ds-card"><h3>📥 Импорт отчёта брокера</h3>
+    <select id="imp-acc">${accounts.map(a=>`<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('')}</select>
+    <label class="ds-drop" style="margin-top:10px">Выбрать XLSX-файл<input type="file" id="imp-file" accept=".xlsx,.xls" style="display:none"></label>
+    <p id="imp-status" class="muted" style="font-size:12px;margin-top:8px"></p>
+  </section>
+
+  <section class="ds-card"><h3>💾 Бэкап</h3>
+    <div class="row">
+      <button id="btn-export" class="btn-sec">Экспорт JSON</button>
+      <button id="btn-export-csv" class="btn-sec">Экспорт CSV</button>
+    </div>
+    <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>
+  </section>
+
+  <section class="ds-card"><h3>⚠ Опасная зона</h3>
     <button id="btn-reset-all" class="btn-mini" style="width:100%;padding:12px">Сбросить все данные</button>
     <p class="muted" style="font-size:11px;margin-top:8px">Удалит счета, позиции, движения, цели, настройки. PIN и контрольная фраза также сбрасываются.</p>
-  </div>
+  </section>
   ${nav('#/settings')}`;
 
   updateOfflineStatus();updatePinDiag();
   const verEl=app.querySelector('#app-version');
-if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa-/,'');verEl.textContent=v||'…';}
-    app.querySelector('#hide-amounts').onchange=async e=>{
-    setHideLocal(e.target.checked);
-    await setSetting('hideAmounts',e.target.checked);
-    try{renderSettings();}catch(_){}
-  };
-  app.querySelector('#reduce-motion').onchange=async e=>{await setSetting('reduceMotion',e.target.checked);document.documentElement.classList.toggle('no-anim',e.target.checked);};
-  app.querySelector('#chart-mode').onchange=async e=>{await setSetting('homeChart',e.target.checked?'donut':'bar');};
-    {const _o=app.querySelector('#owner-name');if(_o){const sv=async()=>{await setSetting('ownerName',String(_o.value||'').trim());};_o.oninput=sv;_o.onchange=sv;}};
-      app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
+  if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa-/,'');verEl.textContent=v||'…';}
+
+  {const _o=app.querySelector('#owner-name');if(_o){const sv=async()=>{await setSetting('ownerName',String(_o.value||'').trim());};_o.oninput=sv;_o.onchange=sv;}}
+  app.querySelector('#btn-persist')?.addEventListener('click',()=>navigator.storage?.persist?.().then(renderSettings));
   app.querySelector('#btn-warm-cache').onclick=async e=>{e.target.disabled=true;await warmOfflineCache();e.target.disabled=false;alert('Офлайн-кэш обновлён');};
+
   app.querySelector('#pin-set-form')?.addEventListener('submit',async e=>{
-  e.preventDefault();
-  const fd=new FormData(e.target);
-  const p1=String(fd.get('pin')||''),p2=String(fd.get('pin2')||'');
-  const phrase=String(fd.get('phrase')||'').trim();
-  if(p1!==p2){showToast('PIN не совпадает');return;}
-  if(phrase.length<2){showToast('Контрольная фраза: минимум 2 символа');return;}
-  try{await setPin(p1,phrase);pinEnabledCache=true;renderSettings();}catch(ex){showToast(ex.message);}
-});
-  app.querySelector('#pin-disable-form')?.addEventListener('submit',async e=>{e.preventDefault();try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}});
-  app.querySelector('#add-acc-btn').onclick=openAddAccountSheet;
-  app.querySelectorAll('[data-setacc]').forEach(el=>el.onclick=()=>{const a=accounts.find(x=>x.id===el.dataset.setacc);if(a)openAccountSheet(a);});
-    app.querySelector('#btn-export').onclick=async()=>{
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    const p1=String(fd.get('pin')||''),p2=String(fd.get('pin2')||'');
+    const phrase=String(fd.get('phrase')||'').trim();
+    if(p1!==p2){showToast('PIN не совпадает');return;}
+    if(phrase.length<2){showToast('Контрольная фраза: минимум 2 символа');return;}
+    try{await setPin(p1,phrase);pinEnabledCache=true;renderSettings();}catch(ex){showToast(ex.message);}
+  });
+  app.querySelector('#pin-disable-form')?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    try{if(!(await verifyPin(new FormData(e.target).get('pin'))))return alert('Неверный PIN');await disablePin();pinEnabledCache=false;renderSettings();}catch(ex){alert(ex.message);}
+  });
+
+  app.querySelector('#btn-export').onclick=async()=>{
     if(window._exportBusy)return;
     window._exportBusy=true;
     suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);
@@ -2719,7 +2734,7 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
       try{
         const file=new File([blob],name,{type:'text/csv'});
         if(navigator.canShare&&navigator.canShare({files:[file]})){
-        await navigator.share({files:[file]});return;
+          await navigator.share({files:[file]});return;
         }
       }catch(e){if(e&&e.name==='AbortError')return;}
       const url=URL.createObjectURL(blob);
@@ -2727,7 +2742,7 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
       document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),10000);
     }catch(ex){showToast('Ошибка CSV: '+ex.message);}
-  }; 
+  };
   app.querySelector('#btn-import').onchange=async e=>{
     suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
     const f=e.target.files[0];if(!f){suppressAutoLock=false;return;}
@@ -2735,7 +2750,7 @@ if(verEl){const v=(localStorage.getItem('appVersion')||'').replace(/^finance-pwa
     catch(ex){alert('Ошибка: '+ex.message);}
     finally{suppressAutoLock=false;}
   };
-    app.querySelector('#btn-reset-all').onclick=async()=>{
+  app.querySelector('#btn-reset-all').onclick=async()=>{
     if(!(await modalConfirm('Удалить ВСЕ данные (счета, позиции, движения, цели, настройки)? Действие необратимо.','Сбросить всё')))return;
     if(!(await modalConfirm('Точно? Данные будут удалены без возможности восстановления.','Да, удалить')))return;
     const db=await openDB();
