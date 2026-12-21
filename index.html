@@ -2211,9 +2211,7 @@ function calculateForecast(state, goal, params) {
 
   const reinvestRate = computeReinvestRate(params);
   const reinvestMonthly = reinvestRate / 12;
-  const gap0 = targetCapital - currentTotal;
-  const recommendedMonthly = solveMonthlyContribution(targetCapital, currentTotal, totalMonths, reinvestRate);
-  const targetCapital = yieldPortfolio > 0
+    const targetCapital = yieldPortfolio > 0
     ? Math.round((+goal.monthlyIncome || 0) * 12 / yieldPortfolio * 100)
     : 0;
   const recommendedMonthly = solveMonthlyContribution(targetCapital, currentTotal, totalMonths, reinvestRate);
