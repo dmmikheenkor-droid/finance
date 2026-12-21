@@ -2825,8 +2825,9 @@ async function importAlfaFile(accountId,file){
     const [allAccs,allPos,allCfsAll]=await Promise.all([listAccounts(),listPositions(),listCashflows()]);
   let totalNow=0;
   allAccs.forEach(a=>{if(a.includeInTotal!==false)totalNow+=accountValue(a,allCfsAll,allPos);});
-  const todayStr=dateStr(new Date());
+    const todayStr=dateStr(new Date());
   await idbPut('snapshots',{id:todayStr,date:todayStr,total:totalNow,updatedAt:nowIso,createdAt:nowIso});
+  monthlyFactRefresh();
   const lines=[
     'Импорт завершён:',
     '• Позиции: +'+posAdded+' новых, обновлено '+posUpdated+(posZeroed?', обнулено '+posZeroed:''),
