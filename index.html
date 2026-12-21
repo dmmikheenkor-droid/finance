@@ -1946,7 +1946,11 @@ const linkedBreakdown=vals.map((x,i)=>{
     <div class="row" style="margin-top:10px"><button class="btn-sec" id="edit-ret">Настроить цель</button><button class="btn-sec" id="link-acc">Привязать счета (${linked.length})</button></div>
   </section>
   <section class="ds-card"><h3>Свои цели</h3>${customHtml}<button class="btn-sec" id="add-goal" style="width:100%;margin-top:10px">+ Добавить цель</button></section>
-  <section class="ds-card"><h3>Плановые пополнения</h3><div id="sched-list"></div><button class="btn-sec" id="add-sched" style="width:100%;margin-top:10px">+ Добавить пополнение</button></section>
+    <section class="ds-card"><h3>Плановые пополнения</h3>
+    <div id="sched-summary" class="op-sub" style="margin-bottom:8px"></div>
+    <div id="sched-list"></div>
+    <div id="sched-extra"></div>
+    <button class="btn-sec" id="add-sched" style="width:100%;margin-top:10px">+ Добавить пополнение</button></section>
   <section class="ds-card"><h3>Прогноз пассивного дохода</h3>${rows.join('')}</section>
   ${nav('#/forecast')}`;
 
@@ -1982,13 +1986,50 @@ const linkedBreakdown=vals.map((x,i)=>{
     const g=goals.find(x=>x.id===b.dataset.editGoal);
     if(g)openEditGoalSheet(g);
   });
-  // schedules
-  const sl=await listSchedules();
-    const sHtml=sl.map(s=>{const a=accounts.find(x=>x.id===s.accountId);return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?accLabel(a):'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div></div><button class="btn-ok" data-edit-sched="${esc(s.id)}" aria-label="Редактировать пополнение" style="margin-right:4px">✎</button><button class="btn-mini" data-del-sched="${esc(s.id)}" aria-label="Удалить пополнение">×</button></div>`;}).join('')||'<p class="muted">Нет плановых пополнений.</p>';
+    // --- Плановые пополнения: план и факт за текущий месяц ---
+  const nowD=new Date();
+  const curMonth=dateStr(nowD).slice(0,7);
+  const monthLabel=nowD.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+  const planForMonth=(s,ym)=>{
+    if(s.enabled===false)return 0;
+    const sd=s.startDate?String(s.startDate).slice(0,7):'';
+    const ed=s.endDate?String(s.endDate).slice(0,7):'';
+    if(sd&&ym<sd)return 0;
+    if(ed&&ym>ed)return 0;
+    if(s.frequency==='yearly')return (sd===ym)?(+s.amount||0):0;
+    return +s.amount||0;
+  };
+  const planByAcc={},factByAcc={};
+  accounts.forEach(a=>{planByAcc[a.id]=0;factByAcc[a.id]=0;});
+  schedules.forEach(s=>{if(planByAcc[s.accountId]!=null)planByAcc[s.accountId]+=planForMonth(s,curMonth);});
+  cfs.forEach(c=>{if(c.type==='deposit'&&String(c.date||'').slice(0,7)===curMonth&&factByAcc[c.accountId]!=null)factByAcc[c.accountId]+=Math.abs(+c.amount||0);});
+  const totalPlan=Object.values(planByAcc).reduce((x,y)=>x+y,0);
+  const totalFact=Object.values(factByAcc).reduce((x,y)=>x+y,0);
+
+  const sHtml=schedules.map(s=>{
+    const a=accounts.find(x=>x.id===s.accountId);
+    const plan=planForMonth(s,curMonth);
+    const fact=factByAcc[s.accountId]||0;
+    const pct=plan>0?Math.min(100,Math.round(fact/plan*100)):0;
+    const cls=plan>0?(fact>=plan?'':pct>=70?'mid':'bad'):'';
+    return `<div class="op-row"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div><div class="op-sub" style="margin-top:2px">Факт за ${esc(monthLabel)}: ${fmtMoney(fact)}${plan>0?' из '+fmtMoney(plan):''}</div>${plan>0?`<div class="prog ${cls}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}</div><button class="btn-ok" data-edit-sched="${esc(s.id)}" aria-label="Редактировать пополнение" style="margin-right:4px">✎</button><button class="btn-mini" data-del-sched="${esc(s.id)}" aria-label="Удалить пополнение">×</button></div>`;
+  }).join('')||'<p class="muted">Нет плановых пополнений.</p>';
+
+  const extraAccs=accounts.filter(a=>factByAcc[a.id]>0&&!(planByAcc[a.id]>0));
+  const extraHtml=extraAccs.length?('<div class="op-sub" style="margin:10px 0 4px;color:var(--muted)">Пополнения без плана</div>'+extraAccs.map(a=>`<div class="op-row"><div class="op-em">💰</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">Факт за ${esc(monthLabel)}: ${fmtMoney(factByAcc[a.id])}</div></div></div>`).join('')):'';
+
   const schedListEl=app.querySelector('#sched-list');if(schedListEl)schedListEl.innerHTML=sHtml;
+  const schedExtraEl=app.querySelector('#sched-extra');if(schedExtraEl)schedExtraEl.innerHTML=extraHtml;
+  const schedSumEl=app.querySelector('#sched-summary');
+  if(schedSumEl){
+    if(totalPlan>0||totalFact>0){
+      const pct=totalPlan>0?Math.min(100,Math.round(totalFact/totalPlan*100)):0;
+      schedSumEl.innerHTML=`Факт за ${esc(monthLabel)}: ${fmtMoney(totalFact)}${totalPlan>0?' из '+fmtMoney(totalPlan):''}${totalPlan>0?`<div class="prog ${totalFact>=totalPlan?'':pct>=70?'mid':'bad'}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}`;
+    }else schedSumEl.innerHTML='';
+  }
   app.querySelectorAll('[data-del-sched]').forEach(b=>b.onclick=async()=>{if(await modalConfirm('Удалить пополнение?','Удалить')){await idbDel('depositSchedules',b.dataset.delSched);renderForecast();}});
-    app.querySelectorAll('[data-edit-sched]').forEach(b=>b.onclick=()=>{
-    const s=sl.find(x=>x.id===b.dataset.editSched);
+  app.querySelectorAll('[data-edit-sched]').forEach(b=>b.onclick=()=>{
+    const s=schedules.find(x=>x.id===b.dataset.editSched);
     if(s)openEditScheduleSheet(s,accounts);
   });
   app.querySelector('#add-sched').onclick=()=>{
