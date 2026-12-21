@@ -352,6 +352,7 @@ const CF_TYPES={
   other:{label:'Прочее',emoji:'•',sign:1}
 };
 const ATYPES={broker:'Брокерский',iis:'ИИС',savings:'Копилка',goal:'Счёт на цель'};
+const accLabel=a=>`${a.name} · ${ATYPES[a.type]||''}${a.goalId?(a.goalId===RET_ID?' · На старость':' · Цель'):''}`;
 const AROLES={retirement:'На старость',goal:'Цель'};
 const bankType=acc=>{
   const s=((acc.bank||'')+' '+(acc.name||'')).toLowerCase();
