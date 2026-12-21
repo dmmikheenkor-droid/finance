@@ -3719,8 +3719,9 @@ openDB().then(async()=>{
       else{await setSetting('pinEnabled',false);localStorage.removeItem('pinOn');pinEnabledCache=false;}
     }
   }
-    if(!isLocked)startRouter();
+      if(!isLocked)startRouter();
   monthlyFactRefresh();
+  applyCatalogs();
   (async()=>{
     try{
       if(!(await idbGet('settings','reinvestRateBroker'))) await setSetting('reinvestRateBroker',7);
