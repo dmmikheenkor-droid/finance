@@ -1506,10 +1506,12 @@ const renderCashflowAccounts=async()=>{
   app.style.background='#0A0A0C';
   document.body.style.background='#0A0A0C';
 
-  app.innerHTML=`<header class="cf-head"><div class="cf-head-inner"><h1>Движения</h1></div></header>
+    app.innerHTML=`<header class="cf-head"><div class="cf-head-inner"><h1>Движения</h1></div></header>
   <div class="cf-wrap">${accHtml}
-    <div class="ds-accs-head" style="margin-top:18px"><h2 class="ds-accs-title">Последние операции</h2><span class="ds-accs-count">${recent.length}</span></div>
-    <div class="cf-recent">${recentHtml}</div>
+    <section class="ds-card cf-recent-card" style="margin-top:14px">
+      <h3 style="margin:0 0 2px;font-size:15px;font-weight:600;color:var(--text)">Последние операции</h3>
+      <div class="cf-recent">${recentHtml}</div>
+    </section>
   </div>${nav('#/cashflows')}`;
 
   app.querySelectorAll('[data-cfa]').forEach(el=>{
