@@ -1846,18 +1846,24 @@ const openDepositHistorySheet=(acc,cfs,monthFact,monthLabel)=>{
   list.forEach(c=>{const d=String(c.date||'');if(!groups.has(d))groups.set(d,[]);groups.get(d).push(c);});
   const dates=[...groups.keys()].sort((a,b)=>b.localeCompare(a));
   const rows=dates.map(d=>{
-    const items=groups.get(d).map(c=>`<div class="op-row" data-dep-cf="${esc(c.id)}" style="cursor:pointer"><div class="op-em"><img src="icons/issuers/Replenishment.png" alt="" style="width:100%;height:100%;border-radius:11px;display:block"></div><div class="op-info"><div class="op-name">Пополнение счета</div><div class="op-sub">${esc(shortDepositComment(c,acc))}</div></div><div class="op-amt inc">+${fmtMoney(c.amount)}</div></div>`).join('');
-    return `<div class="grp-head" style="cursor:default"><span class="grp-title">${esc(fmtDateFull(d))}</span></div>${items}`;
+    const items=groups.get(d).map(c=>
+      '<div class="op-row" data-dep-cf="'+esc(c.id)+'" style="cursor:pointer">'+
+        '<div class="op-em"><img src="icons/issuers/Replenishment.png" alt="" style="width:100%;height:100%;border-radius:11px;display:block"></div>'+
+        '<div class="op-info"><div class="op-name">Пополнение счета</div><div class="op-sub">'+esc(shortDepositComment(c,acc))+'</div></div>'+
+        '<div class="op-amt inc">+'+fmtMoney(c.amount)+'</div>'+
+      '</div>'
+    ).join('');
+    return '<div class="grp-head" style="cursor:default"><span class="grp-title">'+esc(fmtDateFull(d))+'</span></div>'+items;
   }).join('');
   const accMap={[acc.id]:acc};
-  openSheet(`<h3>Пополнения · ${esc(acc.name)}</h3>
-    <div class="op-sub" style="margin-bottom:8px">Всего: ${fmtMoney(total)} · ${list.length} шт.${monthFact?` · за ${esc(monthLabel)}: ${fmtMoney(monthFact)}`:''}</div>
-    ${rows||'<p class="muted">Пока нет пополнений.</p>'}`,body=>{
-      body.querySelectorAll('[data-dep-cf]').forEach(r=>r.onclick=()=>{
-        const cf=list.find(x=>x.id===r.dataset.depCf);
-        if(cf)openCashflowDetails(cf,accMap);
-      });
+  const sumHtml='<div class="op-sub" style="margin-bottom:8px">Всего: '+fmtMoney(total)+' · '+list.length+' шт.'+(monthFact?' · за '+esc(monthLabel)+': '+fmtMoney(monthFact):'')+'</div>';
+  const bodyHtml=rows||'<p class="muted">Пока нет пополнений.</p>';
+  openSheet('<h3>Пополнения · '+esc(acc.name)+'</h3>'+sumHtml+bodyHtml, body=>{
+    body.querySelectorAll('[data-dep-cf]').forEach(r=>r.onclick=()=>{
+      const cf=list.find(x=>x.id===r.dataset.depCf);
+      if(cf)openCashflowDetails(cf,accMap);
     });
+  });
 };
 const renderForecast=async()=>{
   showFab(false);
