@@ -2168,23 +2168,28 @@ const renderForecast=async()=>{
 const openEditAccountSheet=async acc=>{
   const goals=await listGoals();
   const customGoals=goals.filter(g=>g.id!==RET_ID);
- const goalOpts=`<option value="">Без цели</option><option value="${RET_ID}" ${acc.goalId===RET_ID?'selected':''}>На старость</option>`+
-  customGoals.map(g=>`<option value="${esc(g.id)}" ${acc.goalId===g.id?'selected':''}>${esc(g.name)}</option>`).join('')+
-  `<option value="__new__">+ Добавить цель…</option>`;
-  openSheet(`<h3>Настройки счёта</h3><form id="eaf" class="inline-form">
-    <label>Название<input name="name" required value="${esc(acc.name)}"></label>
-    <label>Банк<input name="bank" value="${esc(acc.bank||'')}"></label>
-    <label>Тип<select name="type" id="eaf-type"><option value="broker" ${acc.type==='broker'?'selected':''}>Брокерский</option><option value="iis" ${acc.type==='iis'?'selected':''}>ИИС</option><option value="goal" ${acc.type==='goal'?'selected':''}>Счёт на цель / Копилка</option></select></label>
-    <div id="eaf-goal-rate" style="${acc.type==='goal'?'':'display:none'}">
-      <label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" value="${acc.ratePercent!=null?esc(acc.ratePercent):''}"></label>
-    </div>
-    <label>Цель<select name="goalId">${goalOpts}</select></label>
-    <label>Начальный остаток, ₽<input name="initialCash" inputmode="decimal" value="${esc(((acc.initialCash||0)/100).toFixed(2).replace('.',','))}"><span class="muted" style="font-size:11px;font-weight:400">Влияет на расчёт денег на счёте. При импорте отчёта пересчитывается автоматически.</span></label>
-    <label class="toggle"><span>Учитывать НДФЛ 13% (net)</span><input type="checkbox" name="taxNet" ${acc.taxMode==='net'?'checked':''}></label>
-    <label class="toggle"><span>Реинвестировать доход</span><input type="checkbox" name="reinvest" ${acc.reinvest!==false?'checked':''}></label>
-    <label class="toggle"><span>Учитывать в общем итоге</span><input type="checkbox" name="includeInTotal" ${acc.includeInTotal!==false?'checked':''}></label>
-    <button type="submit">Сохранить</button></form>`,
-  body=>{
+  const goalOpts='<option value="">Без цели</option>'+
+    '<option value="'+RET_ID+'"'+(acc.goalId===RET_ID?' selected':'')+'>На старость</option>'+
+    customGoals.map(g=>'<option value="'+esc(g.id)+'"'+(acc.goalId===g.id?' selected':'')+'>'+esc(g.name)+'</option>').join('')+
+    '<option value="__new__">+ Добавить цель…</option>';
+  const html='<h3>Настройки счёта</h3><form id="eaf" class="inline-form">'+
+    '<label>Название<input name="name" required value="'+esc(acc.name)+'"></label>'+
+    '<label>Банк<input name="bank" value="'+esc(acc.bank||'')+'"></label>'+
+    '<label>Тип<select name="type" id="eaf-type">'+
+      '<option value="broker"'+(acc.type==='broker'?' selected':'')+'>Брокерский</option>'+
+      '<option value="iis"'+(acc.type==='iis'?' selected':'')+'>ИИС</option>'+
+      '<option value="goal"'+(acc.type==='goal'?' selected':'')+'>Счёт на цель / Копилка</option>'+
+    '</select></label>'+
+    '<div id="eaf-goal-rate" style="'+(acc.type==='goal'?'':'display:none')+'">'+
+      '<label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" value="'+(acc.ratePercent!=null?esc(acc.ratePercent):'')+'"></label>'+
+    '</div>'+
+    '<label>Цель<select name="goalId">'+goalOpts+'</select></label>'+
+    '<label>Начальный остаток, ₽<input name="initialCash" inputmode="decimal" value="'+esc(((acc.initialCash||0)/100).toFixed(2).replace('.',','))+'"><span class="muted" style="font-size:11px;font-weight:400">Влияет на расчёт денег на счёте. При импорте отчёта пересчитывается автоматически.</span></label>'+
+    '<label class="toggle"><span>Учитывать НДФЛ 13% (net)</span><input type="checkbox" name="taxNet"'+(acc.taxMode==='net'?' checked':'')+'></label>'+
+    '<label class="toggle"><span>Реинвестировать доход</span><input type="checkbox" name="reinvest"'+(acc.reinvest!==false?' checked':'')+'></label>'+
+    '<label class="toggle"><span>Учитывать в общем итоге</span><input type="checkbox" name="includeInTotal"'+(acc.includeInTotal!==false?' checked':'')+'></label>'+
+    '<button type="submit">Сохранить</button></form>';
+  openSheet(html, body=>{
     const typeSel=body.querySelector('#eaf-type'),goalRate=body.querySelector('#eaf-goal-rate');
     typeSel.onchange=()=>{goalRate.style.display=typeSel.value==='goal'?'':'none';};
     body.querySelector('#eaf').onsubmit=async e=>{
