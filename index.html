@@ -2146,8 +2146,8 @@ function calculateForecast(state, goal, params) {
     ? Math.round((+goal.monthlyIncome || 0) * 12 / yieldPortfolio * 100)
     : 0;
 
-  const layer1 = buildLayer1Payments(positions, accounts, nowY, nowM, targetY, params);
-
+    const paramsAll = Object.assign({}, params, { fxRates: state.fxRates || defaultFxRates() });
+  const layer1 = buildLayer1Payments(positions, accounts, nowY, nowM, targetY, paramsAll);
   const factsMap = {};
   facts.forEach(function(f){ factsMap[f.id] = f; });
 
