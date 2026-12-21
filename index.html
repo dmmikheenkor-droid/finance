@@ -3441,7 +3441,9 @@ app.querySelector('#btn-test-model').onclick=async()=>{
       includeRevaluation:await getSetting('includeRevaluation',true),
       ndflRate:await getSetting('ndflRate',13)
     };
-    const state={accounts:accounts,positions:positions,cashflows:cfs,schedules:schedules,monthlyFacts:facts};
+        await applyCatalogs();
+    const fxRates=await getSetting('fxRates',defaultFxRates());
+    const state={accounts:accounts,positions:positions,cashflows:cfs,schedules:schedules,monthlyFacts:facts,fxRates:fxRates};
     const res=calculateForecast(state,goal,params);
     const lastMonth=res.monthly.length?res.monthly[res.monthly.length-1]:null;
     const pctYp=res.yieldPortfolio*100;
