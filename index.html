@@ -3534,8 +3534,9 @@ const bondDiag=bondPositionsAll.map(function(p){
         '<span style="text-align:right;white-space:nowrap">'+
         'ISIN:'+(p.isin?'✓':'—')+
         ' · key:'+(key?'✓':'—')+
-        ' · ставка:'+(p.couponRate?p.couponRate+'%':'—')+
+                ' · ставка:'+(p.couponRate?p.couponRate+'%':'—')+
         ' · купон:'+(p.couponValue!=null?p.couponValue:'—')+
+        (p.amortization?' · ам:'+(Array.isArray(p.amortization)?p.amortization.length:'✓'):'')+
         '</span></div>';
     }).join('');
     const res=calculateForecast(state,goal,params);
