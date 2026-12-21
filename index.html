@@ -1981,61 +1981,107 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
   const accMap = {};
   accounts.forEach(function(a){ accMap[a.id] = a; });
   const ndfl = ((params && params.ndflRate) || 13) / 100;
+  const fx = (params && params.fxRates) || defaultFxRates();
   const startIdx = fromY * 12 + fromM;
   const endIdx = toY * 12 + 11;
+
   positions.forEach(function(p){
     if (p.deletedAt || (+p.qty || 0) <= 0) return;
     const acc = accMap[p.accountId];
-    if (!acc) return;
-    if (acc.type !== 'broker' && acc.type !== 'iis') return;
+    if (!acc || (acc.type !== 'broker' && acc.type !== 'iis')) return;
     const isIIS = acc.type === 'iis';
     const isIISA = isIIS && acc.iisType !== '3';
     const q = +p.qty || 0;
-    const nominal = +p.nominal || 1000;
-    const couponRate = +p.couponRate || 0;
-    const periodDays = +p.couponPeriodDays || 182;
-    const qtyNominal = q * nominal;
 
-    if (p.assetClass === 'bond' && p.nextCouponDate && couponRate > 0) {
+    if (p.assetClass === 'bond' && p.nextCouponDate) {
+      const c = p.isin && BOND_CATALOG[p.isin] ? BOND_CATALOG[p.isin] : null;
+      const ccy = p.currency || (c ? c.currency : 'RUB');
+      const fxToRub = ccy === 'RUB' ? 1 : (fx[ccy] || 1);
+      const couponValCcy = (c && c.couponValue != null) ? c.couponValue : (+p.couponValue || 0);
+      const couponValRub = couponValCcy * fxToRub;
+      const periodDays = (c && c.periodDays) || (+p.couponPeriodDays || 182);
+      const maturityDate = p.maturityDate ? parseD(p.maturityDate) : (c && c.maturityDate ? parseD(c.maturityDate) : null);
       const nextDate = parseD(p.nextCouponDate);
-      const maturityDate = p.maturityDate ? parseD(p.maturityDate) : null;
-      const couponPerPeriod = Math.round(qtyNominal * couponRate / 100 * periodDays / 365 * 100);
-      const couponNet = isIISA ? couponPerPeriod : Math.round(couponPerPeriod * (1 - ndfl));
+      const amort = (c && c.amortization) || p.amortization || [];
+      const nominalCcy = (c && c.nominal) || (+p.nominal || 1000);
+
+      function ratioAt(d){
+        let ratio = 1;
+        amort.forEach(function(a){
+          const ad = parseD(a.date);
+          if (d.getTime() > ad.getTime()) ratio *= (1 - a.pct / 100);
+        });
+        return ratio;
+      }
+
       let d = new Date(nextDate.getTime());
       let safety = 0;
-      while (safety < 500) {
+      while (safety < 600) {
         const idx = d.getFullYear() * 12 + d.getMonth();
         if (idx > endIdx) break;
         if (maturityDate && d.getTime() > maturityDate.getTime()) break;
         if (idx >= startIdx) {
           const ym = d.getFullYear() + '-' + pad2(d.getMonth() + 1);
           if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
-          result[ym].coupon += couponNet;
+          const ratio = ratioAt(d);
+          const totalRub = couponValRub * q * ratio;
+          const net = isIISA ? Math.round(totalRub * 100) : Math.round(totalRub * (1 - ndfl) * 100);
+          result[ym].coupon += net;
         }
         d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + periodDays);
         safety++;
       }
+
       if (maturityDate) {
         const idx = maturityDate.getFullYear() * 12 + maturityDate.getMonth();
         if (idx >= startIdx && idx <= endIdx) {
           const ym = maturityDate.getFullYear() + '-' + pad2(maturityDate.getMonth() + 1);
           if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
-          result[ym].amortization += Math.round(qtyNominal * 100);
+          const finalRatio = ratioAt(maturityDate);
+          const remainderRub = nominalCcy * q * finalRatio * fxToRub;
+          result[ym].amortization += Math.round(remainderRub * 100);
         }
       }
+
+      amort.forEach(function(a){
+        const ad = parseD(a.date);
+        const idx = ad.getFullYear() * 12 + ad.getMonth();
+        if (idx >= startIdx && idx <= endIdx) {
+          const ym = ad.getFullYear() + '-' + pad2(ad.getMonth() + 1);
+          if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
+          const pctRub = nominalCcy * q * (a.pct / 100) * fxToRub;
+          result[ym].amortization += Math.round(pctRub * 100);
+        }
+      });
+      return;
     }
 
     if ((p.assetClass === 'stock' || p.assetClass === 'etf') && (+p.lastDividend || 0) > 0) {
+      const lastDiv = +p.lastDividend || 0;
+      let months = p.dividendMonths || null;
+      if ((!months || !months.length) && p.isin && DIVIDEND_CATALOG[p.isin]) {
+        months = DIVIDEND_CATALOG[p.isin].months;
+      }
       const freq = +p.dividendFreq || 1;
-      const annualGross = Math.round(q * (+p.lastDividend) * freq * 100);
-      const annualNet = Math.round(annualGross * (1 - ndfl));
-      const perMonth = Math.round(annualNet / 12);
-      for (let idx = startIdx; idx <= endIdx; idx++) {
-        const y = Math.floor(idx / 12);
-        const m = idx % 12;
-        const ym = y + '-' + pad2(m + 1);
-        if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
-        result[ym].dividend += perMonth;
+      if (months && months.length > 0) {
+        const perPayout = Math.round(q * lastDiv * (1 - ndfl) * 100);
+        for (let idx = startIdx; idx <= endIdx; idx++) {
+          const y = Math.floor(idx / 12);
+          const m = idx % 12;
+          if (months.indexOf(m + 1) === -1) continue;
+          const ym = y + '-' + pad2(m + 1);
+          if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
+          result[ym].dividend += perPayout;
+        }
+      } else {
+        const perMonth = Math.round(q * lastDiv * freq / 12 * (1 - ndfl) * 100);
+        for (let idx = startIdx; idx <= endIdx; idx++) {
+          const y = Math.floor(idx / 12);
+          const m = idx % 12;
+          const ym = y + '-' + pad2(m + 1);
+          if (!result[ym]) result[ym] = { coupon: 0, dividend: 0, amortization: 0 };
+          result[ym].dividend += perMonth;
+        }
       }
     }
   });
