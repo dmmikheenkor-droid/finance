@@ -2602,11 +2602,7 @@ async function importAlfaFile(accountId,file){
   let cfAdded=0,cfSkipped=0;
     for(const cf of parsed.cashflows){
     if(cf.externalId&&extSet.has(cf.externalId)){cfSkipped++;continue;}
-    const _cf={...cf,accountId};
-    if(_cf.type==='deposit'||_cf.type==='withdraw') _cf.comment=shortDepositComment(_cf,acc);
-    else if(_cf.type==='coupon') _cf.comment=couponIssuerTitle(_cf,null);
-    else if(_cf.type==='dividend') _cf.comment=dividendTitle(_cf,null);
-    await addCashflow(_cf);
+    await addCashflow({...cf,accountId});
     if(cf.externalId)extSet.add(cf.externalId);
     cfAdded++;
   }
