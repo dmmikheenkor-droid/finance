@@ -1769,7 +1769,37 @@ const renderCashflows=async()=>{
     });
   });
 };
-
+function monthlyFactRefresh(){
+  return (async()=>{
+    try{
+      const [accounts,positions,cfs]=await Promise.all([listAccounts(),listPositions(),listCashflows()]);
+      if(!accounts.length)return;
+      const now=new Date();
+      const ym=dateStr(now).slice(0,7);
+      const monthStart=ym+'-01';
+      const monthEnd=ym+'-'+pad2(new Date(now.getFullYear(),now.getMonth()+1,0).getDate());
+      const depos=cfs.filter(c=>c.type==='deposit'&&c.date>=monthStart&&c.date<=monthEnd).reduce((s,c)=>s+Math.abs(+c.amount||0),0);
+      const income=cfs.filter(c=>['coupon','dividend','interest','taxRefund','amortization'].includes(c.type)&&c.date>=monthStart&&c.date<=monthEnd).reduce((s,c)=>s+Math.abs(+c.amount||0),0);
+      const taxRefund=cfs.filter(c=>c.type==='taxRefund'&&c.date>=monthStart&&c.date<=monthEnd).reduce((s,c)=>s+Math.abs(+c.amount||0),0);
+      let totalCapital=0;
+      accounts.forEach(a=>{totalCapital+=accountValue(a,cfs,positions);});
+      const allDepos=cfs.filter(c=>c.type==='deposit').reduce((s,c)=>s+Math.abs(+c.amount||0),0);
+      const existing=await idbGet('monthlyFacts',ym).catch(()=>null);
+      const rec={
+        id:ym,
+        date:monthEnd,
+        totalCapital:totalCapital,
+        totalInvested:allDepos,
+        depositsMonth:depos,
+        incomeMonth:income,
+        taxRefundMonth:taxRefund,
+        createdAt:(existing&&existing.createdAt)||new Date().toISOString(),
+        updatedAt:new Date().toISOString()
+      };
+      await idbPut('monthlyFacts',rec);
+    }catch(e){console.warn('monthlyFactRefresh:',e);}
+  })();
+}
 // Forecast helpers
 const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
   const V=accountValue(acc,cfs,positions);
