@@ -2028,17 +2028,19 @@ const linkedBreakdown=vals.map((x,i)=>{
   const totalPlan=Object.values(planByAcc).reduce((x,y)=>x+y,0);
   const totalFact=Object.values(factByAcc).reduce((x,y)=>x+y,0);
 
-    const sHtml=schedules.map(s=>{
+      const accRoleLabel=a=>`${ATYPES[a?.type]||''}${a?.goalId?(a.goalId===RET_ID?' · На старость':' · Цель'):''}`;
+
+  const sHtml=schedules.map(s=>{
     const a=accounts.find(x=>x.id===s.accountId);
     const plan=planForMonth(s,curMonth);
     const fact=factByAcc[s.accountId]||0;
     const pct=plan>0?Math.min(100,Math.round(fact/plan*100)):0;
     const cls=plan>0?(fact>=plan?'':pct>=70?'mid':'bad'):'';
-    return `<div class="op-row" data-plan-acc="${esc(s.accountId)}" style="cursor:pointer"><div class="op-em">📅</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div><div class="op-sub" style="margin-top:2px">Факт за ${esc(monthLabel)}: ${fmtMoney(fact)}${plan>0?' из '+fmtMoney(plan):''}</div>${plan>0?`<div class="prog ${cls}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}</div></div>`;
+    return `<div class="op-row" data-plan-acc="${esc(s.accountId)}" style="cursor:pointer"><div class="op-em" style="background:transparent">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${esc(accRoleLabel(a))}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div><div class="op-sub" style="margin-top:2px">Факт за ${esc(monthLabel)}: ${fmtMoney(fact)}${plan>0?' из '+fmtMoney(plan):''}</div>${plan>0?`<div class="prog ${cls}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}</div></div>`;
   }).join('')||'<p class="muted">Нет плановых пополнений.</p>';
 
   const extraAccs=accounts.filter(a=>factByAcc[a.id]>0&&!(planByAcc[a.id]>0));
-  const extraHtml=extraAccs.length?('<div class="op-sub" style="margin:10px 0 4px;color:var(--muted)">Пополнения без плана</div>'+extraAccs.map(a=>`<div class="op-row" data-plan-acc="${esc(a.id)}" style="cursor:pointer"><div class="op-em">💰</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">Факт за ${esc(monthLabel)}: ${fmtMoney(factByAcc[a.id])}</div></div></div>`).join('')):'';
+  const extraHtml=extraAccs.length?('<div class="op-sub" style="margin:10px 0 4px;color:var(--muted)">Пополнения без плана</div>'+extraAccs.map(a=>`<div class="op-row" data-plan-acc="${esc(a.id)}" style="cursor:pointer"><div class="op-em" style="background:transparent">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${esc(accRoleLabel(a))}</div><div class="op-sub">Факт за ${esc(monthLabel)}: ${fmtMoney(factByAcc[a.id])}</div></div></div>`).join('')):'';
 
   const schedListEl=app.querySelector('#sched-list');if(schedListEl)schedListEl.innerHTML=sHtml;
   const schedExtraEl=app.querySelector('#sched-extra');if(schedExtraEl)schedExtraEl.innerHTML=extraHtml;
@@ -2049,9 +2051,16 @@ const linkedBreakdown=vals.map((x,i)=>{
       schedSumEl.innerHTML=`Факт за ${esc(monthLabel)}: ${fmtMoney(totalFact)}${totalPlan>0?' из '+fmtMoney(totalPlan):''}${totalPlan>0?`<div class="prog ${totalFact>=totalPlan?'':pct>=70?'mid':'bad'}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}`;
     }else schedSumEl.innerHTML='';
   }
-    app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=()=>{
-    const acc=accounts.find(a=>a.id===el.dataset.planAcc);
-    if(acc) openDepositHistorySheet(acc, cfs, factByAcc[acc.id]||0, monthLabel);
+      app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=()=>{
+    window._openCfAcc=el.dataset.planAcc;
+    try{window.scrollTo(0,0);}catch(_){}
+    if(window.location.hash==='#/cashflows'){
+      cfAccountId=window._openCfAcc;
+      window._openCfAcc=null;
+      renderCashflows();
+    }else{
+      window.location.hash='#/cashflows';
+    }
   });
   app.querySelector('#add-sched').onclick=()=>{
     const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('');
@@ -2934,7 +2943,11 @@ const route=async()=>{
   app.style.background='';
 document.body.style.background='';
   const hash=window.location.hash||'#/home';
-    if(hash==='#/cashflows'){cfAccountId=null;return renderCashflows();}
+        if(hash==='#/cashflows'){
+      if(window._openCfAcc){cfAccountId=window._openCfAcc;window._openCfAcc=null;}
+      else cfAccountId=null;
+      return renderCashflows();
+    }
   if(hash==='#/forecast')return renderForecast();
   if(hash==='#/settings')return renderSettings();
   const accounts=await listAccounts();
