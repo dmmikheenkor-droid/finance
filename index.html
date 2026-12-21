@@ -1979,13 +1979,6 @@ function resolveBondCatalogKey(p) {
   }
   return null;
 }
-  const t = String(p.ticker || '').toUpperCase().trim();
-  if (t && TICKER_TO_ISIN[t] && BOND_CATALOG[TICKER_TO_ISIN[t]]) return TICKER_TO_ISIN[t];
-  const nm = String(p.name || '');
-  const m = nm.match(/ОФЗ[\s№-]*(\d{5})/i);
-  if (m && OFZ_NUM_TO_ISIN[m[1]] && BOND_CATALOG[OFZ_NUM_TO_ISIN[m[1]]]) return OFZ_NUM_TO_ISIN[m[1]];
-  return null;
-}
 
 function resolveDivCatalogKey(p) {
   if (p.isin && DIVIDEND_CATALOG[p.isin]) return p.isin;
