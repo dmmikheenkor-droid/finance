@@ -1749,7 +1749,7 @@ const openEditGoalSheet=g=>{
   });
 };
   const openEditScheduleSheet=(s,accounts)=>{
-  const accOpts=accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===s.accountId?'selected':''}>${esc(a.name)}</option>`).join('');
+  const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('');
   openSheet(`<h3>Редактировать пополнение</h3><form id="esf" class="inline-form">
     <label>Счёт<select name="accountId">${accOpts}</select></label>
     <div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required value="${esc((s.amount||0)/100)}"></label><label>Частота<select name="frequency"><option value="monthly" ${s.frequency==='monthly'?'selected':''}>Ежемесячно</option><option value="yearly" ${s.frequency==='yearly'?'selected':''}>Ежегодно</option></select></label></div>
@@ -1941,7 +1941,7 @@ const linkedBreakdown=vals.map((x,i)=>{
     if(s)openEditScheduleSheet(s,accounts);
   });
   app.querySelector('#add-sched').onclick=()=>{
-    const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+    const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('');
     openSheet(`<h3>Плановое пополнение</h3><form id="sf" class="inline-form">
     <label>Счёт<select name="accountId">${accOpts}</select></label>
     <div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required></label><label>Частота<select name="frequency"><option value="monthly">Ежемесячно</option><option value="yearly">Ежегодно</option></select></label></div>
