@@ -325,9 +325,14 @@ const openDB=()=>dbPromise||(dbPromise=new Promise((res,rej)=>{
         };
       }
     }
-        if(old<5){
+           if(old<5){
       if(!db.objectStoreNames.contains('snapshots')){
         db.createObjectStore('snapshots',{keyPath:'id'});
+      }
+    }
+    if(old<6){
+      if(!db.objectStoreNames.contains('monthlyFacts')){
+        db.createObjectStore('monthlyFacts',{keyPath:'id'});
       }
     }
   };
