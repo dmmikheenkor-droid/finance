@@ -3089,32 +3089,33 @@ const showError=(err,fatal=false)=>{
 const modalConfirm=(message,okText='ОК')=>new Promise(resolve=>{
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML=`<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:340px;width:100%;color:#F2F2F4;text-align:center;box-sizing:border-box">
-    <div style="font-size:15px;line-height:1.4;margin-bottom:18px;white-space:pre-wrap">${esc(message)}</div>
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <button id="m-ok" style="padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">${esc(okText)}</button>
-      <button id="m-cancel" style="padding:14px;border-radius:12px;border:none;background:transparent;color:#8E8E93;font-size:15px;cursor:pointer">Отмена</button>
-    </div>
-  </div>`;
+  ov.innerHTML='<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:340px;width:100%;color:#F2F2F4;text-align:center;box-sizing:border-box">'+
+    '<div style="font-size:15px;line-height:1.4;margin-bottom:18px;white-space:pre-wrap">'+esc(message)+'</div>'+
+    '<div style="display:flex;flex-direction:column;gap:8px">'+
+      '<button id="m-ok" style="padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">'+esc(okText)+'</button>'+
+      '<button id="m-cancel" style="padding:14px;border-radius:12px;border:none;background:transparent;color:#8E8E93;font-size:15px;cursor:pointer">Отмена</button>'+
+    '</div>'+
+  '</div>';
   document.body.appendChild(ov);
   const close=v=>{ov.remove();resolve(v);};
   ov.querySelector('#m-ok').onclick=()=>close(true);
   ov.querySelector('#m-cancel').onclick=()=>close(false);
   ov.addEventListener('click',e=>{if(e.target===ov)close(false);});
 });
+
 const modalPrompt=(message,opts={})=>new Promise(resolve=>{
   const type=opts.type||'text',ph=opts.placeholder||'',okText=opts.okText||'ОК';
   const inputName='p'+Math.random().toString(36).slice(2);
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML=`<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:340px;width:100%;color:#F2F2F4;box-sizing:border-box">
-    <div style="font-size:15px;line-height:1.4;margin-bottom:14px;text-align:center;white-space:pre-wrap">${esc(message)}</div>
-    <input id="m-input" name="${inputName}" type="${type}" placeholder="${esc(ph)}" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:14px;border-radius:12px;border:none;background:#2C2C2E;color:#F2F2F4;font-size:16px;margin-bottom:14px;box-sizing:border-box;-webkit-appearance:none;appearance:none">
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <button id="m-ok" style="padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">${esc(okText)}</button>
-      <button id="m-cancel" style="padding:14px;border-radius:12px;border:none;background:transparent;color:#8E8E93;font-size:15px;cursor:pointer">Отмена</button>
-    </div>
-  </div>`;
+  ov.innerHTML='<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:340px;width:100%;color:#F2F2F4;box-sizing:border-box">'+
+    '<div style="font-size:15px;line-height:1.4;margin-bottom:14px;text-align:center;white-space:pre-wrap">'+esc(message)+'</div>'+
+    '<input id="m-input" name="'+inputName+'" type="'+type+'" placeholder="'+esc(ph)+'" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:14px;border-radius:12px;border:none;background:#2C2C2E;color:#F2F2F4;font-size:16px;margin-bottom:14px;box-sizing:border-box;-webkit-appearance:none;appearance:none">'+
+    '<div style="display:flex;flex-direction:column;gap:8px">'+
+      '<button id="m-ok" style="padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">'+esc(okText)+'</button>'+
+      '<button id="m-cancel" style="padding:14px;border-radius:12px;border:none;background:transparent;color:#8E8E93;font-size:15px;cursor:pointer">Отмена</button>'+
+    '</div>'+
+  '</div>';
   document.body.appendChild(ov);
   const inp=ov.querySelector('#m-input');
   inp.value='';
@@ -3125,13 +3126,14 @@ const modalPrompt=(message,opts={})=>new Promise(resolve=>{
   ov.addEventListener('click',e=>{if(e.target===ov)close(null);});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();close(inp.value);}});
 });
-  const modalAlert=(message,okText='Понятно')=>new Promise(resolve=>{
+
+const modalAlert=(message,okText='Понятно')=>new Promise(resolve=>{
   const ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML=`<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:360px;width:100%;color:#F2F2F4;text-align:left;box-sizing:border-box">
-    <div style="font-size:15px;line-height:1.45;margin-bottom:18px;white-space:pre-wrap">${esc(message)}</div>
-    <button id="m-ok" style="width:100%;padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">${esc(okText)}</button>
-  </div>`;
+  ov.innerHTML='<div style="background:#1C1C1E;border-radius:16px;padding:20px;max-width:360px;width:100%;color:#F2F2F4;text-align:left;box-sizing:border-box">'+
+    '<div style="font-size:15px;line-height:1.45;margin-bottom:18px;white-space:pre-wrap">'+esc(message)+'</div>'+
+    '<button id="m-ok" style="width:100%;padding:14px;border-radius:12px;border:none;background:#6366F1;color:#fff;font-size:15px;font-weight:600;cursor:pointer">'+esc(okText)+'</button>'+
+  '</div>';
   document.body.appendChild(ov);
   const close=()=>{ov.remove();resolve();};
   ov.querySelector('#m-ok').onclick=close;
