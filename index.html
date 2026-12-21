@@ -2875,48 +2875,49 @@ const renderSettings=async()=>{
   const pinOn=await isPinEnabled();
   const persisted=navigator.storage?.persisted?await navigator.storage.persisted().catch(()=>false):false;
   const pinBlock=pinOn
-    ? `<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>`
-    : `<form id="pin-set-form" class="inline-form">
-        <input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>
-        <input name="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Повторите PIN" required>
-        <input name="phrase" type="text" autocomplete="off" placeholder="Контрольная фраза (для восстановления)" required>
-        <button type="submit">Включить PIN</button></form>`;
+    ? '<form id="pin-disable-form" class="inline-form"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Текущий PIN" required><button type="submit" class="btn-sec">Отключить PIN</button></form>'
+    : '<form id="pin-set-form" class="inline-form">'+
+      '<input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Новый PIN (4–8 цифр)" required>'+
+      '<input name="pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="Повторите PIN" required>'+
+      '<input name="phrase" type="text" autocomplete="off" placeholder="Контрольная фраза (для восстановления)" required>'+
+      '<button type="submit">Включить PIN</button></form>';
+  const accOptions=accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(accLabel(a))+'</option>').join('');
 
-  app.innerHTML=`<header class="top"><h1>Настройки <span id="app-version" style="font-size:11px;color:var(--muted);font-weight:400"></span></h1></header>
+  const html='<header class="top"><h1>Настройки <span id="app-version" style="font-size:11px;color:var(--muted);font-weight:400"></span></h1></header>'+
+  '<section class="ds-card"><h3>🔒 Безопасность</h3>'+
+    '<label style="margin-top:2px">Имя владельца (показывается на экране PIN)'+
+      '<input id="owner-name" value="'+esc(ownerName)+'" placeholder="необязательно"></label>'+
+    '<div style="margin-top:14px">'+pinBlock+'</div>'+
+    '<details style="margin-top:10px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика PIN</summary><p class="muted" style="font-size:12px;margin-top:6px" id="pin-diag">Проверка PIN…</p></details>'+
+  '</section>'+
 
-  <section class="ds-card"><h3>🔒 Безопасность</h3>
-    <label style="margin-top:2px">Имя владельца (показывается на экране PIN)
-      <input id="owner-name" value="${esc(ownerName)}" placeholder="необязательно"></label>
-    <div style="margin-top:14px">${pinBlock}</div>
-    <details style="margin-top:10px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика PIN</summary><p class="muted" style="font-size:12px;margin-top:6px" id="pin-diag">Проверка PIN…</p></details>
-  </section>
+  '<section class="ds-card"><h3>📶 Офлайн и хранилище</h3>'+
+    '<details style="margin-top:2px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика</summary><p id="offline-status" class="muted" style="font-size:12px;margin-top:6px">Проверка…</p></details>'+
+    '<button id="btn-warm-cache" class="btn-sec" style="width:100%;margin-top:10px">Обновить офлайн-кэш</button>'+
+    '<p class="muted" style="font-size:12px;margin-top:10px">Постоянное хранилище: '+(persisted?'да ✓':'нет')+'</p>'+
+    (persisted?'':'<button id="btn-persist" class="btn-sec" style="margin-top:8px;width:100%">Запросить постоянное</button>')+
+  '</section>'+
 
-  <section class="ds-card"><h3>📶 Офлайн и хранилище</h3>
-    <details style="margin-top:2px"><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">Диагностика</summary><p id="offline-status" class="muted" style="font-size:12px;margin-top:6px">Проверка…</p></details>
-    <button id="btn-warm-cache" class="btn-sec" style="width:100%;margin-top:10px">Обновить офлайн-кэш</button>
-    <p class="muted" style="font-size:12px;margin-top:10px">Постоянное хранилище: ${persisted?'да ✓':'нет'}</p>
-    ${persisted?'':'<button id="btn-persist" class="btn-sec" style="margin-top:8px;width:100%">Запросить постоянное</button>'}
-  </section>
+  '<section class="ds-card"><h3>📥 Импорт отчёта брокера</h3>'+
+    '<select id="imp-acc">'+accOptions+'</select>'+
+    '<label class="ds-drop" style="margin-top:10px">Выбрать XLSX-файл<input type="file" id="imp-file" accept=".xlsx,.xls" style="display:none"></label>'+
+    '<p id="imp-status" class="muted" style="font-size:12px;margin-top:8px"></p>'+
+  '</section>'+
 
-  <section class="ds-card"><h3>📥 Импорт отчёта брокера</h3>
-    <select id="imp-acc">${accounts.map(a=>`<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('')}</select>
-    <label class="ds-drop" style="margin-top:10px">Выбрать XLSX-файл<input type="file" id="imp-file" accept=".xlsx,.xls" style="display:none"></label>
-    <p id="imp-status" class="muted" style="font-size:12px;margin-top:8px"></p>
-  </section>
+  '<section class="ds-card"><h3>💾 Бэкап</h3>'+
+    '<div class="row">'+
+      '<button id="btn-export" class="btn-sec">Экспорт JSON</button>'+
+      '<button id="btn-export-csv" class="btn-sec">Экспорт CSV</button>'+
+    '</div>'+
+    '<label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>'+
+  '</section>'+
 
-  <section class="ds-card"><h3>💾 Бэкап</h3>
-    <div class="row">
-      <button id="btn-export" class="btn-sec">Экспорт JSON</button>
-      <button id="btn-export-csv" class="btn-sec">Экспорт CSV</button>
-    </div>
-    <label class="btn-sec" style="margin-top:8px;display:block;cursor:pointer;text-align:center">Импорт JSON<input type="file" id="btn-import" accept="application/json" style="display:none"></label>
-  </section>
-
-  <section class="ds-card"><h3>⚠ Опасная зона</h3>
-    <button id="btn-reset-all" class="btn-mini" style="width:100%;padding:12px">Сбросить все данные</button>
-    <p class="muted" style="font-size:11px;margin-top:8px">Удалит счета, позиции, движения, цели, настройки. PIN и контрольная фраза также сбрасываются.</p>
-  </section>
-  ${nav('#/settings')}`;
+  '<section class="ds-card"><h3>⚠ Опасная зона</h3>'+
+    '<button id="btn-reset-all" class="btn-mini" style="width:100%;padding:12px">Сбросить все данные</button>'+
+    '<p class="muted" style="font-size:11px;margin-top:8px">Удалит счета, позиции, движения, цели, настройки. PIN и контрольная фраза также сбрасываются.</p>'+
+  '</section>'+
+  nav('#/settings');
+  app.innerHTML=html;
 
   updateOfflineStatus();updatePinDiag();
   const verEl=app.querySelector('#app-version');
@@ -2955,6 +2956,7 @@ const renderSettings=async()=>{
       window._exportBusy=false;
     }
   };
+
   app.querySelector('#btn-export-csv').onclick=async()=>{
     try{
       const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
@@ -2982,6 +2984,7 @@ const renderSettings=async()=>{
       setTimeout(()=>URL.revokeObjectURL(url),10000);
     }catch(ex){showToast('Ошибка CSV: '+ex.message);}
   };
+
   app.querySelector('#btn-import').onchange=async e=>{
     suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
     const f=e.target.files[0];if(!f){suppressAutoLock=false;return;}
@@ -2989,6 +2992,7 @@ const renderSettings=async()=>{
     catch(ex){alert('Ошибка: '+ex.message);}
     finally{suppressAutoLock=false;}
   };
+
   app.querySelector('#btn-reset-all').onclick=async()=>{
     if(!(await modalConfirm('Удалить ВСЕ данные (счета, позиции, движения, цели, настройки)? Действие необратимо.','Сбросить всё')))return;
     if(!(await modalConfirm('Точно? Данные будут удалены без возможности восстановления.','Да, удалить')))return;
@@ -3001,6 +3005,7 @@ const renderSettings=async()=>{
     try{localStorage.clear();}catch(_){}
     location.reload();
   };
+
   app.querySelector('#imp-file').onchange=async e=>{
     suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
     const f=e.target.files[0];if(!f){suppressAutoLock=false;return;}
