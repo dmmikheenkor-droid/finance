@@ -2036,7 +2036,12 @@ const linkedBreakdown=vals.map((x,i)=>{
   const totalPlan=Object.values(planByAcc).reduce((x,y)=>x+y,0);
   const totalFact=Object.values(factByAcc).reduce((x,y)=>x+y,0);
 
-      const accRoleLabel=a=>`${ATYPES[a?.type]||''}${a?.goalId?(a.goalId===RET_ID?' · На старость':' · Цель'):''}`;
+  const accRoleLabel=a=>{
+    if(!a)return '';
+    const t=ATYPES[a.type]||'';
+    const r=a.goalId?(a.goalId===RET_ID?'На старость':'Цель'):'';
+    return [t,r].filter(Boolean).join(' · ');
+  };
 
   const sHtml=schedules.map(s=>{
     const a=accounts.find(x=>x.id===s.accountId);
