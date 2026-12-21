@@ -2312,10 +2312,7 @@ function calculateForecast(state, goal, params) {
   }
 
   const gap = targetCapital - currentTotal;
-  const remainingMonths = totalMonths;
-  const recommendedMonthly = solveMonthlyContribution(targetCapital, currentTotal, remainingMonths, reinvestRate);
-
-  return {
+   return {
     monthly: monthly,
     targetCapital: targetCapital,
     yieldPortfolio: yieldPortfolio,
