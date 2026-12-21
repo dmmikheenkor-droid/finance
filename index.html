@@ -1980,31 +1980,38 @@ async function applyCatalogs() {
     for (const p of positions) {
       let changed = false;
 
-      if (p.assetClass === 'bond' && p.isin && BOND_CATALOG[p.isin]) {
-        const c = BOND_CATALOG[p.isin];
-        if (p.couponRate == null || p.couponRate === 0) { p.couponRate = c.couponRate; changed = true; }
-        if (p.couponValue == null) { p.couponValue = c.couponValue; changed = true; }
-        if (!p.couponPeriodDays) { p.couponPeriodDays = c.periodDays; changed = true; }
-        if (!p.nextCouponDate) { p.nextCouponDate = c.nextCouponDate; changed = true; }
-        if (!p.maturityDate) { p.maturityDate = c.maturityDate; changed = true; }
-        if (!p.nominal) { p.nominal = c.nominal; changed = true; }
-        if (c.currency && (!p.currency || p.currency === 'RUB')) { p.currency = c.currency; changed = true; }
-        if (c.amortization && !p.amortization) { p.amortization = c.amortization; changed = true; }
+      if (p.assetClass === 'bond') {
+        const key = resolveBondCatalogKey(p);
+        if (key) {
+          const c = BOND_CATALOG[key];
+          if (!p.isin) { p.isin = key; changed = true; }
+          if (p.couponRate == null || p.couponRate === 0) { p.couponRate = c.couponRate; changed = true; }
+          if (p.couponValue == null) { p.couponValue = c.couponValue; changed = true; }
+          if (!p.couponPeriodDays) { p.couponPeriodDays = c.periodDays; changed = true; }
+          if (!p.nextCouponDate) { p.nextCouponDate = c.nextCouponDate; changed = true; }
+          if (!p.maturityDate) { p.maturityDate = c.maturityDate; changed = true; }
+          if (!p.nominal) { p.nominal = c.nominal; changed = true; }
+          if (c.currency && (!p.currency || p.currency === 'RUB')) { p.currency = c.currency; changed = true; }
+          if (c.amortization && !p.amortization) { p.amortization = c.amortization; changed = true; }
+        }
       }
 
-      if ((p.assetClass === 'stock' || p.assetClass === 'etf') && p.isin && DIVIDEND_CATALOG[p.isin]) {
-        const c = DIVIDEND_CATALOG[p.isin];
-        if (c.total2026 > 0) {
-          if (!p.lastDividend || p.lastDividend === 0) {
-            p.lastDividend = Math.round((c.total2026 / c.payouts) * 10000) / 10000;
-            changed = true;
-          }
-          if (!p.dividendFreq || p.dividendFreq === 1) {
-            if (c.payouts > 1) { p.dividendFreq = c.payouts; changed = true; }
-          }
-          if (!p.dividendMonths || !Array.isArray(p.dividendMonths) || p.dividendMonths.length === 0) {
-            p.dividendMonths = c.months.slice();
-            changed = true;
+      if (p.assetClass === 'stock' || p.assetClass === 'etf') {
+        const key = resolveDivCatalogKey(p);
+        if (key) {
+          const c = DIVIDEND_CATALOG[key];
+          if (!p.isin) { p.isin = key; changed = true; }
+          if (c.total2026 > 0) {
+            if (!p.lastDividend || p.lastDividend === 0) {
+              p.lastDividend = Math.round((c.total2026 / c.payouts) * 10000) / 10000;
+              changed = true;
+            }
+            if ((!p.dividendFreq || p.dividendFreq === 1) && c.payouts > 1) {
+              p.dividendFreq = c.payouts; changed = true;
+            }
+            if (!p.dividendMonths || !Array.isArray(p.dividendMonths) || p.dividendMonths.length === 0) {
+              p.dividendMonths = c.months.slice(); changed = true;
+            }
           }
         }
       }
