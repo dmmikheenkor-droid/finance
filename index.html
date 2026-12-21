@@ -282,8 +282,8 @@ button:active{transform:scale(.97)}
 <script>
 (() => {
 'use strict';
-const DB_NAME='finance_pwa',DB_VERSION=5;
-const STORES=['accounts','positions','cashflows','goals','depositSchedules','settings','snapshots'];
+const DB_NAME='finance_pwa',DB_VERSION=6;
+const STORES=['accounts','positions','cashflows','goals','depositSchedules','settings','snapshots','monthlyFacts'];
 const OLD_STORES=['accounts','categories','transactions','recurringPayments','budgets','loans','creditCards','debts'];
 const app=document.getElementById('app'),fab=document.getElementById('fab'),sheetOv=document.getElementById('sheet-ov'),sheetBody=document.getElementById('sheet-body');
 let dbPromise=null,pinEnabledCache=false,isLocked=false,routerBound=false,suppressAutoLock=false,routeSeq=0,cfAccountId=null,cfOnlyDeposits=false,cfReturnTo='#/cashflows';
