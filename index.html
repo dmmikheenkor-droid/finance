@@ -1872,7 +1872,7 @@ const renderForecast=async()=>{
   if(my!==routeSeq)return;
   const linked=accounts.filter(a=>a.goalId===RET_ID);
   const vals=await Promise.all(linked.map(async a=>({a,val:accountValue(a,cfs,positions),fc:forecastAccount(a,goal,positions,schedules.filter(s=>s.accountId===a.id),cfs)})));
-    const currentTotal=vals.reduce((s,x)=>s+x.val,0);
+  const currentTotal=vals.reduce((s,x)=>s+x.val,0);
   const projectedFV=vals.reduce((s,x)=>s+x.fc.fv,0);
   const estAnnualIncome=vals.reduce((s,x)=>s+x.fc.incomeAnnual,0);
   const monthlyIncome=estAnnualIncome/12;
@@ -1883,32 +1883,40 @@ const renderForecast=async()=>{
   const progInc=targetMonthKop>0?Math.min(100,Math.round(monthlyIncome/targetMonthKop*100)):0;
   const nowY=new Date().getFullYear(),years=Math.max(0,(+goal.targetYear||nowY)-nowY);
   const rr=goal.realTerms?(1+(+goal.expectedReturn||8)/100)/(1+(+goal.inflation||0)/100)-1:(+goal.expectedReturn||8)/100;
-    const _rm=rr/12,_n=years*12;
+  const _rm=rr/12,_n=years*12;
   const _pmt=Math.abs(_rm)>1e-9?_rm/(Math.pow(1+_rm,_n)-1):1/_n;
   const needMonthly=reqCapKop>0&&years>0?Math.max(0,(reqCapKop-currentTotal*Math.pow(1+rr,years))*_pmt):0;
 
-    const customHtml=goals.filter(g=>g.type==='custom').map(g=>{
+  const customHtml=goals.filter(g=>g.type==='custom').map(g=>{
     const accs=accounts.filter(a=>a.goalId===g.id);
     const cur=accs.reduce((s,a)=>s+accountValue(a,cfs,positions),0);
     const pct=g.targetAmount>0?Math.min(100,Math.round(cur/g.targetAmount*100)):0;
     const cls=pct>=100?'':pct>=70?'mid':'bad';
-    return `<div class="op-row"><div class="op-em">🎯</div><div class="op-info"><div class="op-name">${esc(g.name)}</div><div class="op-sub">${fmtMoney(cur)} из ${fmtMoney(g.targetAmount)}${g.targetDate?' · к '+fmtDate(g.targetDate):''}</div><div class="prog ${cls}"><div style="width:${pct}%"></div></div></div><button class="btn-ok" data-edit-goal="${esc(g.id)}" aria-label="Редактировать цель" style="margin-right:4px">✎</button><button class="btn-mini" data-del-goal="${esc(g.id)}" aria-label="Удалить цель">×</button></div>`;
+    return '<div class="op-row">'+
+      '<div class="op-em">🎯</div>'+
+      '<div class="op-info">'+
+        '<div class="op-name">'+esc(g.name)+'</div>'+
+        '<div class="op-sub">'+fmtMoney(cur)+' из '+fmtMoney(g.targetAmount)+(g.targetDate?' · к '+fmtDate(g.targetDate):'')+'</div>'+
+        '<div class="prog '+cls+'"><div style="width:'+pct+'%"></div></div>'+
+      '</div>'+
+      '<button class="btn-ok" data-edit-goal="'+esc(g.id)+'" aria-label="Редактировать цель" style="margin-right:4px">✎</button>'+
+      '<button class="btn-mini" data-del-goal="'+esc(g.id)+'" aria-label="Удалить цель">×</button>'+
+    '</div>';
   }).join('')||'<p class="muted">Нет своих целей.</p>';
 
-  // Passive income table next 8 years
   const allAnnual=accounts.reduce((s,a)=>s+annualIncomeEstimate(a,positions,goal.taxRate,cfs),0);
   const rows=[];
   for(let i=0;i<8;i++){
     const y=nowY+i;
-    rows.push(`<div class="op-row"><div class="op-info"><div class="op-name">${y}</div></div><div class="op-amt inc">${fmtMoney(allAnnual*Math.pow(1+rr,i))}/год</div></div>`);
+    rows.push('<div class="op-row"><div class="op-info"><div class="op-name">'+y+'</div></div><div class="op-amt inc">'+fmtMoney(allAnnual*Math.pow(1+rr,i))+'/год</div></div>');
   }
 
   const LINK_COLORS=['#6366f1','#14b8a6','#8b5cf6','#f59e0b','#ef4444','#10b981','#a78bfa','#fb7185','#0ea5e9','#f43f5e'];
-const linkedBreakdown=vals.map((x,i)=>{
-  const col=LINK_COLORS[i%LINK_COLORS.length];
-  return `<div class="op-sub" style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0"></span><span style="flex:1;color:var(--muted)">${esc(x.a.name)}</span><span style="color:var(--text);white-space:nowrap">${fmtMoney(x.val)}</span></div>`;
-}).join('');
-         // SVG-график 2026–2040: прогноз + взносы
+  const linkedBreakdown=vals.map((x,i)=>{
+    const col=LINK_COLORS[i%LINK_COLORS.length];
+    return '<div class="op-sub" style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+col+';flex-shrink:0"></span><span style="flex:1;color:var(--muted)">'+esc(x.a.name)+'</span><span style="color:var(--text);white-space:nowrap">'+fmtMoney(x.val)+'</span></div>';
+  }).join('');
+
   const yrProj=[],yrContrib=[];
   for(let i=0;i<=years;i++){
     let sumFv=0,sumDep=0;
@@ -1949,94 +1957,31 @@ const linkedBreakdown=vals.map((x,i)=>{
   let gridSvg='',yLblSvg='',xLblSvg='',xTicksSvg='';
   yTicks.forEach(v=>{
     const y=yOf(v).toFixed(1);
-    gridSvg+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="rgba(255,255,255,.08)" stroke-width="1"/>`;
-    yLblSvg+=`<text x="${padL-4}" y="${(+y+3).toFixed(1)}" font-size="8.5" fill="#8E8E93" text-anchor="end">${fmtAxis(v)}</text>`;
+    gridSvg+='<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="rgba(255,255,255,.08)" stroke-width="1"/>';
+    yLblSvg+='<text x="'+(padL-4)+'" y="'+(+y+3).toFixed(1)+'" font-size="8.5" fill="#8E8E93" text-anchor="end">'+fmtAxis(v)+'</text>';
   });
   const stepX=years>10?2:1;
   for(let i=0;i<=years;i++){
     const x=xOf(i).toFixed(1);
-    xTicksSvg+=`<line x1="${x}" y1="${(padT+plotH).toFixed(1)}" x2="${x}" y2="${(padT+plotH+3).toFixed(1)}" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`;
+    xTicksSvg+='<line x1="'+x+'" y1="'+(padT+plotH).toFixed(1)+'" x2="'+x+'" y2="'+(padT+plotH+3).toFixed(1)+'" stroke="rgba(255,255,255,.18)" stroke-width="1"/>';
     if(i===0||i===years||i%stepX===0){
-      xLblSvg+=`<text x="${x}" y="${H-6}" font-size="8.5" fill="#8E8E93" text-anchor="middle">${nowY+i}</text>`;
+      xLblSvg+='<text x="'+x+'" y="'+(H-6)+'" font-size="8.5" fill="#8E8E93" text-anchor="middle">'+(nowY+i)+'</text>';
     }
   }
   const projPts=yrProj.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
   const contribPts=yrContrib.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' ');
   const baseY=(padT+plotH).toFixed(1);
   const areaPath='M '+padL+','+baseY+' L '+yrProj.map((v,i)=>xOf(i).toFixed(1)+','+yOf(v).toFixed(1)).join(' L ')+' L '+(W-padR)+','+baseY+' Z';
-  const chartSvg=`<svg viewBox="0 0 ${W} ${H}" style="width:calc(100% + 16px);height:auto;display:block;margin:8px -8px 2px">
-    <defs>
-      <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#8b5cf6" stop-opacity=".45"/>
-        <stop offset="100%" stop-color="#8b5cf6" stop-opacity=".06"/>
-      </linearGradient>
-    </defs>
-    ${gridSvg}
-    <path d="${areaPath}" fill="url(#projGrad)"/>
-    <polyline points="${contribPts}" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <polyline points="${projPts}" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    <line x1="${padL}" y1="${baseY}" x2="${W-padR}" y2="${baseY}" stroke="rgba(255,255,255,.14)" stroke-width="1"/>
-    ${xTicksSvg}
-    ${yLblSvg}
-    ${xLblSvg}
-  </svg>`;
-      app.innerHTML=`<header class="top"><h1>Прогноз</h1></header>
-  <section class="ds-card">
-    <h3 style="margin:0 0 10px;font-size:13px;color:var(--muted)">Цель «На старость»</h3>
-    <div class="value" style="font-size:28px;font-weight:700;margin:0">${fmtMoney(projectedFV)}</div>
-    <div class="muted" style="font-size:12px;margin-top:4px">Прогноз капитала к ${goal.targetYear}${goal.realTerms?' (в сегодняшних ₽)':''}</div>
-    <div class="op-sub" style="margin-top:10px">Текущий капитал цели: ${fmtMoney(currentTotal)} из ${fmtMoney(reqCapKop)}</div>
-    <div class="prog ${progCap>=100?'':progCap>=70?'mid':'bad'}"><div style="width:${progCap}%"></div></div>
-    ${linkedBreakdown?`<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div class="muted" style="font-size:12px;margin-bottom:6px">Вклад счетов</div>${linkedBreakdown}</div>`:''}
-    <div class="op-sub" style="margin-top:10px">Пассивный доход (оценка): ${fmtMoney(monthlyIncome)}/мес из ${fmtMoney(targetMonthKop)}/мес</div>
-    <div class="prog ${progInc>=100?'':progInc>=70?'mid':'bad'}"><div style="width:${progInc}%"></div></div>
-    <div class="op-sub" style="margin-top:10px">Нужно откладывать: ${fmtMoney(needMonthly)}/мес (при доходности ${goal.expectedReturn}%${goal.realTerms?', инфляции '+goal.inflation+'%':''})</div>
-    ${chartSvg}
-        <div style="display:flex;gap:14px;font-size:11px;color:var(--muted);margin:2px 0 8px"><span><span style="display:inline-block;width:12px;height:2.5px;background:#a78bfa;vertical-align:middle;border-radius:2px"></span> Прогноз</span><span><span style="display:inline-block;width:12px;height:2.5px;background:#3b82f6;vertical-align:middle;border-radius:2px"></span> Взносы</span></div>
-    <div class="row" style="margin-top:10px"><button class="btn-sec" id="edit-ret">Настроить цель</button><button class="btn-sec" id="link-acc">Привязать счета (${linked.length})</button></div>
-  </section>
-  <section class="ds-card"><h3>Свои цели</h3>${customHtml}<button class="btn-sec" id="add-goal" style="width:100%;margin-top:10px">+ Добавить цель</button></section>
-    <section class="ds-card"><h3>Плановые пополнения</h3>
-    <div id="sched-summary" class="op-sub" style="margin-bottom:8px"></div>
-    <div id="sched-list"></div>
-    <div id="sched-extra"></div>
-    <button class="btn-sec" id="add-sched" style="width:100%;margin-top:10px">+ Добавить пополнение</button></section>
-  <section class="ds-card"><h3>Прогноз пассивного дохода</h3>${rows.join('')}</section>
-  ${nav('#/forecast')}`;
+  const chartSvg='<svg viewBox="0 0 '+W+' '+H+'" style="width:calc(100% + 16px);height:auto;display:block;margin:8px -8px 2px">'+
+    '<defs><linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6" stop-opacity=".45"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity=".06"/></linearGradient></defs>'+
+    gridSvg+
+    '<path d="'+areaPath+'" fill="url(#projGrad)"/>'+
+    '<polyline points="'+contribPts+'" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<polyline points="'+projPts+'" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<line x1="'+padL+'" y1="'+baseY+'" x2="'+(W-padR)+'" y2="'+baseY+'" stroke="rgba(255,255,255,.14)" stroke-width="1"/>'+
+    xTicksSvg+yLblSvg+xLblSvg+
+  '</svg>';
 
-  app.querySelector('#edit-ret').onclick=()=>{
-    openSheet(`<h3>Цель «На старость»</h3><form id="retf" class="inline-form">
-        <label>Целевой доход, ₽/мес<input name="monthlyIncome" inputmode="decimal" value="${esc(goal.monthlyIncome||100000)}"></label>
-    <label>Год достижения<input name="targetYear" type="number" value="${esc(goal.targetYear||2040)}"></label>
-    <div class="row"><label>Ставка изъятия, %<input name="withdrawalRate" inputmode="decimal" value="${esc(goal.withdrawalRate||5)}"></label>
-    <label>Ожид. доходность, %<input name="expectedReturn" inputmode="decimal" value="${esc(goal.expectedReturn||8)}"></label></div>
-    <div class="row"><label>Инфляция, %<input name="inflation" inputmode="decimal" value="${esc(goal.inflation||4)}"></label>
-    <label>НДФЛ, %<input name="taxRate" inputmode="decimal" value="${esc(goal.taxRate||13)}"></label></div>
-    <label class="toggle"><span>Считать в сегодняшних рублях (реальная доходность)</span><input type="checkbox" name="realTerms" ${goal.realTerms?'checked':''}></label>
-    <button type="submit">Сохранить</button></form>`,
-    body=>{body.querySelector('#retf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const upd={...goal,monthlyIncome:parseRub(fd.get('monthlyIncome'))/100,targetYear:+fd.get('targetYear')||2040,withdrawalRate:parseFloatRu(fd.get('withdrawalRate'))||5,expectedReturn:parseFloatRu(fd.get('expectedReturn'))||8,inflation:fd.get('inflation')!==''?parseFloatRu(fd.get('inflation')):4,taxRate:parseFloatRu(fd.get('taxRate'))||13,realTerms:fd.get('realTerms')==='on'};await idbPut('goals',upd);closeSheet();renderForecast();};});
-  };
-
-  app.querySelector('#link-acc').onclick=()=>{
-    const boxes=accounts.map(a=>`<label class="toggle"><span>${esc(a.name)} (${ATYPES[a.type]})</span><input type="checkbox" value="${esc(a.id)}" ${a.goalId===RET_ID?'checked':''}></label>`).join('');
-    openSheet(`<h3>Счета в цели «На старость»</h3><form id="linkf" class="inline-form">${boxes}<button type="submit">Сохранить</button></form>`,
-    body=>{body.querySelector('#linkf').onsubmit=async e=>{e.preventDefault();const checked=[...e.target.querySelectorAll('input:checked')].map(i=>i.value);for(const a of accounts){let gid=a.goalId;if(checked.includes(a.id)){gid=RET_ID;}else if(gid===RET_ID){gid=null;}if(gid!==a.goalId||((gid===RET_ID?'retirement':'goal')!==a.role)){a.goalId=gid;a.role=gid===RET_ID?'retirement':'goal';a.updatedAt=new Date().toISOString();await idbPut('accounts',a);}}closeSheet();renderForecast();};});
-  };
-
-  app.querySelector('#add-goal').onclick=()=>{
-    openSheet(`<h3>Новая цель</h3><form id="gof" class="inline-form">
-    <label>Название<input name="name" required></label>
-    <label>Целевая сумма, ₽<input name="targetAmount" inputmode="decimal" required></label>
-    <label>Срок<input name="targetDate" type="date"></label>
-    <button type="submit">Добавить</button></form>`,
-    body=>{body.querySelector('#gof').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const g={id:newId(),type:'custom',name:String(fd.get('name')).trim(),targetAmount:parseRub(fd.get('targetAmount')),targetDate:fd.get('targetDate')||null,createdAt:new Date().toISOString()};await idbPut('goals',g);closeSheet();renderForecast();};});
-  };
-  app.querySelectorAll('[data-del-goal]').forEach(b=>b.onclick=async()=>{if(await modalConfirm('Удалить цель?','Удалить')){await idbDel('goals',b.dataset.delGoal);for(const a of accounts){if(a.goalId===b.dataset.delGoal){a.goalId=null;a.role='goal';await idbPut('accounts',a);}}renderForecast();}});
-    app.querySelectorAll('[data-edit-goal]').forEach(b=>b.onclick=()=>{
-    const g=goals.find(x=>x.id===b.dataset.editGoal);
-    if(g)openEditGoalSheet(g);
-  });
-    // --- Плановые пополнения: план и факт за текущий месяц ---
   const nowD=new Date();
   const curMonth=dateStr(nowD).slice(0,7);
   const monthLabel=nowD.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
@@ -2055,25 +2000,65 @@ const linkedBreakdown=vals.map((x,i)=>{
   cfs.forEach(c=>{if(c.type==='deposit'&&String(c.date||'').slice(0,7)===curMonth&&factByAcc[c.accountId]!=null)factByAcc[c.accountId]+=Math.abs(+c.amount||0);});
   const totalPlan=Object.values(planByAcc).reduce((x,y)=>x+y,0);
   const totalFact=Object.values(factByAcc).reduce((x,y)=>x+y,0);
-
   const accRoleLabel=a=>{
     if(!a)return '';
     const t=ATYPES[a.type]||'';
     const r=a.goalId?(a.goalId===RET_ID?'На старость':'Цель'):'';
     return [t,r].filter(Boolean).join(' · ');
   };
-
   const sHtml=schedules.map(s=>{
     const a=accounts.find(x=>x.id===s.accountId);
     const plan=planForMonth(s,curMonth);
     const fact=factByAcc[s.accountId]||0;
     const pct=plan>0?Math.min(100,Math.round(fact/plan*100)):0;
     const cls=plan>0?(fact>=plan?'':pct>=70?'mid':'bad'):'';
-    return `<div class="op-row" data-plan-acc="${esc(s.accountId)}" style="cursor:pointer"><div class="op-em" style="background:transparent">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a?.name||'?')}</div><div class="op-sub">${esc(accRoleLabel(a))}</div><div class="op-sub">${fmtMoney(s.amount)} · ${s.frequency==='monthly'?'ежемесячно':'ежегодно'} · с ${fmtDate(s.startDate)}</div><div class="op-sub" style="margin-top:2px">Факт за ${esc(monthLabel)}: ${fmtMoney(fact)}${plan>0?' из '+fmtMoney(plan):''}</div>${plan>0?`<div class="prog ${cls}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}</div></div>`;
+    return '<div class="op-row" data-plan-acc="'+esc(s.accountId)+'" style="cursor:pointer">'+
+      '<div class="op-em" style="background:transparent">'+bankLogo(bankType(a))+'</div>'+
+      '<div class="op-info">'+
+        '<div class="op-name">'+esc(a?.name||'?')+'</div>'+
+        '<div class="op-sub">'+esc(accRoleLabel(a))+'</div>'+
+        '<div class="op-sub">'+fmtMoney(s.amount)+' · '+(s.frequency==='monthly'?'ежемесячно':'ежегодно')+' · с '+fmtDate(s.startDate)+'</div>'+
+        '<div class="op-sub" style="margin-top:2px">Факт за '+esc(monthLabel)+': '+fmtMoney(fact)+(plan>0?' из '+fmtMoney(plan):'')+'</div>'+
+        (plan>0?'<div class="prog '+cls+'" style="margin-top:4px"><div style="width:'+pct+'%"></div></div>':'')+
+      '</div>'+
+    '</div>';
   }).join('')||'<p class="muted">Нет плановых пополнений.</p>';
-
   const extraAccs=accounts.filter(a=>factByAcc[a.id]>0&&!(planByAcc[a.id]>0));
-  const extraHtml=extraAccs.length?('<div class="op-sub" style="margin:10px 0 4px;color:var(--muted)">Пополнения без плана</div>'+extraAccs.map(a=>`<div class="op-row" data-plan-acc="${esc(a.id)}" style="cursor:pointer"><div class="op-em" style="background:transparent">${bankLogo(bankType(a))}</div><div class="op-info"><div class="op-name">${esc(a.name)}</div><div class="op-sub">${esc(accRoleLabel(a))}</div><div class="op-sub">Факт за ${esc(monthLabel)}: ${fmtMoney(factByAcc[a.id])}</div></div></div>`).join('')):'';
+  const extraHtml=extraAccs.length?('<div class="op-sub" style="margin:10px 0 4px;color:var(--muted)">Пополнения без плана</div>'+extraAccs.map(a=>
+    '<div class="op-row" data-plan-acc="'+esc(a.id)+'" style="cursor:pointer">'+
+      '<div class="op-em" style="background:transparent">'+bankLogo(bankType(a))+'</div>'+
+      '<div class="op-info">'+
+        '<div class="op-name">'+esc(a.name)+'</div>'+
+        '<div class="op-sub">'+esc(accRoleLabel(a))+'</div>'+
+        '<div class="op-sub">Факт за '+esc(monthLabel)+': '+fmtMoney(factByAcc[a.id])+'</div>'+
+      '</div>'+
+    '</div>'
+  ).join('')):'';
+
+  app.innerHTML='<header class="top"><h1>Прогноз</h1></header>'+
+  '<section class="ds-card">'+
+    '<h3 style="margin:0 0 10px;font-size:13px;color:var(--muted)">Цель «На старость»</h3>'+
+    '<div class="value" style="font-size:28px;font-weight:700;margin:0">'+fmtMoney(projectedFV)+'</div>'+
+    '<div class="muted" style="font-size:12px;margin-top:4px">Прогноз капитала к '+goal.targetYear+(goal.realTerms?' (в сегодняшних ₽)':'')+'</div>'+
+    '<div class="op-sub" style="margin-top:10px">Текущий капитал цели: '+fmtMoney(currentTotal)+' из '+fmtMoney(reqCapKop)+'</div>'+
+    '<div class="prog '+(progCap>=100?'':progCap>=70?'mid':'bad')+'"><div style="width:'+progCap+'%"></div></div>'+
+    (linkedBreakdown?'<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div class="muted" style="font-size:12px;margin-bottom:6px">Вклад счетов</div>'+linkedBreakdown+'</div>':'')+
+    '<div class="op-sub" style="margin-top:10px">Пассивный доход (оценка): '+fmtMoney(monthlyIncome)+'/мес из '+fmtMoney(targetMonthKop)+'/мес</div>'+
+    '<div class="prog '+(progInc>=100?'':progInc>=70?'mid':'bad')+'"><div style="width:'+progInc+'%"></div></div>'+
+    '<div class="op-sub" style="margin-top:10px">Нужно откладывать: '+fmtMoney(needMonthly)+'/мес (при доходности '+goal.expectedReturn+'%'+(goal.realTerms?', инфляции '+goal.inflation+'%':'')+')</div>'+
+    chartSvg+
+    '<div style="display:flex;gap:14px;font-size:11px;color:var(--muted);margin:2px 0 8px"><span><span style="display:inline-block;width:12px;height:2.5px;background:#a78bfa;vertical-align:middle;border-radius:2px"></span> Прогноз</span><span><span style="display:inline-block;width:12px;height:2.5px;background:#3b82f6;vertical-align:middle;border-radius:2px"></span> Взносы</span></div>'+
+    '<div class="row" style="margin-top:10px"><button class="btn-sec" id="edit-ret">Настроить цель</button><button class="btn-sec" id="link-acc">Привязать счета ('+linked.length+')</button></div>'+
+  '</section>'+
+  '<section class="ds-card"><h3>Свои цели</h3>'+customHtml+'<button class="btn-sec" id="add-goal" style="width:100%;margin-top:10px">+ Добавить цель</button></section>'+
+  '<section class="ds-card"><h3>Плановые пополнения</h3>'+
+    '<div id="sched-summary" class="op-sub" style="margin-bottom:8px"></div>'+
+    '<div id="sched-list"></div>'+
+    '<div id="sched-extra"></div>'+
+    '<button class="btn-sec" id="add-sched" style="width:100%;margin-top:10px">+ Добавить пополнение</button>'+
+  '</section>'+
+  '<section class="ds-card"><h3>Прогноз пассивного дохода</h3>'+rows.join('')+'</section>'+
+  nav('#/forecast');
 
   const schedListEl=app.querySelector('#sched-list');if(schedListEl)schedListEl.innerHTML=sHtml;
   const schedExtraEl=app.querySelector('#sched-extra');if(schedExtraEl)schedExtraEl.innerHTML=extraHtml;
@@ -2081,31 +2066,103 @@ const linkedBreakdown=vals.map((x,i)=>{
   if(schedSumEl){
     if(totalPlan>0||totalFact>0){
       const pct=totalPlan>0?Math.min(100,Math.round(totalFact/totalPlan*100)):0;
-      schedSumEl.innerHTML=`Факт за ${esc(monthLabel)}: ${fmtMoney(totalFact)}${totalPlan>0?' из '+fmtMoney(totalPlan):''}${totalPlan>0?`<div class="prog ${totalFact>=totalPlan?'':pct>=70?'mid':'bad'}" style="margin-top:4px"><div style="width:${pct}%"></div></div>`:''}`;
+      schedSumEl.innerHTML='Факт за '+esc(monthLabel)+': '+fmtMoney(totalFact)+(totalPlan>0?' из '+fmtMoney(totalPlan):'')+(totalPlan>0?'<div class="prog '+(totalFact>=totalPlan?'':pct>=70?'mid':'bad')+'" style="margin-top:4px"><div style="width:'+pct+'%"></div></div>':'');
     }else schedSumEl.innerHTML='';
   }
-       app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=()=>{
+
+  app.querySelector('#edit-ret').onclick=()=>{
+    const f='<h3>Цель «На старость»</h3><form id="retf" class="inline-form">'+
+      '<label>Целевой доход, ₽/мес<input name="monthlyIncome" inputmode="decimal" value="'+esc(goal.monthlyIncome||100000)+'"></label>'+
+      '<label>Год достижения<input name="targetYear" type="number" value="'+esc(goal.targetYear||2040)+'"></label>'+
+      '<div class="row"><label>Ставка изъятия, %<input name="withdrawalRate" inputmode="decimal" value="'+esc(goal.withdrawalRate||5)+'"></label>'+
+      '<label>Ожид. доходность, %<input name="expectedReturn" inputmode="decimal" value="'+esc(goal.expectedReturn||8)+'"></label></div>'+
+      '<div class="row"><label>Инфляция, %<input name="inflation" inputmode="decimal" value="'+esc(goal.inflation||4)+'"></label>'+
+      '<label>НДФЛ, %<input name="taxRate" inputmode="decimal" value="'+esc(goal.taxRate||13)+'"></label></div>'+
+      '<label class="toggle"><span>Считать в сегодняшних рублях (реальная доходность)</span><input type="checkbox" name="realTerms"'+(goal.realTerms?' checked':'')+'></label>'+
+      '<button type="submit">Сохранить</button></form>';
+    openSheet(f, body=>{
+      body.querySelector('#retf').onsubmit=async e=>{
+        e.preventDefault();
+        const fd=new FormData(e.target);
+        const upd={...goal,monthlyIncome:parseRub(fd.get('monthlyIncome'))/100,targetYear:+fd.get('targetYear')||2040,withdrawalRate:parseFloatRu(fd.get('withdrawalRate'))||5,expectedReturn:parseFloatRu(fd.get('expectedReturn'))||8,inflation:fd.get('inflation')!==''?parseFloatRu(fd.get('inflation')):4,taxRate:parseFloatRu(fd.get('taxRate'))||13,realTerms:fd.get('realTerms')==='on'};
+        await idbPut('goals',upd);closeSheet();renderForecast();
+      };
+    });
+  };
+
+  app.querySelector('#link-acc').onclick=()=>{
+    const boxes=accounts.map(a=>'<label class="toggle"><span>'+esc(a.name)+' ('+(ATYPES[a.type]||'')+')</span><input type="checkbox" value="'+esc(a.id)+'"'+(a.goalId===RET_ID?' checked':'')+'></label>').join('');
+    openSheet('<h3>Счета в цели «На старость»</h3><form id="linkf" class="inline-form">'+boxes+'<button type="submit">Сохранить</button></form>',
+    body=>{body.querySelector('#linkf').onsubmit=async e=>{
+      e.preventDefault();
+      const checked=[...e.target.querySelectorAll('input:checked')].map(i=>i.value);
+      for(const a of accounts){
+        let gid=a.goalId;
+        if(checked.includes(a.id)){gid=RET_ID;}else if(gid===RET_ID){gid=null;}
+        if(gid!==a.goalId||((gid===RET_ID?'retirement':'goal')!==a.role)){
+          a.goalId=gid;a.role=gid===RET_ID?'retirement':'goal';a.updatedAt=new Date().toISOString();await idbPut('accounts',a);
+        }
+      }
+      closeSheet();renderForecast();
+    };});
+  };
+
+  app.querySelector('#add-goal').onclick=()=>{
+    openSheet('<h3>Новая цель</h3><form id="gof" class="inline-form">'+
+      '<label>Название<input name="name" required></label>'+
+      '<label>Целевая сумма, ₽<input name="targetAmount" inputmode="decimal" required></label>'+
+      '<label>Срок<input name="targetDate" type="date"></label>'+
+      '<button type="submit">Добавить</button></form>',
+    body=>{body.querySelector('#gof').onsubmit=async e=>{
+      e.preventDefault();const fd=new FormData(e.target);
+      const g={id:newId(),type:'custom',name:String(fd.get('name')).trim(),targetAmount:parseRub(fd.get('targetAmount')),targetDate:fd.get('targetDate')||null,createdAt:new Date().toISOString()};
+      await idbPut('goals',g);closeSheet();renderForecast();
+    };});
+  };
+
+  app.querySelectorAll('[data-del-goal]').forEach(b=>b.onclick=async()=>{
+    if(await modalConfirm('Удалить цель?','Удалить')){
+      await idbDel('goals',b.dataset.delGoal);
+      for(const a of accounts){if(a.goalId===b.dataset.delGoal){a.goalId=null;a.role='goal';await idbPut('accounts',a);}}
+      renderForecast();
+    }
+  });
+  app.querySelectorAll('[data-edit-goal]').forEach(b=>b.onclick=()=>{
+    const g=goals.find(x=>x.id===b.dataset.editGoal);
+    if(g)openEditGoalSheet(g);
+  });
+
+  app.querySelectorAll('[data-del-sched]').forEach(b=>b.onclick=async()=>{
+    if(await modalConfirm('Удалить пополнение?','Удалить')){await idbDel('depositSchedules',b.dataset.delSched);renderForecast();}
+  });
+  app.querySelectorAll('[data-edit-sched]').forEach(b=>b.onclick=()=>{
+    const s=schedules.find(x=>x.id===b.dataset.editSched);
+    if(s)openEditScheduleSheet(s,accounts);
+  });
+
+  app.querySelector('#add-sched').onclick=()=>{
+    const accOpts=accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(accLabel(a))+'</option>').join('');
+    openSheet('<h3>Плановое пополнение</h3><form id="sf" class="inline-form">'+
+      '<label>Счёт<select name="accountId">'+accOpts+'</select></label>'+
+      '<div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required></label><label>Частота<select name="frequency"><option value="monthly">Ежемесячно</option><option value="yearly">Ежегодно</option></select></label></div>'+
+      '<div class="row"><label>Начало<input name="startDate" type="date" value="'+dateStr(new Date())+'"></label><label>Окончание<input name="endDate" type="date"></label></div>'+
+      '<button type="submit">Добавить</button></form>',
+    body=>{body.querySelector('#sf').onsubmit=async e=>{
+      e.preventDefault();const fd=new FormData(e.target);
+      const s={id:newId(),accountId:fd.get('accountId'),amount:parseRub(fd.get('amount')),frequency:fd.get('frequency'),startDate:fd.get('startDate')||dateStr(new Date()),endDate:fd.get('endDate')||null,enabled:true,createdAt:new Date().toISOString()};
+      await idbPut('depositSchedules',s);closeSheet();renderForecast();
+    };});
+  };
+
+  app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=()=>{
     window._openCfAcc=el.dataset.planAcc;
     try{window.scrollTo(0,0);}catch(_){}
     if(window.location.hash==='#/cashflows'){
-      cfAccountId=window._openCfAcc;
-      window._openCfAcc=null;
-      cfOnlyDeposits=true;
-      cfReturnTo='#/forecast';
-      renderCashflows();
+      cfAccountId=window._openCfAcc;window._openCfAcc=null;cfOnlyDeposits=true;cfReturnTo='#/forecast';renderCashflows();
     }else{
       window.location.hash='#/cashflows';
     }
   });
-  app.querySelector('#add-sched').onclick=()=>{
-    const accOpts=accounts.map(a=>`<option value="${esc(a.id)}">${esc(accLabel(a))}</option>`).join('');
-    openSheet(`<h3>Плановое пополнение</h3><form id="sf" class="inline-form">
-    <label>Счёт<select name="accountId">${accOpts}</select></label>
-    <div class="row"><label>Сумма, ₽<input name="amount" inputmode="decimal" required></label><label>Частота<select name="frequency"><option value="monthly">Ежемесячно</option><option value="yearly">Ежегодно</option></select></label></div>
-    <div class="row"><label>Начало<input name="startDate" type="date" value="${dateStr(new Date())}"></label><label>Окончание<input name="endDate" type="date"></label></div>
-    <button type="submit">Добавить</button></form>`,
-    body=>{body.querySelector('#sf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const s={id:newId(),accountId:fd.get('accountId'),amount:parseRub(fd.get('amount')),frequency:fd.get('frequency'),startDate:fd.get('startDate')||dateStr(new Date()),endDate:fd.get('endDate')||null,enabled:true,createdAt:new Date().toISOString()};await idbPut('depositSchedules',s);closeSheet();renderForecast();};});
-  };
 };
 
 const openEditAccountSheet=async acc=>{
