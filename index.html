@@ -3171,6 +3171,24 @@ async function parseVtbWorkbook(file){
   const col=(rowIdx,re)=>rowIdx<0?-1:rows[rowIdx].findIndex(c=>re.test(txt(c)));
 
   const out={positions:[],cashflows:[],rubEnd:0,warnings:[]};
+    out.reportDate = null;
+  (function(){
+    for (const sn of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' });
+      for (let i = 0; i < Math.min(rows.length, 40); i++) {
+        const r = rows[i];
+        const idx = r.findIndex(c => /Дата\s+формирования\s+отч[её]та/i.test(String(c || '')));
+        if (idx >= 0) {
+          for (const cc of r) {
+            const d = dt(cc);
+            if (d) { out.reportDate = d; break; }
+          }
+          if (out.reportDate) break;
+        }
+      }
+      if (out.reportDate) break;
+    }
+  })();
 
   // 1) rubEnd — плановый исходящий остаток RUR
   let rubEnd=0;
