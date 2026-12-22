@@ -2950,6 +2950,35 @@ async function parseAlfaWorkbook(file){
   const shDin=findSheet('Динамика позиций'),shTr=findSheet('Завершенные сделки'),shCf=findSheet('Движение ДС');
   if(!shDin)throw new Error('Не найден лист «Динамика позиций». Листы: '+names.join(', '));
   const out={positions:[],cashflows:[],rubEnd:0,warnings:[],nkdByIsin:{}};
+    out.positions=[];
+  out.cashflows=[];
+  out.rubEnd=0;
+  out.warnings=[];
+  out.nkdByIsin={};
+  out.reportDate=null;
+
+  // Дата формирования отчёта Альфы — из шапки листа «Динамика позиций» (или «Завершенные сделки»)
+  (function(){
+    const scan = (sheetName) => {
+      if (!sheetName) return;
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+      for (let i = 0; i < Math.min(rows.length, 30); i++) {
+        for (const c of rows[i]) {
+          const s = String(c || '').replace(/\s+/g, ' ').trim();
+          // «Дата формирования отчета 18.12.2026» / «на 18.12.2026» / «за период ... по 18.12.2026»
+          const m1 = s.match(/Дата\s+формирования\s+отч[её]та[:\s]+(\d{2})\.(\d{2})\.(\d{4})/i);
+          if (m1) { out.reportDate = m1[3] + '-' + m1[2] + '-' + m1[1]; return; }
+          const m2 = s.match(/за\s+период\s+.*?\s+по\s+(\d{2})\.(\d{2})\.(\d{4})/i);
+          if (m2) { out.reportDate = m2[3] + '-' + m2[2] + '-' + m2[1]; return; }
+          const m3 = s.match(/на\s+(\d{2})\.(\d{2})\.(\d{4})/i);
+          if (m3) { out.reportDate = m3[3] + '-' + m3[2] + '-' + m3[1]; return; }
+        }
+      }
+    };
+    scan(shDin);
+    if (!out.reportDate) scan(shTr);
+    if (!out.reportDate) scan(shCf);
+  })();
 
   // --- Динамика позиций ---
   const dinRows=XLSX.utils.sheet_to_json(wb.Sheets[shDin],{header:1,defval:''});
