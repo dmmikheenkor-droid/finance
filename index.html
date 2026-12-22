@@ -1249,7 +1249,7 @@ const renderHome=async()=>{
     <div class="ds-tile-row"><span class="ds-tile-val">${up.length?fmtMoney(upSum):'0 ₽'}</span></div>`;
 
   // Последний импорт
-  const lastImport=accounts.reduce((mx,a)=>a.lastImportAt&&(!mx||a.lastImportAt>mx)?a.lastImportAt:mx,'');
+  const lastImport=accounts.reduce((mx,a)=>{const d=a.lastReportEndDate||a.lastImportAt;return d&&(!mx||d>mx)?d:mx;},'');
 
   // Кнопка-глаз (скрыть суммы)
   const eyeSvg=isHide()
