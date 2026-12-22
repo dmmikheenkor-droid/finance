@@ -2208,10 +2208,15 @@ function calculateForecast(state, goal, params) {
   const yieldPortfolio = ypOverride != null
     ? ypOverride
     : (currentTotal > 0 ? annualIncomeNet / currentTotal : 0);
-
+  
   const reinvestRate = computeReinvestRate(params);
   const reinvestMonthly = reinvestRate / 12;
-  const targetCapital = yieldPortfolio > 0
+
+  // K_цель — через withdrawalRate (норма изъятия), а не через текущую доходность.
+  // yieldPortfolio оставляем для информации (отображение Y_портф), но не для K_цель.
+  const swr = ((+goal.withdrawalRate || 5) / 100) || 0.05;
+ const targetCapital = Math.round((+goal.monthlyIncome || 0) * 12 / swr * 100);
+
     ? Math.round((+goal.monthlyIncome || 0) * 12 / yieldPortfolio * 100)
     : 0;
   const recommendedMonthly = solveMonthlyContribution(targetCapital, currentTotal, totalMonths, reinvestRate);
