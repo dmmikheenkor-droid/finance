@@ -3465,8 +3465,8 @@ async function importAlfaFile(accountId,file){
     'Импорт завершён:',
     '• Позиции: +'+posAdded+' новых, обновлено '+posUpdated+(posZeroed?', обнулено '+posZeroed:''),
     '• Движения: +'+cfAdded+' добавлено'+(cfSkipped?', пропущено дублей '+cfSkipped:''),
-    '• Денежный остаток: '+fmtMoney(parsed.rubEnd)
-    '• Дата отчёта: '+(parsed.reportDate||'не найдена'),
+    '• Денежный остаток: '+fmtMoney(parsed.rubEnd),
+    '• Дата отчёта: '+(parsed.reportDate||'не найдена')
   ];
   await modalAlert(lines.join('\n'),'OK');
   return true;
