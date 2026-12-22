@@ -2245,9 +2245,17 @@ function calculateForecast(state, goal, params) {
     return deps;
   }
 
-  const iisDepositsByYear = {};
+    const iisDepositsByYear = {};
   const monthly = [];
-  let papers = papersCapital;
+  let papersStocks = 0, papersBonds = 0;
+  positions.forEach(function(p){
+    if (p.deletedAt || (+p.qty || 0) <= 0) return;
+    const acc = accounts.find(function(a){ return a.id === p.accountId; });
+    if (!acc || (acc.type !== 'broker' && acc.type !== 'iis')) return;
+    const val = (+p.qty || 0) * (+p.currentPrice || 0) * 100;
+    if (p.assetClass === 'bond') papersBonds += val;
+    else papersStocks += val;
+  });
   let savings = savingsCapital;
   let cash = cashCapital;
 
