@@ -1,4 +1,4 @@
-const CACHE = 'finance-pwa-v224';
+const CACHE = 'finance-pwa-v225';
 const BASE = new URL('./', self.location.href).href;
 
 const ASSETS = [
