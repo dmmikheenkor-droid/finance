@@ -3465,7 +3465,6 @@ async function importAlfaFile(accountId,file){
   const nowIso=new Date().toISOString();
       acc.initialCash=parsed.rubEnd-sum;
   acc.lastImportAt=nowIso;
-    if(parsed.reportDate)acc.lastReportEndDate=parsed.reportDate;
   acc.updatedAt=nowIso;
     if(parsed.reportDate) acc.lastReportEndDate=parsed.reportDate;
   await idbPut('accounts',acc);
