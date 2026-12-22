@@ -3370,8 +3370,21 @@ async function parseBrokerWorkbook(file){
 async function importAlfaFile(accountId,file){
     const parsed=await parseBrokerWorkbook(file);
   if(!parsed.positions.length&&!parsed.cashflows.length)throw new Error('В отчёте не найдено позиций и движений');
-  const acc=await idbGet('accounts',accountId);
+    const acc=await idbGet('accounts',accountId);
   if(!acc)throw new Error('Счёт не найден');
+
+  const newDate=parsed.reportDate||null;
+  const oldDate=acc.lastReportEndDate||null;
+  if(newDate&&oldDate&&newDate<oldDate){
+    const ok=await modalConfirm(
+      'Вы загружаете более старый отчёт ('+newDate+'), чем уже импортированный ('+oldDate+').\n'+
+      'Позиции, купленные после этой даты, могут обнулиться.\n'+
+      'Продолжить?',
+      'Импортировать всё равно'
+    );
+    if(!ok)return false;
+  }
+
   if(!(await modalConfirm('Найдено позиций: '+parsed.positions.length+', движений: '+parsed.cashflows.length+'.\nОбновить позиции и добавить движения в счёт «'+acc.name+'»?','Импортировать')))return false;
 
   const existing=await idbAll('positions').then(a=>a.filter(x=>x.accountId===accountId&&!x.deletedAt));
