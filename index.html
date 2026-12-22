@@ -1401,7 +1401,7 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
                 ${(acc.type==='broker'||acc.type==='iis')?`<div class="op-sub" style="margin-top:6px">Деньги (RUB): ${fmtMoney(cash)} · Бумаги: ${fmtMoney(Math.round(papersVal))}</div>`:`<div class="op-sub" style="margin-top:6px">Ставка: ${acc.ratePercent!=null?acc.ratePercent+'%':'—'}</div>`}
       ${hasPnl?`<div class="op-sub" style="margin-top:4px">Прибыль/убыток: <span style="color:${pnlAbs>=0?'var(--ok)':'var(--red)'}">${pnlSummary}</span></div>`:''}
       ${acc.goalId?`<div class="op-sub">Цель: ${acc.goalId===RET_ID?'На старость':'Своя цель'}</div>`:''}
-      ${acc.lastImportAt?`<div class="op-sub" style="margin-top:4px">Данные на ${fmtDate(acc.lastImportAt.slice(0,10))}</div>`:''}
+            ${(acc.lastReportEndDate||acc.lastImportAt)?`<div class="op-sub" style="margin-top:4px">Данные на ${fmtDate((acc.lastReportEndDate||acc.lastImportAt).slice(0,10))}</div>`:''}
     </div>
             ${(acc.type==='broker'||acc.type==='iis')?`<div class="card"><h3>Позиции</h3>${hasAny?sectionsHtml:'<p class="muted">Нет позиций.</p>'}</div>`:''}
         <button class="btn-sec" id="edit-acc" style="width:100%">⚙ Настройки счёта</button>
