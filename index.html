@@ -3374,13 +3374,12 @@ async function importAlfaFile(accountId,file){
     const acc=await idbGet('accounts',accountId);
   if(!acc)throw new Error('Счёт не найден');
 
-  const newDate=parsed.reportDate||null;
+    const newDate=parsed.reportDate||null;
   const oldDate=acc.lastReportEndDate||null;
   if(newDate&&oldDate&&newDate<oldDate){
     const ok=await modalConfirm(
       'Вы загружаете более старый отчёт ('+newDate+'), чем уже импортированный ('+oldDate+').\n'+
-      'Позиции, купленные после этой даты, могут обнулиться.\n'+
-      'Продолжить?',
+      'Позиции, купленные после этой даты, могут обнулиться.\nПродолжить?',
       'Импортировать всё равно'
     );
     if(!ok)return false;
