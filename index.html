@@ -3404,14 +3404,41 @@ async function importAlfaFile(accountId,file){
     }
   }
 
-  const existingCfs=await idbAll('cashflows');
+    const existingCfs=await idbAll('cashflows');
   const extSet=new Set(existingCfs.filter(x=>x.externalId&&!x.deletedAt).map(x=>x.externalId));
   let cfAdded=0,cfSkipped=0;
-    for(const cf of parsed.cashflows){
+  const toAdd=[];
+  for(const cf of parsed.cashflows){
     if(cf.externalId&&extSet.has(cf.externalId)){cfSkipped++;continue;}
-    await addCashflow({...cf,accountId});
+    const nowAdd=new Date().toISOString();
+    toAdd.push({
+      id:newId(),
+      accountId,
+      type:cf.type,
+      amount:cf.amount,
+      date:cf.date||dateStr(new Date()),
+      comment:String(cf.comment||''),
+      ticker:cf.ticker||null,
+      isin:cf.isin||null,
+      qty:cf.qty||null,
+      price:cf.price||null,
+      externalId:cf.externalId||null,
+      createdAt:nowAdd,
+      updatedAt:nowAdd,
+      deletedAt:null
+    });
     if(cf.externalId)extSet.add(cf.externalId);
     cfAdded++;
+  }
+  if(toAdd.length){
+    const dbAdd=await openDB();
+    await new Promise((res,rej)=>{
+      const tx=dbAdd.transaction('cashflows','readwrite');
+      const st=tx.objectStore('cashflows');
+      toAdd.forEach(cf=>st.add(cf));
+      tx.oncomplete=res;
+      tx.onerror=()=>rej(tx.error);
+    });
   }
 
   const allCfs=await listCashflows({accountId});
