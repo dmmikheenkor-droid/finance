@@ -1454,7 +1454,9 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
 const renderCashflowAccounts=async()=>{
   showFab(false);
   const my=routeSeq;
-  const [accounts,cfs,positions]=await Promise.all([listAccounts(),listCashflows(),idbAll('positions')]);
+    const [accounts,cfsRaw,positions]=await Promise.all([listAccounts(),listCashflows(),idbAll('positions')]);
+  const accIds=new Set(accounts.map(a=>a.id));
+  const cfs=cfsRaw.filter(c=>accIds.has(c.accountId));
   if(my!==routeSeq)return;
   const countByAcc={};
   cfs.forEach(c=>{countByAcc[c.accountId]=(countByAcc[c.accountId]||0)+1;});
