@@ -1417,6 +1417,11 @@ const extra=(+p.nkd||0)>0?`НКД ${fmtMoneyInt(Math.round(p.nkd*100))}`:null;
         allCfs.filter(x=>x.accountId===acc.id).forEach(x=>ops.push(idbDel('cashflows',x.id)));
         allSch.filter(x=>x.accountId===acc.id).forEach(x=>ops.push(idbDel('depositSchedules',x.id)));
         await Promise.all(ops);
+                const rest=await idbAll('cashflows');
+        const orphan=rest.filter(x=>x.accountId===acc.id);
+        if(orphan.length){
+          await Promise.all(orphan.map(x=>idbDel('cashflows',x.id)));
+        }
         await idbDel('accounts',acc.id);
         closeSheet();route();
       }
