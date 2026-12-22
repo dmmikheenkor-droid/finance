@@ -2332,7 +2332,9 @@ function calculateForecast(state, goal, params) {
     papersCapital: papersCapital,
     cashCapital: cashCapital,
     savingsCapital: savingsCapital,
-    yieldPortfolioNet: annualIncomeNet
+    yieldPortfolioNet: annualIncomeNet,
+    papersStocksCapital: papersCapital - positions.filter(p=>p.assetClass==='bond'&&!p.deletedAt).reduce((s,p)=>s+(+p.qty||0)*(+p.currentPrice||0)*100,0),
+    papersBondsCapital: positions.filter(p=>p.assetClass==='bond'&&!p.deletedAt).reduce((s,p)=>s+(+p.qty||0)*(+p.currentPrice||0)*100,0)
   };
 }
 
