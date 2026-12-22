@@ -2997,9 +2997,13 @@ async function parseAlfaWorkbook(file){
         }
       }
     };
-    scan(shDin);
-    if (!out.reportDate) scan(shTr);
-    if (!out.reportDate) scan(shCf);
+       for (const sn of [shDin, shTr, shCf]) {
+      if (sn && scan(sn)) return;
+    }
+    for (const sn of wb.SheetNames) {
+      if (sn === shDin || sn === shTr || sn === shCf) continue;
+      if (scan(sn)) return;
+    }
   })();
    
    // --- Динамика позиций ---
