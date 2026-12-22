@@ -707,7 +707,7 @@ const sanitizeItem=(store,item)=>{
       reinvest:get('reinvest')===false?false:true,
       includeInTotal:get('includeInTotal')===false?false:true,
       lastImportAt:toIso(get('lastImportAt'))||null,
-            lastReportEndDate:toDate(get('lastReportEndDate'))||null,
+      lastReportEndDate: toDate(get('lastReportEndDate'))||null,
       ...dates(),
     };
   }
