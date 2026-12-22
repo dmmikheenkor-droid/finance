@@ -2294,20 +2294,21 @@ function calculateForecast(state, goal, params) {
       if (refund > 0) taxRefund = refund;
     }
 
-    const er = (+goal.expectedReturn || 8) / 100;
+        const er = (+goal.expectedReturn || 8) / 100;
     const growthRate = Math.max(0, er - yieldPortfolio) / 12;
-    papers = papers * (1 + growthRate);
+    // Рост тела — только акции/ETF, облигации растут через pull-to-par (амортизация/погашение)
+    papersStocks = papersStocks * (1 + growthRate);
     const amort = l1.amortization || 0;
-    papers = Math.max(0, papers - amort);
+    papersBonds = Math.max(0, papersBonds - amort);
     cash += amort;
     
-    papers += deps.broker + deps.iis;
+    papersStocks += deps.broker + deps.iis;
     savings = savings * (1 + savingsRate / 12) + deps.savings;
-        cash += recommendedMonthly;
+    cash += recommendedMonthly;
     const cashIncome = Math.round(cash * reinvestMonthly);
     cash = cash + incomeFromPapers + taxRefund + cashIncome;
 
-    const total = Math.round(papers + savings + cash);
+    const total = Math.round(papersStocks + papersBonds + savings + cash);
     monthly.push({
       ym: ym,
       capital: total,
