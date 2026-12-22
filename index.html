@@ -3464,7 +3464,7 @@ async function importAlfaFile(accountId,file){
   acc.lastImportAt=nowIso;
     if(parsed.reportDate)acc.lastReportEndDate=parsed.reportDate;
   acc.updatedAt=nowIso;
-  if(parsed.reportDate)acc.lastReportEndDate=parsed.reportDate;
+    if(parsed.reportDate) acc.lastReportEndDate=parsed.reportDate;
   await idbPut('accounts',acc);
   await applyCatalogs();
     const [allAccs,allPos,allCfsAll]=await Promise.all([listAccounts(),listPositions(),listCashflows()]);
