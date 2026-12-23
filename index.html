@@ -733,6 +733,8 @@ const sanitizeItem=(store,item)=>{
       out.lastDividend=toNum(get('lastDividend'),0);
       out.dividendFreq=toNum(get('dividendFreq'),1)||1;
       out.nextDividendDate=toDate(get('nextDividendDate'));
+            out.lastDividendYear=get('lastDividendYear')?(Math.round(toNum(get('lastDividendYear'),0))||null):null;
+      if(Array.isArray(get('dividendMonths')))out.dividendMonths=get('dividendMonths').map(x=>Math.round(toNum(x,0))).filter(x=>x>=1&&x<=12);
     }
     return out;
   }
