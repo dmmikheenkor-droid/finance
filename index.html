@@ -3711,8 +3711,8 @@ const renderSettings=async()=>{
 '<section class="ds-card"><h3>🧪 Тест модели прогноза (v2)</h3>'+
   '<p class="muted" style="font-size:12px;margin:0 0 8px">Временный блок диагностики — после проверки можно удалить.</p>'+
   '<div id="test-model-out" style="font-size:13px;line-height:1.5">Нажми «Проверить», чтобы увидеть расчёт.</div>'+
-  '<button id="btn-test-model" class="btn-sec" style="width:100%;margin-top:10px">Проверить расчёт</button>'+
-'</section>'+
+'<button id="btn-apply-divfacts" class="btn-sec" style="width:100%;margin-top:10px">Пересчитать дивиденды по факту (force)</button>'+
+'<button id="btn-test-model" class="btn-sec" style="width:100%;margin-top:10px">Проверить расчёт</button>'+
     
   '<section class="ds-card"><h3>💾 Бэкап</h3>'+
     '<div class="row">'+
@@ -3817,7 +3817,11 @@ app.querySelector('#btn-test-model').onclick=async()=>{
     console.error(e);
   }
 };
-  
+    app.querySelector('#btn-apply-divfacts').onclick=async()=>{
+    const n=await applyDividendsFromFacts(true);
+    showToast('Дивиденды пересчитаны (force): '+n+' поз.');
+    if(n>0 && !isLocked) renderSettings();
+  };
   app.querySelector('#btn-export').onclick=async()=>{
     if(window._exportBusy)return;
     window._exportBusy=true;
