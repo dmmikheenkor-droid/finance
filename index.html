@@ -2649,12 +2649,31 @@ const renderForecast=async()=>{
     '</div>';
   }).join('')||'<p class="muted">Нет своих целей.</p>';
 
-  const allAnnual=accounts.reduce((s,a)=>s+annualIncomeEstimate(a,positions,goal.taxRate,cfs),0);
-  const rows=[];
-  for(let i=0;i<8;i++){
-    const y=nowY+i;
-    rows.push('<div class="op-row"><div class="op-info"><div class="op-name">'+y+'</div></div><div class="op-amt inc">'+fmtMoney(allAnnual*Math.pow(1+rr,i))+'/год</div></div>');
-  }
+   const incomeByYears = await computeIncomeByYears();
+  const yearsHtml = incomeByYears.years.map(y => {
+    const dev = (y.fact && y.plan && y.plan > 0) ? Math.round((y.fact - y.plan) / y.plan * 100) : null;
+    const devStr = dev !== null ? ((dev >= 0 ? '+' : '') + dev + '%') : '';
+    const devCls = dev !== null ? (dev >= 0 ? 'var(--ok)' : 'var(--red)') : 'var(--muted)';
+    const factStr = y.fact ? fmtMoney(y.fact) : '—';
+    const planStr = y.plan ? fmtMoney(y.plan) : '—';
+    const badge = y.isIncomplete ? ' <span style="font-size:10px;color:var(--warn);font-weight:500">неполный</span>' : '';
+    return '<div class="op-row" data-year-row="' + y.year + '" style="cursor:pointer">'
+      + '<div class="op-info">'
+      +   '<div class="op-name">' + y.year + badge + '</div>'
+      +   '<div class="op-sub">факт: ' + factStr + ' · план: ' + planStr + '</div>'
+      + '</div>'
+      + '<div style="text-align:right;flex-shrink:0">'
+      +   '<div class="op-amt">' + (y.fact || y.plan ? fmtMoney(y.fact || y.plan) : '—') + '</div>'
+      +   (devStr ? '<div class="op-sub" style="color:' + devCls + '">' + devStr + '</div>' : '')
+      + '</div>'
+      + '</div>';
+  }).join('');
+
+  const incomeYearsHtml = '<div class="ds-card" style="margin-top:12px">'
+    + '<h3 style="margin:0 0 8px">Доход по годам</h3>'
+    + '<p class="muted" style="font-size:11.5px;margin:0 0 8px">Купоны + дивиденды + амортизация. Факт из отчётов, план — из модели прогноза.</p>'
+    + yearsHtml
+    + '</div>';
 
   const LINK_COLORS=['#6366f1','#14b8a6','#8b5cf6','#f59e0b','#ef4444','#10b981','#a78bfa','#fb7185','#0ea5e9','#f43f5e'];
   const linkedBreakdown=vals.map((x,i)=>{
@@ -2802,7 +2821,7 @@ const renderForecast=async()=>{
     '<div id="sched-extra"></div>'+
     '<button class="btn-sec" id="add-sched" style="width:100%;margin-top:10px">+ Добавить пополнение</button>'+
   '</section>'+
-  '<section class="ds-card"><h3>Прогноз пассивного дохода</h3>'+rows.join('')+'</section>'+
+    incomeYearsHtml+
   nav('#/forecast');
 
   const schedListEl=app.querySelector('#sched-list');if(schedListEl)schedListEl.innerHTML=sHtml;
