@@ -3800,17 +3800,17 @@ app.querySelector('#btn-test-model').onclick=async()=>{
       (bondDiag||'<div class="muted" style="font-size:11.5px">Нет bond-позиций</div>')+
       '<button id="btn-apply-catalogs" class="btn-sec" style="width:100%;margin-top:8px">Применить каталоги ещё раз</button>';
       '<button id="btn-apply-divfacts" class="btn-sec" style="width:100%;margin-top:8px">Пересчитать дивиденды по факту (force)</button>';
-      const bdf=app.querySelector('#btn-apply-divfacts');
-  if(bdf){bdf.onclick=async function(){
-    const n=await applyDividendsFromFacts(true);
-    const out2=app.querySelector('#test-model-out');
-    if(out2)out2.insertAdjacentHTML('beforeend','<div style="margin-top:6px;font-size:11.5px;color:var(--ok)">Дивиденды пересчитаны: обновлено позиций '+n+'</div>');
-  };}
-    const b=app.querySelector('#btn-apply-catalogs');
+     const b=app.querySelector('#btn-apply-catalogs');
     if(b){b.onclick=async function(){
       const n=await applyCatalogs();
       const out2=app.querySelector('#test-model-out');
       if(out2)out2.insertAdjacentHTML('beforeend','<div style="margin-top:6px;font-size:11.5px;color:var(--ok)">Каталоги применены: обновлено позиций '+n+'</div>');
+    };}
+        const bdf=app.querySelector('#btn-apply-divfacts');
+    if(bdf){bdf.onclick=async function(){
+      const n2=await applyDividendsFromFacts(true);
+      const out2=app.querySelector('#test-model-out');
+      if(out2)out2.insertAdjacentHTML('beforeend','<div style="margin-top:6px;font-size:11.5px;color:var(--ok)">Дивиденды пересчитаны (force): '+n2+' поз.</div>');
     };}
   }catch(e){
     out.textContent='Ошибка: '+e.message;
