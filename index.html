@@ -3462,6 +3462,7 @@ async function importAlfaFile(accountId,file){
     if(parsed.reportDate) acc.lastReportEndDate=parsed.reportDate;
   await idbPut('accounts',acc);
   await applyCatalogs();
+    const _divUpdated=await applyDividendsFromFacts();
     const [allAccs,allPos,allCfsAll]=await Promise.all([listAccounts(),listPositions(),listCashflows()]);
   let totalNow=0;
   allAccs.forEach(a=>{if(a.includeInTotal!==false)totalNow+=accountValue(a,allCfsAll,allPos);});
@@ -3473,7 +3474,8 @@ async function importAlfaFile(accountId,file){
     '• Позиции: +'+posAdded+' новых, обновлено '+posUpdated+(posZeroed?', обнулено '+posZeroed:''),
     '• Движения: +'+cfAdded+' добавлено'+(cfSkipped?', пропущено дублей '+cfSkipped:''),
     '• Денежный остаток: '+fmtMoney(parsed.rubEnd),
-    '• Дата отчёта: '+(parsed.reportDate||'не найдена')
+    '• Дата отчёта: '+(parsed.reportDate||'не найдена'),
+    '• Дивиденды пересчитаны: '+_divUpdated+' поз.'
   ];
   await modalAlert(lines.join('\n'),'OK');
   return true;
