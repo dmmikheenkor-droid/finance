@@ -1994,7 +1994,132 @@ function resolveDivCatalogKey(p) {
   }
   return null;
 }
-  
+function matchCashflowToPosition(comment, positions, accountId){
+  const s=String(comment||'').toLowerCase();
+  if(!s)return null;
+  const ofzM=s.match(/(\d{5})\s*rmfs/);
+  if(ofzM&&typeof OFZ_NUM_TO_ISIN!=='undefined'&&OFZ_NUM_TO_ISIN[ofzM[1]]){
+    const isin=OFZ_NUM_TO_ISIN[ofzM[1]];
+    const p=positions.find(p=>(!accountId||p.accountId===accountId)&&(p.isin===isin||(p.name||'').includes(ofzM[1])));
+    if(p)return {isin:p.isin,ticker:p.ticker};
+    return {isin,ticker:isin};
+  }
+  for(const p of positions){
+    if(!p||p.deletedAt)continue;
+    if(accountId&&p.accountId!==accountId)continue;
+    if(p.isin&&s.includes(String(p.isin).toLowerCase()))return {isin:p.isin,ticker:p.ticker};
+    if(p.ticker&&s.includes(String(p.ticker).toLowerCase()))return {isin:p.isin,ticker:p.ticker};
+    const nm=String(p.name||'').toLowerCase();
+    if(nm&&nm.length>=4&&s.includes(nm))return {isin:p.isin,ticker:p.ticker};
+    const words=nm.split(/[\s,.()«»"\-]+/).filter(w=>w.length>=4);
+    for(const w of words){if(s.includes(w))return {isin:p.isin,ticker:p.ticker};}
+  }
+  return null;
+}
+
+async function applyDividendsFromFacts(force){
+  try{
+    const [positions,cfs]=await Promise.all([listPositions(),listCashflows()]);
+    const divs=cfs.filter(c=>c.type==='dividend'&&!c.deletedAt);
+    if(!divs.length)return 0;
+
+    const divsByKey={};
+    for(const d of divs){
+      let isin=String(d.isin||'').toUpperCase();
+      let ticker=String(d.ticker||'').toUpperCase();
+      if(!isin&&!ticker){
+        const m=matchCashflowToPosition(d.comment,positions,d.accountId);
+        if(m){isin=String(m.isin||'').toUpperCase();ticker=String(m.ticker||'').toUpperCase();}
+      }
+      const k=(d.accountId||'')+'_'+(isin||ticker);
+      if(!k||k===(d.accountId||'')+'_')continue;
+      if(!divsByKey[k])divsByKey[k]=[];
+      divsByKey[k].push(d);
+    }
+
+    const currentYear=new Date().getFullYear();
+    let updated=0;
+
+    for(const p of positions){
+      if(p.assetClass!=='stock'&&p.assetClass!=='etf')continue;
+      const pIsin=String(p.isin||'').toUpperCase();
+      const pTicker=String(p.ticker||'').toUpperCase();
+      const keyForP=(p.accountId||'')+'_'+(pIsin||pTicker);
+      const list=divsByKey[keyForP];
+      if(!list||!list.length)continue;
+
+      const trades=cfs.filter(c=>
+        (c.type==='buy'||c.type==='sell')&&!c.deletedAt&&c.accountId===p.accountId&&
+        ((c.isin&&String(c.isin).toUpperCase()===pIsin)||
+         (c.ticker&&String(c.ticker).toUpperCase()===pIsin)||
+         (c.ticker&&String(c.ticker).toUpperCase()===pTicker))
+      );
+
+      const byYear={};
+      for(const d of list){
+        const y=String(d.date||'').slice(0,4);
+        if(!/^\d{4}$/.test(y))continue;
+        if(!byYear[y])byYear[y]=[];
+        byYear[y].push(d);
+      }
+
+      const closedYears=force
+        ?Object.keys(byYear).sort()
+        :Object.keys(byYear).filter(y=>+y<currentYear).sort();
+      if(!closedYears.length)continue;
+      const lastYear=closedYears[closedYears.length-1];
+      const yearDivs=byYear[lastYear];
+
+      const currentQty=+p.qty||0;
+      let totalPerShare=0,payouts=0;
+
+      for(const d of yearDivs){
+        const amt=+d.amount||0;
+        if(amt<=0)continue;
+        const payout=new Date(d.date+'T00:00:00');
+        if(isNaN(payout))continue;
+        const record=new Date(payout.getTime()-16*86400000);
+        const recordStr=dateStr(record);
+
+        let deltaQty=0;
+        for(const t of trades){
+          if(String(t.date||'')>recordStr){
+            if(t.type==='buy')deltaQty+=(+t.qty||0);
+            else if(t.type==='sell')deltaQty-=(+t.qty||0);
+          }
+        }
+        let qtyAtRecord=currentQty-deltaQty;
+        if(qtyAtRecord<=0){
+          if(currentQty>0)qtyAtRecord=currentQty;
+          else{console.warn('applyDividendsFromFacts: qty_at_record<=0, skip',p.ticker,d.date);continue;}
+        }
+        totalPerShare+=(amt/100)/qtyAtRecord;
+        payouts++;
+      }
+
+      if(payouts>0){
+        const avgPerShare=totalPerShare/payouts;
+        const newLastDiv=Math.round(avgPerShare*10000)/10000;
+        const yearNum=+lastYear;
+        if(!p.lastDividendYear||yearNum>=p.lastDividendYear){
+          const needUpdate=
+            Math.abs((p.lastDividend||0)-newLastDiv)>0.0001||
+            p.dividendFreq!==payouts||
+            p.lastDividendYear!==yearNum;
+          if(needUpdate){
+            p.lastDividend=newLastDiv;
+            p.dividendFreq=payouts;
+            p.lastDividendYear=yearNum;
+            p.updatedAt=new Date().toISOString();
+            await idbPut('positions',p);
+            updated++;
+          }
+        }
+      }
+    }
+    return updated;
+  }catch(e){console.warn('applyDividendsFromFacts:',e);return 0;}
+}  
 async function applyCatalogs() {
   try {
     const positions = await listPositions();
