@@ -2917,7 +2917,11 @@ const renderForecast=async()=>{
       await idbPut('depositSchedules',s);closeSheet();renderForecast();
     };});
   };
-
+  
+  app.querySelectorAll('[data-year-row]').forEach(row => {
+    row.onclick = () => openIncomeYearSheet(+row.dataset.year);
+  });
+  
   app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=()=>{
     window._openCfAcc=el.dataset.planAcc;
     try{window.scrollTo(0,0);}catch(_){}
