@@ -3435,6 +3435,13 @@ async function importAlfaFile(accountId,file){
     if(cf.externalId)extSet.add(cf.externalId);
     cfAdded++;
   }
+    const positionsForMatch=await listPositions(accountId);
+  for(const cf of toAdd){
+    if((cf.type==='dividend'||cf.type==='coupon')&&!cf.ticker&&!cf.isin){
+      const m=matchCashflowToPosition(cf.comment,positionsForMatch,accountId);
+      if(m){cf.ticker=m.ticker;cf.isin=m.isin;}
+    }
+  }
   if(toAdd.length){
     const dbAdd=await openDB();
     await new Promise((res,rej)=>{
