@@ -2286,7 +2286,66 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
   });
   return result;
 }
+async function computeIncomeByYears(){
+  const [cfs, accounts, positions, schedules, facts, goal] = await Promise.all([
+    listCashflows(), listAccounts(), listPositions(), listSchedules(),
+    idbAll('monthlyFacts'), ensureRetirement()
+  ]);
+  const nowY = new Date().getFullYear();
+  const targetY = +goal.targetYear || 2040;
 
+  // факт по годам из cashflows: coupon + dividend + amortization
+  const factByYear = {};
+  for (const c of cfs) {
+    if (c.deletedAt) continue;
+    if (c.type !== 'coupon' && c.type !== 'dividend' && c.type !== 'amortization') continue;
+    const y = String(c.date || '').slice(0, 4);
+    if (!/^\d{4}$/.test(y)) continue;
+    factByYear[y] = (factByYear[y] || 0) + Math.abs(+c.amount || 0);
+  }
+
+  // план по годам из calculateForecast
+  const params = {
+    reinvestRateBroker: await getSetting('reinvestRateBroker', 7),
+    reinvestRateIIS: await getSetting('reinvestRateIIS', 7),
+    reinvestRateSavings: await getSetting('reinvestRateSavings', null),
+    targetYield: await getSetting('targetYield', null),
+    includeRevaluation: await getSetting('includeRevaluation', true),
+    ndflRate: await getSetting('ndflRate', 13)
+  };
+  const fxRates = await getSetting('fxRates', defaultFxRates());
+  const state = { accounts, positions, cashflows: cfs, schedules, monthlyFacts: facts, fxRates };
+  const res = calculateForecast(state, goal, params);
+
+  const planByYear = {};
+  for (const m of res.monthly) {
+    if (m.isFact) continue; // факт уже есть в factByYear
+    const y = String(m.ym || '').slice(0, 4);
+    if (!/^\d{4}$/.test(y)) continue;
+    planByYear[y] = (planByYear[y] || 0) + (+m.income || 0);
+  }
+
+  // текущий год — объединяем: факт (что уже пришло) + план (что ещё ждём)
+  const currentYearStr = String(nowY);
+  const years = [];
+  for (let y = nowY; y <= targetY; y++) {
+    const ys = String(y);
+    const fact = factByYear[ys] || 0;
+    const plan = planByYear[ys] || 0;
+    const isCurrent = ys === currentYearStr;
+    const isFuture = y > nowY;
+    const isIncomplete = isCurrent;
+    years.push({
+      year: y,
+      fact: fact,
+      plan: isFuture ? plan : (isCurrent ? fact + plan : (fact || plan)),
+      isCurrent,
+      isIncomplete,
+      isFuture
+    });
+  }
+  return { years, factByYear, planByYear };
+}
 function calculateForecast(state, goal, params) {
   const now = new Date();
   const nowY = now.getFullYear();
