@@ -438,12 +438,6 @@ const addCashflow=async d=>{
   }
   const cf={id:newId(),accountId:d.accountId,type:d.type,amount:d.amount,date:d.date||dateStr(new Date()),comment:String(d.comment||''),ticker:d.ticker||null,isin:d.isin||null,qty:d.qty||null,price:d.price||null,externalId:d.externalId||null,createdAt:now,updatedAt:now,deletedAt:null};
   await idbAdd('cashflows',cf);
-  if((d.type==='dividend'||d.type==='coupon')&&d.ticker){
-    const pos=await idbAll('positions').then(a=>a.find(x=>x.accountId===d.accountId&&x.ticker===d.ticker&&!x.deletedAt));
-      if(pos&&d.type==='dividend'&&(+pos.qty)>0){
-      pos.lastDividend=((d.amount/100)/(+pos.qty))||pos.lastDividend||0;pos.updatedAt=now;await idbPut('positions',pos);
-    }
-  }
   return cf;
 };
 const tradePosition=async(d)=>{
@@ -3951,6 +3945,7 @@ openDB().then(async()=>{
       if(!isLocked)startRouter();
   monthlyFactRefresh();
   applyCatalogs();
+  applyDividendsFromFacts();
   (async()=>{
     try{
       if(!(await idbGet('settings','reinvestRateBroker'))) await setSetting('reinvestRateBroker',7);
