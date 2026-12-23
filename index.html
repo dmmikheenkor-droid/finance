@@ -2954,9 +2954,9 @@ const renderForecast=async()=>{
     };});
   };
   
-  app.querySelectorAll('[data-year-row]').forEach(row => {
-    row.onclick = () => openIncomeYearSheet(+row.dataset.year);
-  });
+ app.querySelectorAll('[data-year-row]').forEach(row => {
+  row.onclick = () => openIncomeYearSheet(+row.dataset.yearRow);
+});
   
   app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=()=>{
     window._openCfAcc=el.dataset.planAcc;
