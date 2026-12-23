@@ -1125,9 +1125,22 @@ const openIncomeYearSheet = async (year) => {
   ].filter(([, v]) => v > 0).map(([k, v]) =>
     '<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0"><span>' + k + '</span><span style="color:var(--text)">' + fmtMoney(v) + '</span></div>'
   ).join('');
-  const issuerRows = Object.entries(byIssuer).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
-    '<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0"><span class="muted">' + esc(k) + '</span><span style="color:var(--text);white-space:nowrap">' + fmtMoney(v) + '</span></div>'
-  ).join('');
+  const nameByKey = {};
+positions.filter(p => !p.deletedAt).forEach(p => {
+  const nm = cleanAssetName(p.name || p.ticker || p.isin || '');
+  if (p.isin && nm) nameByKey[p.isin] = nm;
+  if (p.ticker && nm) nameByKey[p.ticker] = nm;
+});
+// Для ОФЗ, если позиция уже удалена или имя не подтянулось — из BOND_CATALOG
+for (const key in byIssuer) {
+  if (!nameByKey[key] && BOND_CATALOG[key] && BOND_CATALOG[key].name) {
+    nameByKey[key] = BOND_CATALOG[key].name;
+  }
+}
+const issuerRows = Object.entries(byIssuer).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+  const label = nameByKey[k] || k;
+  return '<div class="op-sub" style="display:flex;justify-content:space-between;gap:8px;padding:4px 0"><span class="muted">' + esc(label) + '</span><span style="color:var(--text);white-space:nowrap">' + fmtMoney(v) + '</span></div>';
+}).join('');
   openSheet(
     '<h3>Доход за ' + year + ' год</h3>'
     + '<div class="inline-form">'
