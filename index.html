@@ -2989,15 +2989,23 @@ const openEditAccountSheet=async acc=>{
     '<option value="'+RET_ID+'"'+(acc.goalId===RET_ID?' selected':'')+'>На старость</option>'+
     customGoals.map(g=>'<option value="'+esc(g.id)+'"'+(acc.goalId===g.id?' selected':'')+'>'+esc(g.name)+'</option>').join('')+
     '<option value="__new__">+ Добавить цель…</option>';
+  const iisType=(acc.iisType==='3')?'3':'A';
   const html='<h3>Настройки счёта</h3><form id="eaf" class="inline-form">'+
     '<label>Название<input name="name" required value="'+esc(acc.name)+'"></label>'+
     '<label>Банк<input name="bank" value="'+esc(acc.bank||'')+'"></label>'+
     '<label>Тип<select name="type" id="eaf-type">'+
       '<option value="broker"'+(acc.type==='broker'?' selected':'')+'>Брокерский</option>'+
       '<option value="iis"'+(acc.type==='iis'?' selected':'')+'>ИИС</option>'+
-      '<option value="goal"'+(acc.type==='goal'?' selected':'')+'>Счёт на цель / Копилка</option>'+
+      '<option value="savings"'+(acc.type==='savings'?' selected':'')+'>Копилка (накопительный)</option>'+
+      '<option value="goal"'+(acc.type==='goal'?' selected':'')+'>Счёт на цель</option>'+
     '</select></label>'+
-    '<div id="eaf-goal-rate" style="'+(acc.type==='goal'?'':'display:none')+'">'+
+    '<div id="eaf-iis-type" style="'+((acc.type==='iis')?'':'display:none')+'">'+
+      '<label>Тип ИИС<select name="iisType">'+
+        '<option value="A"'+(iisType==='A'?' selected':'')+'>ИИС-А (вычет на взнос)</option>'+
+        '<option value="3"'+(iisType==='3'?' selected':'')+'>ИИС-3</option>'+
+      '</select></label>'+
+    '</div>'+
+    '<div id="eaf-goal-rate" style="'+((acc.type==='goal'||acc.type==='savings')?'':'display:none')+'">'+
       '<label>Ставка, % годовых<input name="ratePercent" inputmode="decimal" value="'+(acc.ratePercent!=null?esc(acc.ratePercent):'')+'"></label>'+
     '</div>'+
     '<label>Цель<select name="goalId">'+goalOpts+'</select></label>'+
@@ -3007,30 +3015,41 @@ const openEditAccountSheet=async acc=>{
     '<label class="toggle"><span>Учитывать в общем итоге</span><input type="checkbox" name="includeInTotal"'+(acc.includeInTotal!==false?' checked':'')+'></label>'+
     '<button type="submit">Сохранить</button></form>';
   openSheet(html, body=>{
-    const typeSel=body.querySelector('#eaf-type'),goalRate=body.querySelector('#eaf-goal-rate');
-    typeSel.onchange=()=>{goalRate.style.display=typeSel.value==='goal'?'':'none';};
+    const typeSel=body.querySelector('#eaf-type');
+    const goalRate=body.querySelector('#eaf-goal-rate');
+    const iisTypeWrap=body.querySelector('#eaf-iis-type');
+    const upd=()=>{
+      const t=typeSel.value;
+      goalRate.style.display=(t==='savings'||t==='goal')?'':'none';
+      iisTypeWrap.style.display=(t==='iis')?'':'none';
+    };
+    typeSel.onchange=upd;upd();
     body.querySelector('#eaf').onsubmit=async e=>{
       e.preventDefault();
       const fd=new FormData(e.target);
       const goalId=fd.get('goalId')||null;
-      const upd={...acc,
+      const type=fd.get('type');
+      const updAcc={...acc,
         name:String(fd.get('name')).trim(),
         bank:String(fd.get('bank')||'').trim(),
-        type:fd.get('type'),
+        type,
         goalId,
         role:goalId===RET_ID?'retirement':(goalId?'goal':''),
+        iisType:type==='iis'?(fd.get('iisType')==='3'?'3':'A'):null,
         taxMode:fd.get('taxNet')==='on'?'net':'gross',
         reinvest:fd.get('reinvest')==='on',
         includeInTotal:fd.get('includeInTotal')==='on',
         updatedAt:new Date().toISOString()
       };
       const icRaw=fd.get('initialCash');
-      if(icRaw!==null&&icRaw!=='')upd.initialCash=parseRub(icRaw);
-      if(upd.type==='goal'){
-        upd.ratePercent=parseFloatRu(fd.get('ratePercent'));
-        if(!upd.goalId){upd.goalId=RET_ID;upd.role='retirement';}
+      if(icRaw!==null&&icRaw!=='')updAcc.initialCash=parseRub(icRaw);
+      if(type==='goal'||type==='savings'){
+        updAcc.ratePercent=parseFloatRu(fd.get('ratePercent'));
+        if(type==='goal'&&!updAcc.goalId){updAcc.goalId=RET_ID;updAcc.role='retirement';}
+      }else{
+        updAcc.ratePercent=null;
       }
-      await idbPut('accounts',upd);
+      await idbPut('accounts',updAcc);
       closeSheet();route();
     };
   });
