@@ -4186,12 +4186,6 @@ const registerSW=()=>{
   });
   setTimeout(()=>sessionStorage.removeItem('swReloaded'),5000);
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(!sessionStorage.getItem('swReloaded')){
-    sessionStorage.setItem('swReloaded','1');
-    location.reload();
-  }
-});
     const upd=()=>{if(navigator.onLine)reg.update().catch(()=>{});};
     upd();setInterval(upd,60000);
     return navigator.serviceWorker.ready.catch(()=>{});
