@@ -3133,13 +3133,14 @@ const upd=()=>{
         if(type==='goal'&&!goalId)goalId=RET_ID;
         const rateRaw=fd.get('ratePercent');
         const rate=(type==='savings'||type==='goal')&&rateRaw!==''?parseFloatRu(rateRaw):null;
-        await createAccount({
+          await createAccount({
           name:fd.get('name'),
           bank:fd.get('bank'),
           type,
           initialCash:parseRub(fd.get('initialCash')),
           ratePercent:rate,
           goalId,
+          iisType: type==='iis' ? (fd.get('iisType')==='3'?'3':'A') : null,
           taxMode:fd.get('taxNet')==='on'?'net':'gross',
           reinvest:fd.get('reinvest')==='on'
         });
