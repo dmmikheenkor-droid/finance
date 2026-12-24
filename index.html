@@ -3108,8 +3108,13 @@ const openAddAccountSheet=()=>{
       '<button type="submit">Добавить</button></form>';
     openSheet(html, body=>{
       const typeSel=body.querySelector('#aaf-type'),rateWrap=body.querySelector('#aaf-rate');
-      const goalSel=body.querySelector('#aaf-goal'),newGoalWrap=body.querySelector('#aaf-newgoal');
-      const upd=()=>{const t=typeSel.value;rateWrap.style.display=(t==='savings'||t==='goal')?'':'none';};
+const iisTypeWrap=body.querySelector('#aaf-iis-type');
+const goalSel=body.querySelector('#aaf-goal'),newGoalWrap=body.querySelector('#aaf-newgoal');
+const upd=()=>{
+  const t=typeSel.value;
+  rateWrap.style.display=(t==='savings'||t==='goal')?'':'none';
+  iisTypeWrap.style.display=(t==='iis')?'':'none';
+};
       const updGoal=()=>{newGoalWrap.style.display=goalSel.value==='__new__'?'':'none';};
       typeSel.onchange=upd;upd();
       goalSel.onchange=updGoal;updGoal();
