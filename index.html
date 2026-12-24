@@ -3873,11 +3873,13 @@ const renderSettings=async()=>{
     '<p id="imp-status" class="muted" style="font-size:12px;margin-top:8px"></p>'+
   '</section>'+
 
-'<section class="ds-card"><h3>🧪 Тест модели прогноза (v2)</h3>'+
-  '<p class="muted" style="font-size:12px;margin:0 0 8px">Временный блок диагностики — после проверки можно удалить.</p>'+
+'<section class="ds-card"><details><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">🧪 Тест модели прогноза (v2)</summary>'+
+  '<p class="muted" style="font-size:12px;margin:8px 0">Временный блок диагностики — после проверки можно удалить.</p>'+
   '<div id="test-model-out" style="font-size:13px;line-height:1.5">Нажми «Проверить», чтобы увидеть расчёт.</div>'+
-'<button id="btn-apply-divfacts" class="btn-sec" style="width:100%;margin-top:10px">Пересчитать дивиденды по факту (force)</button>'+
-'<button id="btn-test-model" class="btn-sec" style="width:100%;margin-top:10px">Проверить расчёт</button>'+
+  '<button id="btn-apply-catalogs" class="btn-sec" style="width:100%;margin-top:8px">Применить каталоги ещё раз</button>'+
+  '<button id="btn-apply-divfacts" class="btn-sec" style="width:100%;margin-top:8px">Пересчитать дивиденды по факту (force)</button>'+
+  '<button id="btn-test-model" class="btn-sec" style="width:100%;margin-top:8px">Проверить расчёт</button>'+
+'</details></section>'+
     
   '<section class="ds-card"><h3>💾 Бэкап</h3>'+
     '<div class="row">'+
