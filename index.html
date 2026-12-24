@@ -1212,7 +1212,7 @@ const positionPnl=p=>{
   const cost=avg*q*100,val=cur*q*100;
   const abs=val-cost;
   const pct=cost>0?(abs/cost*100):0;
-  return {abs,pct};
+  return {abs,pct,cost};
 };
 const renderHome=async()=>{
   showFab(true);
