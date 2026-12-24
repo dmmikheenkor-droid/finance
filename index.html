@@ -3082,11 +3082,17 @@ const openAddAccountSheet=()=>{
       '<label>Название<input name="name" required placeholder="Альфа брокерский"></label>'+
       '<label>Банк<input name="bank" placeholder="Альфа / ВТБ / Сбер"></label>'+
       '<label>Тип<select name="type" id="aaf-type">'+
-        '<option value="broker">Брокерский</option>'+
-        '<option value="iis">ИИС</option>'+
-        '<option value="savings">Копилка (накопительный)</option>'+
-        '<option value="goal">Счёт на цель</option>'+
-      '</select></label>'+
+  '<option value="broker">Брокерский</option>'+
+  '<option value="iis">ИИС</option>'+
+  '<option value="savings">Копилка (накопительный)</option>'+
+  '<option value="goal">Счёт на цель</option>'+
+'</select></label>'+
+'<div id="aaf-iis-type" style="display:none">'+
+  '<label>Тип ИИС<select name="iisType">'+
+    '<option value="A">ИИС-А (вычет на взнос)</option>'+
+    '<option value="3">ИИС-3</option>'+
+  '</select></label>'+
+'</div>'+
       '<label>Цель<select name="goalId" id="aaf-goal">'+goalOpts+'</select></label>'+
       '<div id="aaf-newgoal" style="display:none">'+
         '<label>Название цели<input name="newGoalName" placeholder="Например, Отпуск"></label>'+
