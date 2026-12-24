@@ -830,7 +830,7 @@ const importBackupFile=async file=>{
       try{const v=sanitizeItem(s,it);if(v)good.push(v);else bad++;}catch(e){bad++;}
     }
     data[s]=good;
-    if(bad>0)console.warn('Импорт: пропущено',bad,'записей в',s);
+        if(bad>0)console.warn('Импорт: пропущено',bad,'записей в',(STORE_LABELS[s]||s));
   }
     if(!(await modalConfirm('Заменить данные?\n'+STORES.map(s=>(STORE_LABELS[s]||s)+': '+data[s].length).join('\n'),'Заменить')))return false;
   const keepPinDb=await idbAll('settings').then(a=>a.filter(x=>/^pin/.test(x.key)));
