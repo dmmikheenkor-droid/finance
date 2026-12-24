@@ -2985,7 +2985,8 @@ const renderForecast=async()=>{
   row.onclick = () => openIncomeYearSheet(+row.dataset.yearRow);
 });
   
-  app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=()=>{
+   app.querySelectorAll('[data-plan-acc]').forEach(el=>el.onclick=(e)=>{
+    if(e.target.closest('[data-edit-sched],[data-del-sched]'))return;
     window._openCfAcc=el.dataset.planAcc;
     try{window.scrollTo(0,0);}catch(_){}
     if(window.location.hash==='#/cashflows'){
