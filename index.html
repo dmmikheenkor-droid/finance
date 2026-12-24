@@ -797,6 +797,21 @@ const sanitizeItem=(store,item)=>{
       createdAt:toIso(get('createdAt'))||nowIso,
     };
   }
+    if(store==='monthlyFacts'){
+    const id=toStr(get('id')||'',20);
+    if(!/^\d{4}-\d{2}$/.test(id))throw new Error('Некорректный id monthlyFact');
+    return {
+      id,
+      date:toDate(get('date'))||(id+'-28'),
+      totalCapital:Math.round(toNum(get('totalCapital'),0)),
+      totalInvested:Math.round(toNum(get('totalInvested'),0)),
+      depositsMonth:Math.round(toNum(get('depositsMonth'),0)),
+      incomeMonth:Math.round(toNum(get('incomeMonth'),0)),
+      taxRefundMonth:Math.round(toNum(get('taxRefundMonth'),0)),
+      createdAt:toIso(get('createdAt'))||nowIso,
+      updatedAt:toIso(get('updatedAt'))||nowIso,
+    };
+  }
   throw new Error('Неизвестное хранилище');
 };
 const importBackupFile=async file=>{
