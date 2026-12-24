@@ -2846,6 +2846,8 @@ const renderForecast=async()=>{
         '<div class="op-sub" style="margin-top:2px">Факт за '+esc(monthLabel)+': '+fmtMoney(fact)+(plan>0?' из '+fmtMoney(plan):'')+'</div>'+
         (plan>0?'<div class="prog '+cls+'" style="margin-top:4px"><div style="width:'+pct+'%"></div></div>':'')+
       '</div>'+
+        '<button class="btn-ok" data-edit-sched="'+esc(s.id)+'" aria-label="Редактировать пополнение" style="margin-right:4px">✎</button>'+
+      '<button class="btn-mini" data-del-sched="'+esc(s.id)+'" aria-label="Удалить пополнение">×</button>'+
     '</div>';
   }).join('')||'<p class="muted">Нет плановых пополнений.</p>';
   const extraAccs=accounts.filter(a=>factByAcc[a.id]>0&&!(planByAcc[a.id]>0));
