@@ -2482,7 +2482,7 @@ async function computeIncomeByYears(){
     ndflRate: await getSetting('ndflRate', 13)
   };
   const fxRates = await getSetting('fxRates', defaultFxRates());
-  const state = { accounts, positions, cashflows: cfs, schedules, monthlyFacts: facts, fxRates };
+  const state = { accounts, positions, cashflows: cfs, schedules, monthlyFacts: facts, fxRates, dividendEvents };
   const res = calculateForecast(state, goal, params);
 
   const planByYear = {};
