@@ -4229,6 +4229,19 @@ app.querySelector('#btn-test-model').onclick=async()=>{
     }catch(err){st.textContent='Ошибка: '+err.message;alert('Ошибка импорта: '+err.message);}
     finally{suppressAutoLock=false;}
   };
+    app.querySelector('#div-cal-file').onchange=async e=>{
+    suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,60000);
+    const f=e.target.files[0];if(!f){suppressAutoLock=false;return;}
+    const st=app.querySelector('#div-cal-status');st.textContent='Чтение файла…';
+    try{
+      const res=await importDividendCalendarFile(f);
+      st.textContent='Добавлено: '+res.added+', обновлено: '+res.updated+', без изменений: '+res.skipped;
+      showToast('Календарь дивидендов: +'+res.added+' / обновлено '+res.updated);
+    }catch(err){
+      st.textContent='Ошибка: '+err.message;
+      alert('Ошибка импорта календаря: '+err.message);
+    }finally{suppressAutoLock=false;}
+  };
 };
 
 // Router & lock
