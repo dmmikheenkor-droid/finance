@@ -2115,9 +2115,12 @@ function matchCashflowToPosition(comment, positions, accountId){
 
 async function applyDividendsFromFacts(force){
   try{
-    const [positions,cfs]=await Promise.all([listPositions(),listCashflows()]);
+    const [positions,cfs,events]=await Promise.all([listPositions(),listCashflows(),idbAll('dividendEvents')]);
     const divs=cfs.filter(c=>c.type==='dividend'&&!c.deletedAt);
     if(!divs.length)return 0;
+
+    const ndfl=(await getSetting('ndflRate',13))/100;
+    const eventsFact=events.filter(e=>e.status==='Факт');
 
     const divsByKey={};
     for(const d of divs){
@@ -2130,8 +2133,25 @@ async function applyDividendsFromFacts(force){
       const k=(d.accountId||'')+'_'+(isin||ticker);
       if(!k||k===(d.accountId||'')+'_')continue;
       if(!divsByKey[k])divsByKey[k]=[];
-      divsByKey[k].push(d);
+      divsByKey[k].push({c:d,isin,ticker});
     }
+
+    const findEvent=(isin,ticker,date)=>{
+      const d0=date?parseD(date):null;
+      for(const e of eventsFact){
+        if(isin&&e.isin&&e.isin.toUpperCase()!==isin)continue;
+        if(!isin&&ticker&&e.ticker&&e.ticker.toUpperCase()!==ticker)continue;
+        if(!isin&&!ticker)continue;
+        const eDate=e.payoutDate||e.recordDate;
+        if(d0&&eDate){
+          const diff=Math.abs(parseD(eDate)-d0)/86400000;
+          if(diff<=7)return e;
+        }else if(eDate){
+          return e;
+        }
+      }
+      return null;
+    };
 
     const currentYear=new Date().getFullYear();
     let updated=0;
@@ -2152,11 +2172,11 @@ async function applyDividendsFromFacts(force){
       );
 
       const byYear={};
-      for(const d of list){
-        const y=String(d.date||'').slice(0,4);
+      for(const it of list){
+        const y=String(it.c.date||'').slice(0,4);
         if(!/^\d{4}$/.test(y))continue;
         if(!byYear[y])byYear[y]=[];
-        byYear[y].push(d);
+        byYear[y].push(it);
       }
 
       const closedYears=force
@@ -2167,11 +2187,22 @@ async function applyDividendsFromFacts(force){
       const yearDivs=byYear[lastYear];
 
       const currentQty=+p.qty||0;
-      let totalPerShare=0,payouts=0;
+      let totalPerShareGross=0,payouts=0;
 
-      for(const d of yearDivs){
+      for(const it of yearDivs){
+        const d=it.c;
         const amt=+d.amount||0;
         if(amt<=0)continue;
+
+        // 1) пробуем взять per-share gross из календаря (точный)
+        const ev=findEvent(it.isin||pIsin,it.ticker||pTicker,d.date);
+        if(ev&&ev.dividend>0){
+          totalPerShareGross+=ev.dividend;
+          payouts++;
+          continue;
+        }
+
+        // 2) fallback: лаг 16 дней, откат qty, перевод net → gross
         const payout=new Date(d.date+'T00:00:00');
         if(isNaN(payout))continue;
         const record=new Date(payout.getTime()-16*86400000);
@@ -2189,12 +2220,14 @@ async function applyDividendsFromFacts(force){
           if(currentQty>0)qtyAtRecord=currentQty;
           else{console.warn('applyDividendsFromFacts: qty_at_record<=0, skip',p.ticker,d.date);continue;}
         }
-        totalPerShare+=(amt/100)/qtyAtRecord;
+        const netPerShare=(amt/100)/qtyAtRecord;
+        const grossPerShare=ndfl<1?netPerShare/(1-ndfl):netPerShare;
+        totalPerShareGross+=Math.round(grossPerShare*10000)/10000;
         payouts++;
       }
 
       if(payouts>0){
-        const avgPerShare=totalPerShare/payouts;
+        const avgPerShare=totalPerShareGross/payouts;
         const newLastDiv=Math.round(avgPerShare*10000)/10000;
         const yearNum=+lastYear;
         if(!p.lastDividendYear||yearNum>=p.lastDividendYear){
