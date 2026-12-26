@@ -3828,7 +3828,109 @@ async function importAlfaFile(accountId,file){
   await modalAlert(lines.join('\n'),'OK');
   return true;
 }
+async function parseDividendCalendarWorkbook(file){
+  await ensureXlsx();
+  const data=await file.arrayBuffer();
+  const wb=XLSX.read(data,{type:'array',cellDates:true});
 
+  // ищем лист с «Тикер»/«ISIN» в первых 10 строках
+  let shName=null,hdr=-1;
+  for(const sn of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
+    for(let i=0;i<Math.min(rows.length,10);i++){
+      const r=rows[i].map(c=>String(c||'').toLowerCase());
+      if(r.some(x=>/тикер|ticker/.test(x))||r.some(x=>/isin/.test(x))){
+        shName=sn;hdr=i;break;
+      }
+    }
+    if(shName)break;
+  }
+  if(!shName){
+    shName=wb.SheetNames.find(n=>/дивиденд/i.test(n))||wb.SheetNames[0];
+  }
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[shName],{header:1,defval:''});
+  if(hdr<0){
+    for(let i=0;i<Math.min(rows.length,10);i++){
+      const r=rows[i].map(c=>String(c||'').toLowerCase());
+      if(r.some(x=>/тикер|ticker/.test(x))||r.some(x=>/isin/.test(x))){hdr=i;break;}
+    }
+  }
+  if(hdr<0)throw new Error('Заголовок с «Тикер»/«ISIN» не найден');
+
+  const hr=rows[hdr].map(c=>String(c||''));
+  const findCol=re=>hr.findIndex(c=>re.test(c));
+  const cTicker=findCol(/тикер|ticker/i);
+  const cName=findCol(/акция|назван|name/i);
+  const cIsin=findCol(/isin/i);
+  const cRecord=findCol(/отсечк|record/i);
+  const cPayout=findCol(/выплат|payout|зачислен/i);
+  const cDiv=findCol(/выплат.*1.*акц|дивиденд|dividend/i);
+  const cStatus=findCol(/статус|status/i);
+
+  const parseIsoDate=(v)=>{
+    if(!v)return null;
+    if(v instanceof Date)return dateStr(v);
+    const s=String(v).trim();
+    let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m)return m[1]+'-'+m[2]+'-'+m[3];
+    m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})/); if(m)return m[3]+'-'+m[2]+'-'+m[1];
+    return null;
+  };
+  const pnum=v=>{if(v==null||v==='')return 0;const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.').replace(/[^\d.\-]/g,''));return isNaN(n)?0:n;};
+
+  const events=[];
+  for(let i=hdr+1;i<rows.length;i++){
+    const r=rows[i];
+    const ticker=cTicker>=0?String(r[cTicker]||'').trim().toUpperCase():'';
+    const isin=cIsin>=0?String(r[cIsin]||'').trim().toUpperCase():'';
+    const name=cName>=0?String(r[cName]||'').trim():'';
+    const recordDate=cRecord>=0?parseIsoDate(r[cRecord]):null;
+    const payoutDate=cPayout>=0?parseIsoDate(r[cPayout]):null;
+    const divRaw=cDiv>=0?pnum(r[cDiv]):0;
+    const statusRaw=cStatus>=0?String(r[cStatus]||'').trim().toLowerCase():'';
+    if(!ticker && !isin)continue;
+    if(!recordDate && !payoutDate)continue;
+    if(divRaw<=0)continue; // 0 = отказ от выплат — пропускаем
+    const status=/факт|fact|выплачено/.test(statusRaw)?'Факт':'План';
+    const key=(isin||ticker)+'_'+(recordDate||payoutDate);
+    events.push({
+      id:key, isin:isin||null, ticker:ticker||null, name,
+      recordDate:recordDate||null, payoutDate:payoutDate||null,
+      dividend:Math.round(divRaw*10000)/10000, status,
+      createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
+    });
+  }
+  if(!events.length)throw new Error('В файле не найдено строк с ненулевой выплатой');
+  return events;
+}
+
+async function importDividendCalendarFile(file){
+  const events=await parseDividendCalendarWorkbook(file);
+  const existing=await idbAll('dividendEvents');
+  const byId=Object.fromEntries(existing.map(e=>[e.id,e]));
+  let added=0,updated=0,skipped=0;
+  for(const ev of events){
+    const ex=byId[ev.id];
+    if(!ex){
+      await idbPut('dividendEvents',ev);
+      added++;
+    }else{
+      const merged={...ex,...ev};
+      if(ex.status==='Факт' && ev.status!=='Факт')merged.status='Факт'; // статус не понижаем
+      merged.createdAt=ex.createdAt||ev.createdAt;
+      merged.updatedAt=new Date().toISOString();
+      const changed=
+        ex.status!==merged.status||
+        Math.abs((ex.dividend||0)-merged.dividend)>0.0001||
+        ex.payoutDate!==merged.payoutDate||
+        ex.recordDate!==merged.recordDate||
+        ex.ticker!==merged.ticker||
+        ex.name!==merged.name;
+      if(changed){await idbPut('dividendEvents',merged);updated++;}
+      else skipped++;
+    }
+  }
+  return {added,updated,skipped};
+}
 const ISSUER_ICONS=[
   {re:/аэрофлот|aflt|ru0009062285/i,color:'#1c4e9c',label:'✈️',files:['AFLT.png']},
   {re:/новабев|новобелав|novabev|belu|ru000a0hl5m8/i,color:'#7a5af8',label:'Б',files:['BELU.png']},
