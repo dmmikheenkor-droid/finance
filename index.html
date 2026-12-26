@@ -2385,6 +2385,29 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
     }
 
     if ((p.assetClass === 'stock' || p.assetClass === 'etf') && (+p.lastDividend || 0) > 0) {
+      const pIsinU=String(p.isin||'').toUpperCase();
+      const pTickerU=String(p.ticker||'').toUpperCase();
+      const evs=(params && params.dividendEvents ? params.dividendEvents : []).filter(e=>{
+        if(e.status!=='План')return false;
+        const eIsin=String(e.isin||'').toUpperCase();
+        const eTk=String(e.ticker||'').toUpperCase();
+        if(pIsinU && eIsin)return pIsinU===eIsin;
+        if(pTickerU && eTk)return pTickerU===eTk;
+        return false;
+      });
+      if(evs.length){
+        for(const e of evs){
+          const dd=e.payoutDate?parseD(e.payoutDate):(e.recordDate?parseD(e.recordDate):null);
+          if(!dd)continue;
+          const idx=dd.getFullYear()*12+dd.getMonth();
+          if(idx<startIdx||idx>endIdx)continue;
+          const ym=dd.getFullYear()+'-'+pad2(dd.getMonth()+1);
+          if(!result[ym])result[ym]={coupon:0,dividend:0,amortization:0};
+          result[ym].dividend+=Math.round(q*(+e.dividend||0)*(1-ndfl)*100);
+        }
+        return; // использовали календарь — не дублируем через dividendMonths
+      }
+      // ... дальше существующий код (months/perMonth)
       const lastDiv = +p.lastDividend || 0;
       let months = p.dividendMonths || null;
       if ((!months || !months.length) && p.isin && DIVIDEND_CATALOG[p.isin]) {
