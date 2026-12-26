@@ -818,6 +818,23 @@ const sanitizeItem=(store,item)=>{
       updatedAt:toIso(get('updatedAt'))||nowIso,
     };
   }
+    if(store==='dividendEvents'){
+    const id=toStr(get('id')||'',60);
+    if(!id)throw new Error('Некорректный id dividendEvent');
+    const status=get('status')==='Факт'?'Факт':'План';
+    return {
+      id,
+      isin:get('isin')?toStr(get('isin'),20).toUpperCase():null,
+      ticker:get('ticker')?toStr(get('ticker'),40).toUpperCase():null,
+      name:toStr(get('name')||'',120),
+      recordDate:toDate(get('recordDate')),
+      payoutDate:toDate(get('payoutDate')),
+      dividend:Math.round(toNum(get('dividend'),0)*10000)/10000,
+      status,
+      createdAt:toIso(get('createdAt'))||nowIso,
+      updatedAt:toIso(get('updatedAt'))||nowIso,
+    };
+  }
   throw new Error('Неизвестное хранилище');
 };
 const importBackupFile=async file=>{
