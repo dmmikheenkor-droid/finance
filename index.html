@@ -2439,9 +2439,9 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
   return result;
 }
 async function computeIncomeByYears(){
-  const [cfs, accounts, positions, schedules, facts, goal] = await Promise.all([
+     const [cfs, accounts, positions, schedules, facts, goal, dividendEvents] = await Promise.all([
     listCashflows(), listAccounts(), listPositions(), listSchedules(),
-    idbAll('monthlyFacts'), ensureRetirement()
+    idbAll('monthlyFacts'), ensureRetirement(), idbAll('dividendEvents')
   ]);
   const accMap = Object.fromEntries(accounts.map(a => [a.id, a]));
   const ndfl = (await getSetting('ndflRate', 13)) / 100;
