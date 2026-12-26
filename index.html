@@ -4037,6 +4037,12 @@ const renderSettings=async()=>{
     '<p id="imp-status" class="muted" style="font-size:12px;margin-top:8px"></p>'+
   '</section>'+
 
+'<section class="ds-card"><h3>📅 Календарь дивидендов</h3>'+
+  '<p class="muted" style="font-size:12px;margin:0 0 8px">XLSX: Тикер, ISIN, Дата отсечки, Дата выплаты, Выплата на 1 акцию (брутто), Статус (Факт/План). Новые строки добавляются, существующие — обновляются (статус «Факт» не понижается).</p>'+
+  '<label class="ds-drop">Выбрать XLSX-файл<input type="file" id="div-cal-file" accept=".xlsx,.xls" style="display:none"></label>'+
+  '<p id="div-cal-status" class="muted" style="font-size:12px;margin-top:8px"></p>'+
+'</section>'+
+    
 '<section class="ds-card"><details><summary class="muted" style="font-size:12px;cursor:pointer;user-select:none">🧪 Тест модели прогноза (v2)</summary>'+
   '<p class="muted" style="font-size:12px;margin:8px 0">Временный блок диагностики — после проверки можно удалить.</p>'+
   '<div id="test-model-out" style="font-size:13px;line-height:1.5">Нажми «Проверить», чтобы увидеть расчёт.</div>'+
