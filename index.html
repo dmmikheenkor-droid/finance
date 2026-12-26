@@ -2353,20 +2353,36 @@ async function computeIncomeByYears(){
     listCashflows(), listAccounts(), listPositions(), listSchedules(),
     idbAll('monthlyFacts'), ensureRetirement()
   ]);
+  const accMap = Object.fromEntries(accounts.map(a => [a.id, a]));
+  const ndfl = (await getSetting('ndflRate', 13)) / 100;
   const nowY = new Date().getFullYear();
   const targetY = +goal.targetYear || 2040;
 
-  // факт по годам из cashflows: coupon + dividend + amortization
+  // Факт по годам, нормализованный к net:
+  //  - coupon: broker/iis-3 → × (1−ndfl); iis-A → без НДФЛ
+  //  - dividend: уже net (брокер удерживает при выплате)
+  //  - interest: как есть (net)
+  //  - amortization: как есть (возврат номинала, но учитываем как купоны — по решению)
   const factByYear = {};
   for (const c of cfs) {
     if (c.deletedAt) continue;
-    if (c.type !== 'coupon' && c.type !== 'dividend' && c.type !== 'amortization') continue;
+    const t = c.type;
+    if (t !== 'coupon' && t !== 'dividend' && t !== 'interest' && t !== 'amortization') continue;
     const y = String(c.date || '').slice(0, 4);
     if (!/^\d{4}$/.test(y)) continue;
-    factByYear[y] = (factByYear[y] || 0) + Math.abs(+c.amount || 0);
+    if (!factByYear[y]) factByYear[y] = { coupon: 0, dividend: 0, interest: 0, amortization: 0 };
+    let amt = Math.abs(+c.amount || 0);
+    if (t === 'coupon') {
+      const acc = accMap[c.accountId];
+      const isIISA = acc && acc.type === 'iis' && acc.iisType !== '3';
+      if (!isIISA) amt = Math.round(amt * (1 - ndfl));
+      factByYear[y].coupon += amt;
+    } else {
+      factByYear[y][t] += amt;
+    }
   }
 
-  // план по годам из calculateForecast
+  // План: income (net coupon + net dividend + savings income) + amortization
   const params = {
     reinvestRateBroker: await getSetting('reinvestRateBroker', 7),
     reinvestRateIIS: await getSetting('reinvestRateIIS', 7),
@@ -2381,29 +2397,26 @@ async function computeIncomeByYears(){
 
   const planByYear = {};
   for (const m of res.monthly) {
-    if (m.isFact) continue; // факт уже есть в factByYear
+    if (m.isFact) continue;
     const y = String(m.ym || '').slice(0, 4);
     if (!/^\d{4}$/.test(y)) continue;
-    planByYear[y] = (planByYear[y] || 0) + (+m.income || 0);
+    planByYear[y] = (planByYear[y] || 0) + (+m.income || 0) + (+m.amortization || 0);
   }
 
-  // текущий год — объединяем: факт (что уже пришло) + план (что ещё ждём)
   const currentYearStr = String(nowY);
   const years = [];
   for (let y = nowY; y <= targetY; y++) {
     const ys = String(y);
-    const fact = factByYear[ys] || 0;
+    const f = factByYear[ys] || { coupon: 0, dividend: 0, interest: 0, amortization: 0 };
+    const factIncome = f.coupon + f.dividend + f.interest + f.amortization;
     const plan = planByYear[ys] || 0;
     const isCurrent = ys === currentYearStr;
     const isFuture = y > nowY;
-    const isIncomplete = isCurrent;
     years.push({
       year: y,
-      fact: fact,
-      plan: isFuture ? plan : (isCurrent ? fact + plan : (fact || plan)),
-      isCurrent,
-      isIncomplete,
-      isFuture
+      fact: factIncome,
+      plan: isFuture ? plan : (isCurrent ? factIncome + plan : (factIncome || plan)),
+      isCurrent, isIncomplete: isCurrent, isFuture
     });
   }
   return { years, factByYear, planByYear };
