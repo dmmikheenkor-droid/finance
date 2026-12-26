@@ -4161,7 +4161,7 @@ app.querySelector('#btn-test-model').onclick=async()=>{
       ndflRate:await getSetting('ndflRate',13)
     };
     const fxRates=await getSetting('fxRates',defaultFxRates());
-    const state={accounts:accounts,positions:positions,cashflows:cfs,schedules:schedules,monthlyFacts:facts,fxRates:fxRates};
+        const state={accounts:accounts,positions:positions,cashflows:cfs,schedules:schedules,monthlyFacts:facts,fxRates:fxRates,dividendEvents:divEvents};
     const bondPositionsAll=positions.filter(function(p){return p.assetClass==='bond'&&!p.deletedAt;});
     const bondDiag=bondPositionsAll.map(function(p){
       const key=resolveBondCatalogKey(p);
