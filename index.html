@@ -2570,7 +2570,7 @@ function calculateForecast(state, goal, params) {
   const swr = ((+goal.withdrawalRate || 5) / 100) || 0.05;
   const targetCapital = Math.round((+goal.monthlyIncome || 0) * 12 / swr * 100);
   const recommendedMonthly = solveMonthlyContribution(targetCapital, currentTotal, totalMonths, reinvestRate);
-  const paramsAll = Object.assign({}, params, { fxRates: state.fxRates || defaultFxRates() });
+    const paramsAll = Object.assign({}, params, { fxRates: state.fxRates || defaultFxRates(), dividendEvents: state.dividendEvents || [] });
   const layer1 = buildLayer1Payments(positions, accounts, nowY, nowM, targetY, paramsAll);
   const factsMap = {};
   facts.forEach(function(f){ factsMap[f.id] = f; });
