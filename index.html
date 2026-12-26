@@ -2558,17 +2558,17 @@ function calculateForecast(state, goal, params) {
     const cashIncome = Math.round(cash * reinvestMonthly);
     cash = cash + incomeFromPapers + taxRefund + cashIncome;
 
-    const total = Math.round(papersStocks + papersBonds + savings + cash);
+       const total = Math.round(papersStocks + papersBonds + savings + cash);
     monthly.push({
       ym: ym,
       capital: total,
       income: incomeFromPapers + savingsIncome,
+      amortization: amort,
       deposits: depositsTotal,
       taxRefund: taxRefund,
       reinvest: cashIncome,
       isFact: false
     });
-  }
 
   const gap = targetCapital - currentTotal;
    return {
