@@ -333,6 +333,11 @@ const openDB=()=>dbPromise||(dbPromise=new Promise((res,rej)=>{
         db.createObjectStore('monthlyFacts',{keyPath:'id'});
       }
     }
+        if(old<7){
+      if(!db.objectStoreNames.contains('dividendEvents')){
+        db.createObjectStore('dividendEvents',{keyPath:'id'});
+      }
+    }
   };
   req.onsuccess=()=>res(req.result);
 }));
