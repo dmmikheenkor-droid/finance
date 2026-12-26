@@ -4149,8 +4149,8 @@ app.querySelector('#btn-test-model').onclick=async()=>{
   out.textContent='Считаю…';
   try{
     await applyCatalogs();
-    const [accounts,positions,cfs,schedules,facts,goal]=await Promise.all([
-      listAccounts(),listPositions(),listCashflows(),listSchedules(),idbAll('monthlyFacts'),ensureRetirement()
+        const [accounts,positions,cfs,schedules,facts,goal,divEvents]=await Promise.all([
+      listAccounts(),listPositions(),listCashflows(),listSchedules(),idbAll('monthlyFacts'),ensureRetirement(),idbAll('dividendEvents')
     ]);
     const params={
       reinvestRateBroker:await getSetting('reinvestRateBroker',7),
