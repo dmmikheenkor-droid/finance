@@ -2516,11 +2516,12 @@ function calculateForecast(state, goal, params) {
     const ym = y + '-' + pad2(mo + 1);
 
     const fact = factsMap[ym];
-    if (fact) {
+        if (fact) {
       monthly.push({
         ym: ym,
         capital: fact.totalCapital,
         income: fact.incomeMonth,
+        amortization: 0,
         deposits: fact.depositsMonth,
         taxRefund: fact.taxRefundMonth || 0,
         reinvest: 0,
