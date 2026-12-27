@@ -3615,7 +3615,7 @@ async function parseVtbWorkbook(file){
         const idx = r.findIndex(c => /Дата\s+формирования\s+отч[её]та/i.test(String(c || '')));
         if (idx >= 0) {
           for (const cc of r) {
-            const d = dt(cc);
+            const d = _parseDateAny(cc);
             if (d) { out.reportDate = d; break; }
           }
           if (out.reportDate) break;
