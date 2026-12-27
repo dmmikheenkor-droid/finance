@@ -4289,9 +4289,16 @@ app.querySelector('#btn-test-model').onclick=async()=>{
     const f=e.target.files[0];if(!f){suppressAutoLock=false;return;}
     const st=app.querySelector('#div-cal-status');st.textContent='Чтение файла…';
     try{
-      const res=await importDividendCalendarFile(f);
+            const res=await importDividendCalendarFile(f);
       st.textContent='Добавлено: '+res.added+', обновлено: '+res.updated+', без изменений: '+res.skipped;
-      showToast('Календарь дивидендов: +'+res.added+' / обновлено '+res.updated);
+      st.style.color='var(--ok)';
+      await modalAlert(
+        'Календарь дивидендов\n'+
+        '• Добавлено: '+res.added+'\n'+
+        '• Обновлено: '+res.updated+'\n'+
+        '• Без изменений: '+res.skipped,
+        'OK'
+      );
     }catch(err){
       st.textContent='Ошибка: '+err.message;
       alert('Ошибка импорта календаря: '+err.message);
