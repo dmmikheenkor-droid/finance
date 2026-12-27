@@ -2226,6 +2226,14 @@ async function applyDividendsFromFacts(force){
         payouts++;
       }
 
+      const actualMonths=[];
+      for(const it of yearDivs){
+        const d=it.c;
+        const m=+String(d.date||'').slice(5,7);
+        if(m>=1&&m<=12&&!actualMonths.includes(m))actualMonths.push(m);
+      }
+      actualMonths.sort((a,b)=>a-b);
+      
       if(payouts>0){
         const avgPerShare=totalPerShareGross/payouts;
         const newLastDiv=Math.round(avgPerShare*10000)/10000;
