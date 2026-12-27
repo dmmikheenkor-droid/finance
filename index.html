@@ -2298,7 +2298,7 @@ async function applyCatalogs() {
               p.dividendFreq = c.payouts; changed = true;
             }
             if (!p.dividendMonths || !Array.isArray(p.dividendMonths) || p.dividendMonths.length === 0) {
-              p.dividendMonths = c.months.slice(); changed = true;
+    p.dividendMonths = c.months.slice(); changed = true;
             }
           }
         }
