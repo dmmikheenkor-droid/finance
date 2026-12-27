@@ -4190,8 +4190,7 @@ app.querySelector('#btn-test-model').onclick=async()=>{
       (lastMonth?'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><span class="muted">Капитал на '+lastMonth.ym+'</span><span style="text-align:right">'+fmtMoney(lastMonth.capital)+'</span></div>':'')+
       '<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">Факт/план месяцев</span><span style="text-align:right">'+res.monthly.filter(function(m){return m.isFact;}).length+' / '+res.monthly.filter(function(m){return !m.isFact;}).length+'</span></div>'+
       '<div style="margin-top:10px;font-size:11.5px;color:var(--muted);font-weight:600">Облигации: диагностика сопоставления ('+bondPositionsAll.length+' шт.)</div>'+
-      (bondDiag||'<div class="muted" style="font-size:11.5px">Нет bond-позиций</div>')+
-      '<button id="btn-apply-catalogs" class="btn-sec" style="width:100%;margin-top:8px">Применить каталоги ещё раз</button>';
+      (bondDiag||'<div class="muted" style="font-size:11.5px">Нет bond-позиций</div>');
      const b=app.querySelector('#btn-apply-catalogs');
     if(b){b.onclick=async function(){
       const n=await applyCatalogs();
