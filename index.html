@@ -2234,19 +2234,23 @@ async function applyDividendsFromFacts(force){
       }
       actualMonths.sort((a,b)=>a-b);
       
-      if(payouts>0){
+            if(payouts>0){
         const avgPerShare=totalPerShareGross/payouts;
         const newLastDiv=Math.round(avgPerShare*10000)/10000;
         const yearNum=+lastYear;
+        const newMonths=actualMonths.length>0?actualMonths:(p.dividendMonths||[]);
         if(!p.lastDividendYear||yearNum>=p.lastDividendYear){
+          const monthsDiff=JSON.stringify(p.dividendMonths||[])!==JSON.stringify(newMonths);
           const needUpdate=
             Math.abs((p.lastDividend||0)-newLastDiv)>0.0001||
             p.dividendFreq!==payouts||
-            p.lastDividendYear!==yearNum;
+            p.lastDividendYear!==yearNum||
+            monthsDiff;
           if(needUpdate){
             p.lastDividend=newLastDiv;
             p.dividendFreq=payouts;
             p.lastDividendYear=yearNum;
+            if(newMonths.length)p.dividendMonths=newMonths;
             p.updatedAt=new Date().toISOString();
             await idbPut('positions',p);
             updated++;
