@@ -4301,7 +4301,8 @@ app.querySelector('#btn-test-model').onclick=async()=>{
       );
     }catch(err){
       st.textContent='Ошибка: '+err.message;
-      alert('Ошибка импорта календаря: '+err.message);
+      st.style.color='var(--red)';
+      await modalAlert('Ошибка импорта календаря:\n'+err.message,'OK');
     }finally{suppressAutoLock=false;}
   };
 };
