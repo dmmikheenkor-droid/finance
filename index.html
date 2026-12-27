@@ -2277,7 +2277,7 @@ async function applyCatalogs() {
         if (key) {
           const c = DIVIDEND_CATALOG[key];
           if (!p.isin) { p.isin = key; changed = true; }
-          if (c.total2026 > 0) {
+          if (c.total2026 > 0 && !p.lastDividendYear) {
             if (!p.lastDividend || p.lastDividend === 0) {
               p.lastDividend = Math.round((c.total2026 / c.payouts) * 10000) / 10000;
               changed = true;
