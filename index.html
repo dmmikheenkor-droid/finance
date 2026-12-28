@@ -435,8 +435,8 @@ const upsertPosition=async d=>{
 };
 const addCashflow=async d=>{
   const now=new Date().toISOString();
-  if(d.externalId){
-    const ex=await idbAll('cashflows').then(a=>a.find(x=>x.externalId===d.externalId&&!x.deletedAt));
+    if(d.externalId){
+    const ex=await idbAll('cashflows').then(a=>a.find(x=>x.externalId===d.externalId&&!x.deletedAt&&x.accountId===d.accountId));
     if(ex)return ex;
   }
   const cf={id:newId(),accountId:d.accountId,type:d.type,amount:d.amount,date:d.date||dateStr(new Date()),comment:String(d.comment||''),ticker:d.ticker||null,isin:d.isin||null,qty:d.qty||null,price:d.price||null,externalId:d.externalId||null,createdAt:now,updatedAt:now,deletedAt:null};
