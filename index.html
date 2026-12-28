@@ -2171,9 +2171,7 @@ async function applyDividendsFromFacts(force){
         byYear[y].push(it);
       }
 
-      const closedYears=force
-        ?Object.keys(byYear).sort()
-        :Object.keys(byYear).filter(y=>+y<currentYear).sort();
+            const closedYears=Object.keys(byYear).filter(y=>+y<currentYear).sort();
       if(!closedYears.length)continue;
       const lastYear=closedYears[closedYears.length-1];
       const yearDivs=byYear[lastYear];
