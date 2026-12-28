@@ -714,14 +714,22 @@ const sanitizeItem=(store,item)=>{
       isin:get('isin')?toStr(get('isin'),20):null,
       ...dates(),
     };
-    if(cls==='bond'){
+       if(cls==='bond'){
       out.nominal=toNum(get('nominal'),1000);
       out.couponRate=toNum(get('couponRate'),0);
+      out.couponValue=get('couponValue')!=null?toNum(get('couponValue'),0):null;
       out.couponPeriodDays=Math.round(toNum(get('couponPeriodDays'),182))||182;
       out.nextCouponDate=toDate(get('nextCouponDate'));
       out.maturityDate=toDate(get('maturityDate'));
+      out.offerDate=toDate(get('offerDate'));
+      out.currency=get('currency')?toStr(get('currency'),10):null;
       out.nkd=toNum(get('nkd'),0);
       out.pricePercent=get('pricePercent')!=null?toNum(get('pricePercent'),0):null;
+      if(Array.isArray(get('amortization'))){
+        out.amortization=get('amortization')
+          .map(a=>({date:toDate(a&&a.date),pct:toNum(a&&a.pct,0)}))
+          .filter(a=>a.date&&a.pct>0);
+      }
     }else{
       out.lastDividend=toNum(get('lastDividend'),0);
       out.dividendFreq=toNum(get('dividendFreq'),1)||1;
