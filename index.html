@@ -2872,8 +2872,8 @@ function calculateForecast(state, goal, params) {
     });
 }
   
-  const gap = targetCapital - currentTotal;
-   return {
+    const gap = targetCapital - currentTotal;
+  return {
     monthly: monthly,
     targetCapital: targetCapital,
     yieldPortfolio: yieldPortfolio,
@@ -2881,12 +2881,13 @@ function calculateForecast(state, goal, params) {
     recommendedMonthly: recommendedMonthly,
     gap: gap,
     currentTotal: currentTotal,
+    finalCapital: finalSim.finalCapital,
     papersCapital: papersCapital,
     cashCapital: cashCapital,
     savingsCapital: savingsCapital,
     yieldPortfolioNet: annualIncomeNet,
-    papersStocksCapital: papersCapital - positions.filter(p=>p.assetClass==='bond'&&!p.deletedAt).reduce((s,p)=>s+(+p.qty||0)*(+p.currentPrice||0)*100,0),
-    papersBondsCapital: positions.filter(p=>p.assetClass==='bond'&&!p.deletedAt).reduce((s,p)=>s+(+p.qty||0)*(+p.currentPrice||0)*100,0)
+    papersStocksCapital: papersStocksInit,
+    papersBondsCapital: papersBondsInit
   };
 }
 
