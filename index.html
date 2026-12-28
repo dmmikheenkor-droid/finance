@@ -672,10 +672,20 @@ const sanitizeItem=(store,item)=>{
     deletedAt:get('deletedAt')?toStr(get('deletedAt'),40):null,
   });
 
-  if(store==='settings'){
+   if(store==='settings'){
     const key=typeof get('key')==='string'?get('key'):'';
-    if(!key||/^pin/i.test(key)||!ALLOWED_SETTINGS.includes(key))return null;
+    if(!key||/^(pin|phrase)/i.test(key)||!ALLOWED_SETTINGS.includes(key))return null;
     const v=get('value');
+    if(key==='fxRates'){
+      const src=(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
+      const def=(typeof defaultFxRates==='function')?defaultFxRates():{USD:85,CNY:12.4,EUR:95};
+      const out={};
+      for(const ccy of ['USD','CNY','EUR']){
+        const n=toNum(src[ccy],0);
+        out[ccy]=n>0?n:def[ccy];
+      }
+      return {key,value:out,updatedAt:toIso(get('updatedAt'))||nowIso};
+    }
     let val=null;
     if(typeof v==='boolean'||typeof v==='number')val=v;
     else if(typeof v==='string')val=toStr(v,200);
