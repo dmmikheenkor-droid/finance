@@ -1925,7 +1925,7 @@ function monthlyFactRefresh(){
 // Чистые функции. Суммы — в копейках.
 
 function computeEffectiveYield(acc, positions, params) {
-  const ndfl = ((params && params.ndflRate) || 13) / 100;
+ 
   const pos = positions.filter(function(p){
     return p.accountId === acc.id && !p.deletedAt && (+p.qty || 0) > 0;
   });
@@ -2310,7 +2310,7 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
   const result = {};
   const accMap = {};
   accounts.forEach(function(a){ accMap[a.id] = a; });
-  const ndfl = ((params && params.ndflRate) || 13) / 100;
+ 
   const fx = (params && params.fxRates) || defaultFxRates();
   const startIdx = fromY * 12 + fromM;
   const endIdx = toY * 12 + 11;
@@ -2598,18 +2598,20 @@ function calculateForecast(state, goal, params) {
   const factsMap = {};
   facts.forEach(function(f){ factsMap[f.id] = f; });
 
-    const ndfl = ((params && params.ndflRate) || 13) / 100;
+     const ndfl = ((params && params.ndflRate) || 13) / 100;
   const accIds = new Set(accounts.map(a => a.id));
-  const factIncomeMap = {};
+  const factIncomeMap = {}, factDepositsMap = {}, factTaxRefundMap = {};
   facts.forEach(function(f){
     const ym = f.id;
     const _ymStart = ym + '-01';
     const _ymEnd = ym + '-31';
-    let _normIncome = 0;
+    let _normIncome = 0, _deposits = 0, _taxRefund = 0;
     for (const c of cfs) {
       if (c.deletedAt || !c.date) continue;
       if (!accIds.has(c.accountId)) continue;
       if (c.date < _ymStart || c.date > _ymEnd) continue;
+      if (c.type === 'deposit') { _deposits += Math.abs(+c.amount || 0); continue; }
+      if (c.type === 'taxRefund') { _taxRefund += Math.abs(+c.amount || 0); }
       if (c.type === 'coupon') {
         const acc = accounts.find(a => a.id === c.accountId);
         const isIISA = acc && acc.type === 'iis' && acc.iisType !== '3';
@@ -2621,6 +2623,8 @@ function calculateForecast(state, goal, params) {
       }
     }
     factIncomeMap[ym] = _normIncome;
+    factDepositsMap[ym] = _deposits;
+    factTaxRefundMap[ym] = _taxRefund;
   });
 
   const savingsRate = computeSavingsRate(accounts, cfs, positions);
