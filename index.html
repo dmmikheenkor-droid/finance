@@ -3911,8 +3911,8 @@ async function importAlfaFile(accountId,file){
     }
   }
 
-    const existingCfs=await idbAll('cashflows');
-  const extSet=new Set(existingCfs.filter(x=>x.externalId&&!x.deletedAt).map(x=>x.externalId));
+      const existingCfs=await idbAll('cashflows');
+  const extSet=new Set(existingCfs.filter(x=>x.externalId&&!x.deletedAt&&x.accountId===accountId).map(x=>x.externalId));
   let cfAdded=0,cfSkipped=0;
   const toAdd=[];
   for(const cf of parsed.cashflows){
