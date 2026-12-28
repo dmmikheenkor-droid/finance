@@ -2516,14 +2516,16 @@ async function computeIncomeByYears(){
     const plan = planByYear[ys] || 0;
     const isCurrent = ys === currentYearStr;
     const isFuture = y > nowY;
-    years.push({
+        years.push({
       year: y,
       fact: factIncome,
       plan: isFuture ? plan : (isCurrent ? factIncome + plan : (factIncome || plan)),
+      amortFact: f.amortization || 0,
+      amortPlan: planAmortByYear[ys] || 0,
       isCurrent, isIncomplete: isCurrent, isFuture
     });
   }
-  return { years, factByYear, planByYear };
+    return { years, factByYear, planByYear, planAmortByYear };
 }
 function calculateForecast(state, goal, params) {
   const now = new Date();
