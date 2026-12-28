@@ -2644,7 +2644,30 @@ function calculateForecast(state, goal, params) {
   });
   let savings = savingsCapital;
   let cash = cashCapital;
-
+  // Пересчёт recommendedMonthly с учётом дохода от портфеля + реинвеста (fvFromIncome)
+  const fvFromIncome = (function(){
+    let _cashInc = cash, _sav = savings, _pSt = papersStocks, _pBd = papersBonds;
+    for (let m = 0; m < totalMonths; m++) {
+      const idx = nowY * 12 + nowM + m;
+      const ym = Math.floor(idx / 12) + '-' + pad2((idx % 12) + 1);
+      const l1 = layer1[ym] || { coupon: 0, dividend: 0, amortization: 0 };
+      const inc = l1.coupon + l1.dividend;
+      const amort = l1.amortization || 0;
+      _pSt *= (1 + growthRate0);
+      _pBd = Math.max(0, _pBd - amort);
+      _cashInc += amort;
+      _sav = _sav * (1 + savingsRate / 12);
+      _cashInc += inc + Math.round(_sav * savingsRate / 12);
+      _cashInc += Math.round(_cashInc * reinvestMonthly);
+    }
+    return (_cashInc - cash) + (_sav - savings);
+  })();
+  recommendedMonthly = Math.max(0, solveMonthlyContribution(
+    Math.max(0, targetCapital - currentTotal - fvPlans - fvFromIncome),
+    0,
+    totalMonths,
+    reinvestRate
+  ));
   for (let m = 0; m < totalMonths; m++) {
     const idx = nowY * 12 + nowM + m;
     const y = Math.floor(idx / 12);
