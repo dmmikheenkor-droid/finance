@@ -2598,7 +2598,8 @@ function calculateForecast(state, goal, params) {
   const factsMap = {};
   facts.forEach(function(f){ factsMap[f.id] = f; });
 
-  const ndfl = ((params && params.ndflRate) || 13) / 100;
+    const ndfl = ((params && params.ndflRate) || 13) / 100;
+  const accIds = new Set(accounts.map(a => a.id));
   const factIncomeMap = {};
   facts.forEach(function(f){
     const ym = f.id;
@@ -2607,6 +2608,7 @@ function calculateForecast(state, goal, params) {
     let _normIncome = 0;
     for (const c of cfs) {
       if (c.deletedAt || !c.date) continue;
+      if (!accIds.has(c.accountId)) continue;
       if (c.date < _ymStart || c.date > _ymEnd) continue;
       if (c.type === 'coupon') {
         const acc = accounts.find(a => a.id === c.accountId);
