@@ -2812,10 +2812,8 @@ const renderForecast=async()=>{
   const [accounts,positions,cfs,schedules,goal,goals]=await Promise.all([listAccounts(),listPositions(),listCashflows(),listSchedules(),ensureRetirement(),listGoals()]);
   if(my!==routeSeq)return;
     const linked=accounts.filter(a=>a.goalId===RET_ID);
-  const vals=await Promise.all(linked.map(async a=>({a,val:accountValue(a,cfs,positions),fc:forecastAccount(a,goal,positions,schedules.filter(s=>s.accountId===a.id),cfs)})));
-    const currentTotal=vals.reduce((s,x)=>s+x.val,0);
-  const estAnnualIncome=vals.reduce((s,x)=>s+x.fc.incomeAnnual,0);
-  const monthlyIncome=estAnnualIncome/12;
+    const vals=await Promise.all(linked.map(async a=>({a,val:accountValue(a,cfs,positions)})));
+  const currentTotal=vals.reduce((s,x)=>s+x.val,0);
   const targetMonthKop=(+goal.monthlyIncome||0)*100;
 
   // Единая модель: берём recommendedMonthly / targetCapital / итоговый капитал из calculateForecast
