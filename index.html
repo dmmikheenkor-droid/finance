@@ -3061,8 +3061,9 @@ const renderForecast=async()=>{
     '<div class="op-sub" style="margin-top:10px">Текущий капитал цели: '+fmtMoney(currentTotal)+' из '+fmtMoney(reqCapKop)+'</div>'+
     '<div class="prog '+(progCap>=100?'':progCap>=70?'mid':'bad')+'"><div style="width:'+progCap+'%"></div></div>'+
     (linkedBreakdown?'<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"><div class="muted" style="font-size:12px;margin-bottom:6px">Вклад счетов</div>'+linkedBreakdown+'</div>':'')+
-    '<div class="op-sub" style="margin-top:10px">Пассивный доход (оценка): '+fmtMoney(monthlyIncome)+'/мес из '+fmtMoney(targetMonthKop)+'/мес</div>'+
+        '<div class="op-sub" style="margin-top:10px">Доход к '+goal.targetYear+': '+fmtMoney(targetIncome2040)+'/мес из '+fmtMoney(targetMonthKop)+'/мес</div>'+
     '<div class="prog '+(progInc>=100?'':progInc>=70?'mid':'bad')+'"><div style="width:'+progInc+'%"></div></div>'+
+    '<div class="op-sub" style="margin-top:8px">Сейчас (оценка дохода портфеля): '+fmtMoney(monthlyIncome)+'/мес</div>'+
     '<div class="op-sub" style="margin-top:10px">Нужно откладывать: '+fmtMoney(needMonthly)+'/мес (при доходности '+goal.expectedReturn+'%'+(goal.realTerms?', инфляции '+goal.inflation+'%':'')+')</div>'+
     chartSvg+
     '<div style="display:flex;gap:14px;font-size:11px;color:var(--muted);margin:2px 0 8px"><span><span style="display:inline-block;width:12px;height:2.5px;background:#a78bfa;vertical-align:middle;border-radius:2px"></span> Прогноз</span><span><span style="display:inline-block;width:12px;height:2.5px;background:#3b82f6;vertical-align:middle;border-radius:2px"></span> Взносы</span></div>'+
