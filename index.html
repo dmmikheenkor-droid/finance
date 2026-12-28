@@ -2827,15 +2827,6 @@ function calculateForecast(state, goal, params) {
   };
 }
 
-function solveMonthlyContribution(targetCapital, currentTotal, remainingMonths, yieldReinvest) {
-  const gap = targetCapital - currentTotal;
-  if (gap <= 0 || remainingMonths <= 0) return 0;
-  const r = yieldReinvest / 12;
-  const pmtFactor = Math.abs(r) > 1e-9
-    ? r / (Math.pow(1 + r, remainingMonths) - 1)
-    : 1 / remainingMonths;
-  return Math.round(gap * pmtFactor);
-}
 const openEditGoalSheet=g=>{
   openSheet('<h3>Редактировать цель</h3><form id="egf" class="inline-form">' +
     '<label>Название<input name="name" required value="' + esc(g.name) + '"></label>' +
