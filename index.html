@@ -3688,6 +3688,7 @@ async function parseVtbWorkbook(file){
         else if(/НДФЛ|налог/i.test(tt))type='tax';
         else if(/комисси/i.test(tt))type='fee';
         else if(/Покупка|Продажа/i.test(tt))continue;
+        else if(/Сальдо расчетов|Вознаграждение брокера/i.test(tt))continue;
         const amount=Math.round(Math.abs(amt)*100);
         const slug=comm.replace(/[^a-zA-Z0-9а-яА-Я]/g,'').slice(0,30);
         out.cashflows.push({type,amount,date:d,comment:comm,externalId:'vtb-cf-'+d+'-'+type+'-'+amount+'-'+slug});
