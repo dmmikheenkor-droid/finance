@@ -3135,7 +3135,7 @@ const renderForecast=async()=>{
         let gid=a.goalId;
         if(checked.includes(a.id)){gid=RET_ID;}else if(gid===RET_ID){gid=null;}
         if(gid!==a.goalId||((gid===RET_ID?'retirement':'goal')!==a.role)){
-          a.goalId=gid;a.role=gid===RET_ID?'retirement':'goal';a.updatedAt=new Date().toISOString();await idbPut('accounts',a);
+                    a.goalId=gid;a.role=gid===RET_ID?'retirement':(gid?'goal':'');a.updatedAt=new Date().toISOString();await idbPut('accounts',a);
         }
       }
       closeSheet();renderForecast();
