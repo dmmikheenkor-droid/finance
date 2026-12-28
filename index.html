@@ -2794,22 +2794,35 @@ const renderForecast=async()=>{
   const my=routeSeq;
   const [accounts,positions,cfs,schedules,goal,goals]=await Promise.all([listAccounts(),listPositions(),listCashflows(),listSchedules(),ensureRetirement(),listGoals()]);
   if(my!==routeSeq)return;
-  const linked=accounts.filter(a=>a.goalId===RET_ID);
+    const linked=accounts.filter(a=>a.goalId===RET_ID);
   const vals=await Promise.all(linked.map(async a=>({a,val:accountValue(a,cfs,positions),fc:forecastAccount(a,goal,positions,schedules.filter(s=>s.accountId===a.id),cfs)})));
   const currentTotal=vals.reduce((s,x)=>s+x.val,0);
-  const projectedFV=vals.reduce((s,x)=>s+x.fc.fv,0);
   const estAnnualIncome=vals.reduce((s,x)=>s+x.fc.incomeAnnual,0);
   const monthlyIncome=estAnnualIncome/12;
-  const swr=(+goal.withdrawalRate||5)/100;
-  const reqCapKop=(+goal.monthlyIncome||0)*12/swr*100;
   const targetMonthKop=(+goal.monthlyIncome||0)*100;
+
+  // Единая модель: берём recommendedMonthly / targetCapital / итоговый капитал из calculateForecast
+  const _facts=await idbAll('monthlyFacts');
+  const _fx=await getSetting('fxRates',defaultFxRates());
+  const _divEv=await idbAll('dividendEvents');
+  const _params={
+    reinvestRateBroker: await getSetting('reinvestRateBroker',7),
+    reinvestRateIIS: await getSetting('reinvestRateIIS',7),
+    reinvestRateSavings: await getSetting('reinvestRateSavings',null),
+    targetYield: await getSetting('targetYield',null),
+    includeRevaluation: await getSetting('includeRevaluation',true),
+    ndflRate: await getSetting('ndflRate',13)
+  };
+  const _state={accounts,positions,cashflows:cfs,schedules,monthlyFacts:_facts,fxRates:_fx,dividendEvents:_divEv};
+  const fc=calculateForecast(_state,goal,_params);
+
+  const projectedFV=fc&&fc.monthly&&fc.monthly.length?fc.monthly[fc.monthly.length-1].capital:0;
+  const reqCapKop=fc?fc.targetCapital:0;
+  const needMonthly=fc?fc.recommendedMonthly:0;
   const progCap=reqCapKop>0?Math.min(100,Math.round(currentTotal/reqCapKop*100)):0;
   const progInc=targetMonthKop>0?Math.min(100,Math.round(monthlyIncome/targetMonthKop*100)):0;
   const nowY=new Date().getFullYear(),years=Math.max(0,(+goal.targetYear||nowY)-nowY);
   const rr=goal.realTerms?(1+(+goal.expectedReturn||8)/100)/(1+(+goal.inflation||0)/100)-1:(+goal.expectedReturn||8)/100;
-  const _rm=rr/12,_n=years*12;
-  const _pmt=Math.abs(_rm)>1e-9?_rm/(Math.pow(1+_rm,_n)-1):1/_n;
-  const needMonthly=reqCapKop>0&&years>0?Math.max(0,(reqCapKop-currentTotal*Math.pow(1+rr,years))*_pmt):0;
 
   const customHtml=goals.filter(g=>g.type==='custom').map(g=>{
     const accs=accounts.filter(a=>a.goalId===g.id);
