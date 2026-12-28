@@ -2654,8 +2654,26 @@ function calculateForecast(state, goal, params) {
     if (p.assetClass === 'bond') papersBondsInit += val;
     else papersStocksInit += val;
   });
-  const savingsInit = savingsCapital;
+   const savingsInit = savingsCapital;
   const cashInit = cashCapital;
+
+  // Фактические взносы на ИИС за прошлый год и за текущий год до текущего месяца:
+  // цикл стартует с текущего месяца, поэтому прошлые месяцы в симуляцию не попадают.
+  const iisDepositsByYearInit = {};
+  {
+    const nowYm = nowY + '-' + pad2(nowM + 1);
+    for (const c of cfs) {
+      if (c.deletedAt || !c.date) continue;
+      if (c.type !== 'deposit') continue;
+      const acc = accounts.find(a => a.id === c.accountId);
+      if (!acc || acc.type !== 'iis') continue;
+      const y = +String(c.date).slice(0, 4);
+      const ym = String(c.date).slice(0, 7);
+      if (y === nowY - 1 || (y === nowY && ym < nowYm)) {
+        iisDepositsByYearInit[y] = (iisDepositsByYearInit[y] || 0) + Math.abs(+c.amount || 0);
+      }
+    }
+  }
 
   function runSimulation(recMonthly, collect) {
     let papersStocks = papersStocksInit;
