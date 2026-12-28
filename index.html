@@ -2672,11 +2672,12 @@ function calculateForecast(state, goal, params) {
       const ym = y + '-' + pad2(mo + 1);
       const fact = factsMap[ym];
 
-      if (fact) {
+            if (fact) {
         if (collect) {
+          const isCurMonth = (ym === (nowY + '-' + pad2(nowM + 1)));
           monthly.push({
             ym: ym,
-            capital: fact.totalCapital,
+            capital: isCurMonth ? currentTotal : fact.totalCapital,
             income: factIncomeMap[ym] || 0,
             amortization: 0,
             deposits: fact.depositsMonth,
