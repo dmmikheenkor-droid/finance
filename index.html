@@ -3736,7 +3736,9 @@ async function parseVtbWorkbook(file){
     if(hdr>=0){
       const cN=col(hdr,/Наименование ценной бумаги/i),cOut=col(hdr,/^Исходящий остаток/i),cPlan=col(hdr,/^Плановый исходящий/i),
         cP=col(hdr,/^Цена/i),cNom=col(hdr,/^Номинал/i),cNkd=col(hdr,/^НКД/i),cCoup=col(hdr,/^Ставка купона/i),cCoupDate=col(hdr,/Дата выплаты купонного дохода/i);
-      const stopIdx=(()=>{
+            const stopIdx=(()=>{
+        const p0=findTitle(/Движение ценных бумаг/i);
+        if(p0>hdr)return p0;
         const p=findTitle(/Обязательства и требования по незавершенным/i);
         if(p>hdr)return p;
         const p2=findTitle(/Заключенные в отчетном периоде сделки/i);
