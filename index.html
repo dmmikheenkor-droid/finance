@@ -3635,13 +3635,21 @@ async function parseVtbWorkbook(file){
   const col=(rowIdx,re)=>rowIdx<0?-1:rows[rowIdx].findIndex(c=>re.test(txt(c)));
 
   const out={positions:[],cashflows:[],rubEnd:0,warnings:[]};
-      out.reportDate = null;
+        out.reportDate = null;
   (function(){
     const scan = (sheetName) => {
       if (!sheetName || !wb.Sheets[sheetName]) return false;
       let rows;
       try { rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' }); } catch(e) { return false; }
-      // 1) «Дата формирования отчета» — приоритет, т.к. ВТБ пишет именно её (YYYY-MM-DD в соседней ячейке)
+      // 1) конец периода «… за период с DD.MM.YYYY по DD.MM.YYYY» — приоритет (как в Альфе)
+      for (let i = 0; i < Math.min(rows.length, 60); i++) {
+        for (const c of rows[i]) {
+          const s = String(c == null ? '' : c).replace(/\s+/g, ' ').trim();
+          const mP = s.match(/за\s+период\s+.*?\s+по\s+(\d{2})\.(\d{2})\.(\d{4})/i);
+          if (mP) { out.reportDate = mP[3] + '-' + mP[2] + '-' + mP[1]; return true; }
+        }
+      }
+      // 2) «Дата формирования отчета» — fallback
       for (let i = 0; i < Math.min(rows.length, 60); i++) {
         const r = rows[i];
         const idx = r.findIndex(c => /Дата\s+формирования\s+отч[её]та/i.test(String(c || '')));
@@ -3650,14 +3658,6 @@ async function parseVtbWorkbook(file){
             const d = dt(cc);
             if (d) { out.reportDate = d; return true; }
           }
-        }
-      }
-      // 2) заголовок «Отчет ... за период с DD.MM.YYYY по DD.MM.YYYY» — берём конец периода
-      for (let i = 0; i < Math.min(rows.length, 60); i++) {
-        for (const c of rows[i]) {
-          const s = String(c == null ? '' : c).replace(/\s+/g, ' ').trim();
-          const mP = s.match(/за\s+период\s+.*?\s+по\s+(\d{2})\.(\d{2})\.(\d{4})/i);
-          if (mP) { out.reportDate = mP[3] + '-' + mP[2] + '-' + mP[1]; return true; }
         }
       }
       return false;
