@@ -2597,7 +2597,7 @@ function calculateForecast(state, goal, params) {
     fvPlans += (deps.broker + deps.iis) * Math.pow(1 + growthRate0, totalMonths - 1 - m);
     fvPlans += deps.savings * Math.pow(1 + savingsRateNow / 12, totalMonths - 1 - m);
   }
-  const recommendedMonthly = solveMonthlyContribution(
+    let recommendedMonthly = solveMonthlyContribution(
     Math.max(0, targetCapital - currentTotal - fvPlans),
     0,
     totalMonths,
