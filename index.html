@@ -2226,15 +2226,15 @@ async function applyDividendsFromFacts(force){
         payouts++;
       }
 
+      // фактические месяцы выплат этого года (для dividendMonths)
       const actualMonths=[];
       for(const it of yearDivs){
-        const d=it.c;
-        const m=+String(d.date||'').slice(5,7);
+        const m=+String(it.c.date||'').slice(5,7);
         if(m>=1&&m<=12&&!actualMonths.includes(m))actualMonths.push(m);
       }
       actualMonths.sort((a,b)=>a-b);
-      
-            if(payouts>0){
+
+      if(payouts>0){
         const avgPerShare=totalPerShareGross/payouts;
         const newLastDiv=Math.round(avgPerShare*10000)/10000;
         const yearNum=+lastYear;
