@@ -25,14 +25,27 @@ const isHeavyAsset = (url) =>
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.allSettled(
-      [...ASSETS, ...ICON_ASSETS].map(async (url) => {
-        try {
-          const r = await fetch(url, { cache: 'reload' });
-          if (r && r.ok) await cache.put(url, r.clone());
-        } catch {}
-      })
-    );
+    const critical = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest'];
+    const optional = [...ASSETS, ...ICON_ASSETS].filter(u => !critical.includes(u));
+    let criticalOk = true;
+    await Promise.all(critical.map(async (url) => {
+      try {
+        const r = await fetch(url, { cache: 'reload' });
+        if (r && r.ok) await cache.put(url, r.clone());
+        else criticalOk = false;
+      } catch { criticalOk = false; }
+    }));
+    await Promise.allSettled(optional.map(async (url) => {
+      try {
+        const r = await fetch(url, { cache: 'reload' });
+        if (r && r.ok) await cache.put(url, r.clone());
+      } catch {}
+    }));
+    if (!criticalOk) {
+      // Не активируем новый SW, если не смогли закешировать критичное —
+      // останется предыдущая рабочая версия.
+      throw new Error('install: critical assets failed');
+    }
     await self.skipWaiting();
   })());
 });
