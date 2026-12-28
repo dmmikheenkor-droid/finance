@@ -2680,7 +2680,7 @@ function calculateForecast(state, goal, params) {
     let papersBonds = papersBondsInit;
     let savings = savingsInit;
     let cash = cashInit;
-    const iisDepositsByYear = {};
+        const iisDepositsByYear = Object.assign({}, iisDepositsByYearInit);
     const monthly = collect ? [] : null;
 
     for (let m = 0; m < totalMonths; m++) {
