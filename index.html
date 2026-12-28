@@ -2579,9 +2579,26 @@ function calculateForecast(state, goal, params) {
 
   // K_цель — через withdrawalRate (норма изъятия), а не через текущую доходность.
   // yieldPortfolio оставляем для информации (отображение Y_портф), но не для K_цель.
-  const swr = ((+goal.withdrawalRate || 5) / 100) || 0.05;
+    const swr = ((+goal.withdrawalRate || 5) / 100) || 0.05;
   const targetCapital = Math.round((+goal.monthlyIncome || 0) * 12 / swr * 100);
-  const recommendedMonthly = solveMonthlyContribution(targetCapital, currentTotal, totalMonths, reinvestRate);
+
+  // FV плановых пополнений к 2040 — вычитаем из разрыва, чтобы не задваивать план + рекомендованные
+  const savingsRateNow = computeSavingsRate(accounts, cfs, positions);
+  const growthRate0 = Math.max(0, (+goal.expectedReturn || 8) / 100 - yieldPortfolio) / 12;
+  let fvPlans = 0;
+  for (let m = 0; m < totalMonths; m++) {
+    const idx = nowY * 12 + nowM + m;
+    const ym = Math.floor(idx / 12) + '-' + pad2((idx % 12) + 1);
+    const deps = findSchedulesForMonth(ym);
+    fvPlans += (deps.broker + deps.iis) * Math.pow(1 + growthRate0, totalMonths - 1 - m);
+    fvPlans += deps.savings * Math.pow(1 + savingsRateNow / 12, totalMonths - 1 - m);
+  }
+  const recommendedMonthly = solveMonthlyContribution(
+    Math.max(0, targetCapital - currentTotal - fvPlans),
+    0,
+    totalMonths,
+    reinvestRate
+  );
     const paramsAll = Object.assign({}, params, { fxRates: state.fxRates || defaultFxRates(), dividendEvents: state.dividendEvents || [] });
   const layer1 = buildLayer1Payments(positions, accounts, nowY, nowM, targetY, paramsAll);
   const factsMap = {};
