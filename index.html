@@ -1932,35 +1932,7 @@ function monthlyFactRefresh(){
     }catch(e){console.warn('monthlyFactRefresh:',e);}
   })();
 }
-// Forecast helpers
-const forecastAccount=(acc,goal,positions,schedules,cfs)=>{
-  const V=accountValue(acc,cfs,positions);
-  const nowY=new Date().getFullYear();
-  const years=Math.max(0,(+goal.targetYear||nowY)-nowY);
-  const depM=monthlyDeposit(acc,schedules);
-  const infl=(+goal.inflation||0)/100;
-  const tax=(+goal.taxRate||13)/100;
-    const incomeAnnual=annualIncomeEstimate(acc,positions,goal.taxRate,cfs);
-    if(acc.type==='goal'||acc.type==='savings'){
-    const r=(+acc.ratePercent||0)/100;
-    const rr=goal.realTerms?(1+r)/(1+infl)-1:r;
-    const rm=rr/12,n=years*12;
-    const fv=V*Math.pow(1+rm,n)+(rm>0?depM*((Math.pow(1+rm,n)-1)/rm):depM*n);
-    return {V,depM,incomeAnnual,fv,incomeAtTarget:incomeAnnual*Math.pow(1+rr,years)};
-  }
-  let r=(+goal.expectedReturn||8)/100;
-  const rr=goal.realTerms?(1+r)/(1+infl)-1:r;
-  const rm=rr/12,n=years*12;
-  const yieldRate=V>0?incomeAnnual/V:0;
-  if(acc.reinvest!==false){
-    const fv=V*Math.pow(1+rr,years)+(rr>0?depM*((Math.pow(1+rr/12,years*12)-1)/(rr/12)):depM*years*12);
-    return {V,depM,incomeAnnual,fv,incomeAtTarget:incomeAnnual*Math.pow(1+rr,years)};
-  }else{
-    const rp=Math.max(0,rr-yieldRate);
-    const fv=V*Math.pow(1+rp,years)+(rp>0?depM*((Math.pow(1+rp/12,years*12)-1)/(rp/12)):depM*years*12);
-    return {V,depM,incomeAnnual,fv,incomeAtTarget:incomeAnnual};
-  }
-};
+
   // === Cash Flow Model v2 (Этап 2) ===
 // Чистые функции. Суммы — в копейках.
 
