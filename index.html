@@ -2870,8 +2870,9 @@ const renderForecast=async()=>{
   const _annualIncome=_incomeMonths.reduce((s,m)=>s+(+m.income||0),0);
   const monthlyIncome=_annualIncome/12;
 
+    const targetIncome2040 = Math.round((projectedFV || 0) * ((+goal.withdrawalRate || 5) / 100) / 12);
   const progCap=reqCapKop>0?Math.min(100,Math.round(currentTotal/reqCapKop*100)):0;
-  const progInc=targetMonthKop>0?Math.min(100,Math.round(monthlyIncome/targetMonthKop*100)):0;
+  const progInc=targetMonthKop>0?Math.min(100,Math.round(targetIncome2040/targetMonthKop*100)):0;
   const nowY=new Date().getFullYear(),years=Math.max(0,(+goal.targetYear||nowY)-nowY);
   const rr=goal.realTerms?(1+(+goal.expectedReturn||8)/100)/(1+(+goal.inflation||0)/100)-1:(+goal.expectedReturn||8)/100;
 
