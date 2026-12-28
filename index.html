@@ -2814,7 +2814,9 @@ const renderForecast=async()=>{
     const linked=accounts.filter(a=>a.goalId===RET_ID);
   const vals=await Promise.all(linked.map(async a=>({a,val:accountValue(a,cfs,positions),fc:forecastAccount(a,goal,positions,schedules.filter(s=>s.accountId===a.id),cfs)})));
   const currentTotal=vals.reduce((s,x)=>s+x.val,0);
-  const estAnnualIncome=vals.reduce((s,x)=>s+x.fc.incomeAnnual,0);
+    const _curYearStr=String(nowY);
+  const estAnnualIncome=(fc.monthly||[]).filter(m=>!m.isFact&&String(m.ym||'').slice(0,4)===_curYearStr).reduce((s,m)=>s+(+m.income||0),0)
+    || (fc.monthly||[]).slice(0,12).reduce((s,m)=>s+(+m.income||0),0);
   const monthlyIncome=estAnnualIncome/12;
   const targetMonthKop=(+goal.monthlyIncome||0)*100;
 
