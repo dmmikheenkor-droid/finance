@@ -4340,7 +4340,8 @@ app.querySelector('#btn-test-model').onclick=async()=>{
     }
   };
 
-  app.querySelector('#btn-export-csv').onclick=async()=>{
+    app.querySelector('#btn-export-csv').onclick=async()=>{
+    suppressAutoLock=true;setTimeout(()=>suppressAutoLock=false,15000);
     try{
       const [accounts,cfs]=await Promise.all([listAccounts(),listCashflows()]);
       const accMap=Object.fromEntries(accounts.map(a=>[a.id,a.name]));
