@@ -3463,13 +3463,7 @@ async function parseAlfaWorkbook(file){
   const findSheet=sub=>names.find(n=>n.trim().toLowerCase().includes(sub.toLowerCase()));
   const shDin=findSheet('Динамика позиций'),shTr=findSheet('Завершенные сделки'),shCf=findSheet('Движение ДС');
   if(!shDin)throw new Error('Не найден лист «Динамика позиций». Листы: '+names.join(', '));
-  const out={positions:[],cashflows:[],rubEnd:0,warnings:[],nkdByIsin:{}};
-    out.positions=[];
-  out.cashflows=[];
-  out.rubEnd=0;
-  out.warnings=[];
-  out.nkdByIsin={};
-    out.reportDate=null;
+    const out={positions:[],cashflows:[],rubEnd:0,warnings:[],nkdByIsin:{},reportDate:null};
   (function(){
     const scan = (sheetName) => {
       if (!sheetName || !wb.Sheets[sheetName]) return false;
