@@ -2930,7 +2930,7 @@ const renderForecast=async()=>{
     return Math.round(r).toString();
   };
   const compactAxis=isHide();
-  const W=360,H=190,padL=compactAxis?26:40,padR=8,padT=10,padB=22;
+  const W=360,H=190,padL=compactAxis?26:40,padR=22,padT=10,padB=22;
   const plotW=W-padL-padR,plotH=H-padT-padB;
   const xOf=i=>padL+plotW*i/Math.max(1,years);
   const yOf=v=>padT+plotH*(1-(v/yMax));
