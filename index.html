@@ -2909,7 +2909,7 @@ const renderForecast=async()=>{
     '</div>';
   }).join('')||'<p class="muted">Нет своих целей.</p>';
 
-   const incomeByYears = await computeIncomeByYears();
+     const incomeByYears = await computeIncomeByYears(fc);
   const yearsHtml = incomeByYears.years.map(y => {
     const dev = (y.fact && y.plan && y.plan > 0) ? Math.round((y.fact - y.plan) / y.plan * 100) : null;
     const devStr = dev !== null ? ((dev >= 0 ? '+' : '') + dev + '%') : '';
