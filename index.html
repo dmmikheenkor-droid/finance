@@ -2325,7 +2325,7 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
     const isIISA = isIIS && acc.iisType !== '3';
     const q = +p.qty || 0;
 
-    if (p.assetClass === 'bond' && p.nextCouponDate) {
+       if (p.assetClass === 'bond' && p.nextCouponDate) {
       const c = p.isin && BOND_CATALOG[p.isin] ? BOND_CATALOG[p.isin] : null;
       const ccy = p.currency || (c ? c.currency : 'RUB');
       const fxToRub = ccy === 'RUB' ? 1 : (fx[ccy] || 1);
