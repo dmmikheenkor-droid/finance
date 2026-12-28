@@ -4302,6 +4302,10 @@ app.querySelector('#btn-test-model').onclick=async()=>{
     console.error(e);
   }
 };
+    app.querySelector('#btn-apply-catalogs').onclick=async()=>{
+    const n=await applyCatalogs();
+    showToast('Каталоги применены: обновлено позиций '+n);
+  };
     app.querySelector('#btn-apply-divfacts').onclick=async()=>{
     const n=await applyDividendsFromFacts(true);
     showToast('Дивиденды пересчитаны (force): '+n+' поз.');
