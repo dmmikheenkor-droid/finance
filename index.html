@@ -2855,7 +2855,8 @@ const renderForecast=async()=>{
     return '<div class="op-row" data-year-row="' + y.year + '" style="cursor:pointer">'
       + '<div class="op-info">'
       +   '<div class="op-name">' + y.year + badge + '</div>'
-      +   '<div class="op-sub">факт: ' + factStr + ' · план: ' + planStr + '</div>'
+            +   '<div class="op-sub">факт: ' + factStr + ' · план: ' + planStr + '</div>'
+      +   ((y.amortFact||0) + (y.amortPlan||0) > 0 ? '<div class="op-sub">в т.ч. амортизация: ' + fmtMoney((y.amortFact||0) + (y.amortPlan||0)) + '</div>' : '')
       + '</div>'
       + '<div style="text-align:right;flex-shrink:0">'
       +   '<div class="op-amt">' + (y.fact || y.plan ? fmtMoney(y.fact || y.plan) : '—') + '</div>'
