@@ -2890,17 +2890,24 @@ const renderForecast=async()=>{
     return '<div class="op-sub" style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+col+';flex-shrink:0"></span><span style="flex:1;color:var(--muted)">'+esc(x.a.name)+'</span><span style="color:var(--text);white-space:nowrap">'+fmtMoney(x.val)+'</span></div>';
   }).join('');
 
+    // График из calculateForecast (единая модель): линия «Прогноз» = monthly[].capital,
+  // «Взносы» = старт + Σ(deposits + recommendedMonthly) по месяцам (без дохода/реинвеста)
   const yrProj=[],yrContrib=[];
+  const fcMonthly=fc.monthly||[];
+  const capByYear={},contribByYear={};
+  let accumContrib=currentTotal;
+  for(let k=0;k<fcMonthly.length;k++){
+    const mm=fcMonthly[k];
+    const y=+String(mm.ym||'').slice(0,4);
+    if(!y)continue;
+    accumContrib+=(+mm.deposits||0)+(+fc.recommendedMonthly||0);
+    capByYear[y]=mm.capital;
+    contribByYear[y]=accumContrib;
+  }
   for(let i=0;i<=years;i++){
-    let sumFv=0,sumDep=0;
-    for(const x of vals){
-      const g2={...goal,targetYear:nowY+i};
-      const fc2=forecastAccount(x.a,g2,positions,schedules.filter(s=>s.accountId===x.a.id),cfs);
-      sumFv+=fc2.fv;
-      sumDep+=x.val+fc2.depM*12*i;
-    }
-    yrProj.push(sumFv);
-    yrContrib.push(sumDep);
+    const y=nowY+i;
+    yrProj.push(capByYear[y]!=null?capByYear[y]:0);
+    yrContrib.push(contribByYear[y]!=null?contribByYear[y]:0);
   }
   const niceStep=(mx,n)=>{
     const raw=(mx||1)/Math.max(1,n);
