@@ -2497,12 +2497,14 @@ async function computeIncomeByYears(){
   const state = { accounts, positions, cashflows: cfs, schedules, monthlyFacts: facts, fxRates, dividendEvents };
   const res = calculateForecast(state, goal, params);
 
-  const planByYear = {};
+    const planByYear = {};
+  const planAmortByYear = {};
   for (const m of res.monthly) {
     if (m.isFact) continue;
     const y = String(m.ym || '').slice(0, 4);
     if (!/^\d{4}$/.test(y)) continue;
     planByYear[y] = (planByYear[y] || 0) + (+m.income || 0) + (+m.amortization || 0);
+    if (+m.amortization) planAmortByYear[y] = (planAmortByYear[y] || 0) + (+m.amortization || 0);
   }
 
   const currentYearStr = String(nowY);
