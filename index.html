@@ -2831,9 +2831,20 @@ const renderForecast=async()=>{
   const _state={accounts,positions,cashflows:cfs,schedules,monthlyFacts:_facts,fxRates:_fx,dividendEvents:_divEv};
   const fc=calculateForecast(_state,goal,_params);
 
-  const projectedFV=fc&&fc.monthly&&fc.monthly.length?fc.monthly[fc.monthly.length-1].capital:0;
+    const projectedFV=fc&&fc.monthly&&fc.monthly.length?fc.monthly[fc.monthly.length-1].capital:0;
   const reqCapKop=fc?fc.targetCapital:0;
   const needMonthly=fc?fc.recommendedMonthly:0;
+
+  // Пассивный доход (оценка) — из fc.monthly: ближайший полный прогнозный год (nextYear),
+  // иначе первые 12 месяцев. Только income (net купоны+дивиденды+проценты), без амортизации.
+  const _nowY0=new Date().getFullYear();
+  const _nextYStr=String(_nowY0+1);
+  const _allMonths=fc&&fc.monthly?fc.monthly:[];
+  const _nextMonths=_allMonths.filter(m=>!m.isFact&&String(m.ym||'').slice(0,4)===_nextYStr);
+  const _incomeMonths=_nextMonths.length?_nextMonths:_allMonths.slice(0,12);
+  const _annualIncome=_incomeMonths.reduce((s,m)=>s+(+m.income||0),0);
+  const monthlyIncome=_annualIncome/12;
+
   const progCap=reqCapKop>0?Math.min(100,Math.round(currentTotal/reqCapKop*100)):0;
   const progInc=targetMonthKop>0?Math.min(100,Math.round(monthlyIncome/targetMonthKop*100)):0;
   const nowY=new Date().getFullYear(),years=Math.max(0,(+goal.targetYear||nowY)-nowY);
