@@ -488,13 +488,6 @@ const annualIncomeEstimate=(acc,positions,taxRate,cfs=[])=>{
   });
   return inc*(acc.taxMode==='net'?1-(taxRate||13)/100:1);
 };
-const monthlyDeposit=(acc,schedules)=>{
-  let m=0;
-  schedules.filter(s=>s.accountId===acc.id&&s.enabled!==false).forEach(s=>{
-    m+=s.frequency==='monthly'?(+s.amount||0):((+s.amount||0)/12);
-  });
-  return m;
-};
 
 // Sheet
 function openSheet(html,onReady){sheetBody.innerHTML=html;sheetOv.classList.add('open');if(onReady)setTimeout(()=>onReady(sheetBody),20);}
