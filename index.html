@@ -2586,6 +2586,175 @@ function calculateForecast(state, goal, params) {
     const swr = ((+goal.withdrawalRate || 5) / 100) || 0.05;
   const targetCapital = Math.round((+goal.monthlyIncome || 0) * 12 / swr * 100);
 
+  // === v2: бинарный поиск C_рек по точной симуляции ===
+  const growthRate = Math.max(0, (+goal.expectedReturn || 8) / 100 - yieldPortfolio) / 12;
+
+  const paramsAll = Object.assign({}, params, {
+    fxRates: state.fxRates || defaultFxRates(),
+    dividendEvents: state.dividendEvents || []
+  });
+  const layer1 = buildLayer1Payments(positions, accounts, nowY, nowM, targetY, paramsAll);
+
+  const factsMap = {};
+  facts.forEach(function(f){ factsMap[f.id] = f; });
+
+  const ndfl = ((params && params.ndflRate) || 13) / 100;
+  const factIncomeMap = {};
+  facts.forEach(function(f){
+    const ym = f.id;
+    const _ymStart = ym + '-01';
+    const _ymEnd = ym + '-31';
+    let _normIncome = 0;
+    for (const c of cfs) {
+      if (c.deletedAt || !c.date) continue;
+      if (c.date < _ymStart || c.date > _ymEnd) continue;
+      if (c.type === 'coupon') {
+        const acc = accounts.find(a => a.id === c.accountId);
+        const isIISA = acc && acc.type === 'iis' && acc.iisType !== '3';
+        _normIncome += isIISA
+          ? Math.abs(+c.amount || 0)
+          : Math.round(Math.abs(+c.amount || 0) * (1 - ndfl));
+      } else if (c.type === 'dividend' || c.type === 'interest' || c.type === 'taxRefund') {
+        _normIncome += Math.abs(+c.amount || 0);
+      }
+    }
+    factIncomeMap[ym] = _normIncome;
+  });
+
+  const savingsRate = computeSavingsRate(accounts, cfs, positions);
+
+  function findSchedulesForMonth(ym) {
+    const deps = { broker: 0, iis: 0, savings: 0 };
+    schedules.forEach(function(s){
+      if (s.enabled === false) return;
+      const sd = s.startDate ? String(s.startDate).slice(0, 7) : '';
+      const ed = s.endDate ? String(s.endDate).slice(0, 7) : '';
+      if (sd && ym < sd) return;
+      if (ed && ym > ed) return;
+      const isActive = (s.frequency === 'yearly') ? (sd === ym) : true;
+      if (!isActive) return;
+      const acc = accounts.find(function(a){ return a.id === s.accountId; });
+      if (!acc) return;
+      const amt = +s.amount || 0;
+      if (acc.type === 'broker') deps.broker += amt;
+      else if (acc.type === 'iis') deps.iis += amt;
+      else deps.savings += amt;
+    });
+    return deps;
+  }
+
+  let papersStocksInit = 0, papersBondsInit = 0;
+  positions.forEach(function(p){
+    if (p.deletedAt || (+p.qty || 0) <= 0) return;
+    const acc = accounts.find(function(a){ return a.id === p.accountId; });
+    if (!acc || (acc.type !== 'broker' && acc.type !== 'iis')) return;
+    const val = (+p.qty || 0) * (+p.currentPrice || 0) * 100;
+    if (p.assetClass === 'bond') papersBondsInit += val;
+    else papersStocksInit += val;
+  });
+  const savingsInit = savingsCapital;
+  const cashInit = cashCapital;
+
+  function runSimulation(recMonthly, collect) {
+    let papersStocks = papersStocksInit;
+    let papersBonds = papersBondsInit;
+    let savings = savingsInit;
+    let cash = cashInit;
+    const iisDepositsByYear = {};
+    const monthly = collect ? [] : null;
+
+    for (let m = 0; m < totalMonths; m++) {
+      const idx = nowY * 12 + nowM + m;
+      const y = Math.floor(idx / 12);
+      const mo = idx % 12;
+      const ym = y + '-' + pad2(mo + 1);
+      const fact = factsMap[ym];
+
+      if (fact) {
+        if (collect) {
+          monthly.push({
+            ym: ym,
+            capital: fact.totalCapital,
+            income: factIncomeMap[ym] || 0,
+            amortization: 0,
+            deposits: fact.depositsMonth,
+            taxRefund: fact.taxRefundMonth || 0,
+            reinvest: 0,
+            isFact: true
+          });
+        }
+        continue;
+      }
+
+      const l1 = layer1[ym] || { coupon: 0, dividend: 0, amortization: 0 };
+      const incomeFromPapers = l1.coupon + l1.dividend;
+      const savingsIncome = Math.round(savings * savingsRate / 12);
+
+      const deps = findSchedulesForMonth(ym);
+      const depositsTotal = deps.broker + deps.iis + deps.savings;
+      if (deps.iis > 0) iisDepositsByYear[y] = (iisDepositsByYear[y] || 0) + deps.iis;
+
+      let taxRefund = 0;
+      if (mo === 3) {
+        const iisPrev = iisDepositsByYear[y - 1] || 0;
+        const refund = Math.min(5200000, Math.round(iisPrev * 0.13));
+        if (refund > 0) taxRefund = refund;
+      }
+
+      papersStocks = papersStocks * (1 + growthRate);
+      const amort = l1.amortization || 0;
+      papersBonds = Math.max(0, papersBonds - amort);
+      cash += amort;
+
+      papersStocks += deps.broker + deps.iis;
+      savings = savings * (1 + savingsRate / 12) + deps.savings;
+      cash += recMonthly;
+
+      const cashIncome = Math.round(cash * reinvestMonthly);
+      cash = cash + incomeFromPapers + taxRefund + cashIncome;
+
+      const total = Math.round(papersStocks + papersBonds + savings + cash);
+      if (collect) {
+        monthly.push({
+          ym: ym,
+          capital: total,
+          income: incomeFromPapers + savingsIncome,
+          amortization: amort,
+          deposits: depositsTotal,
+          taxRefund: taxRefund,
+          reinvest: cashIncome,
+          isFact: false
+        });
+      }
+    }
+
+    return {
+      finalCapital: Math.round(papersStocks + papersBonds + savings + cash),
+      monthly: monthly
+    };
+  }
+
+  let recommendedMonthly = 0;
+  const sim0 = runSimulation(0, false);
+  if (sim0.finalCapital < targetCapital) {
+    let lo = 0;
+    let hi = Math.max(targetCapital, 1);
+    let guard = 0;
+    while (runSimulation(hi, false).finalCapital < targetCapital && guard < 10) {
+      hi *= 2;
+      guard++;
+    }
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (runSimulation(mid, false).finalCapital >= targetCapital) hi = mid;
+      else lo = mid;
+    }
+    recommendedMonthly = hi;
+  }
+
+  const finalSim = runSimulation(recommendedMonthly, true);
+  const monthly = finalSim.monthly;
+  
     const paramsAll = Object.assign({}, params, { fxRates: state.fxRates || defaultFxRates(), dividendEvents: state.dividendEvents || [] });
   const layer1 = buildLayer1Payments(positions, accounts, nowY, nowM, targetY, paramsAll);
   const factsMap = {};
