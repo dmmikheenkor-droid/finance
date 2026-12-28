@@ -2325,17 +2325,27 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
     const isIISA = isIIS && acc.iisType !== '3';
     const q = +p.qty || 0;
 
-       if (p.assetClass === 'bond' && p.nextCouponDate) {
+           if (p.assetClass === 'bond') {
       const c = p.isin && BOND_CATALOG[p.isin] ? BOND_CATALOG[p.isin] : null;
       const ccy = p.currency || (c ? c.currency : 'RUB');
       const fxToRub = ccy === 'RUB' ? 1 : (fx[ccy] || 1);
-      const couponValCcy = (c && c.couponValue != null) ? c.couponValue : (+p.couponValue || 0);
-      const couponValRub = couponValCcy * fxToRub;
       const periodDays = (c && c.periodDays) || (+p.couponPeriodDays || 182);
-      const maturityDate = p.maturityDate ? parseD(p.maturityDate) : (c && c.maturityDate ? parseD(c.maturityDate) : null);
-      const nextDate = parseD(p.nextCouponDate);
-      const amort = (c && c.amortization) || p.amortization || [];
       const nominalCcy = (c && c.nominal) || (+p.nominal || 1000);
+      let couponValCcy = (c && c.couponValue != null) ? c.couponValue : (+p.couponValue || 0);
+      if (!couponValCcy && p.couponRate) {
+        couponValCcy = nominalCcy * (p.couponRate / 100) * periodDays / 365;
+      }
+      if (!couponValCcy) return;
+      const couponValRub = couponValCcy * fxToRub;
+      const maturityDate = p.maturityDate ? parseD(p.maturityDate) : (c && c.maturityDate ? parseD(c.maturityDate) : null);
+      let nextDate;
+      if (p.nextCouponDate) {
+        nextDate = parseD(p.nextCouponDate);
+      } else {
+        nextDate = new Date();
+        nextDate.setDate(nextDate.getDate() + periodDays);
+      }
+      const amort = (c && c.amortization) || p.amortization || [];
 
       function ratioAt(d){
         let ratio = 1;
