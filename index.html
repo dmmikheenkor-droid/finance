@@ -855,11 +855,33 @@ const importBackupFile=async file=>{
         if(bad>0)console.warn('Импорт: пропущено',bad,'записей в',(STORE_LABELS[s]||s));
   }
     if(!(await modalConfirm('Заменить данные?\n'+STORES.map(s=>(STORE_LABELS[s]||s)+': '+data[s].length).join('\n'),'Заменить')))return false;
-  const keepPinDb=await idbAll('settings').then(a=>a.filter(x=>/^pin/.test(x.key)));
-  const keepPinLs={pinOn:localStorage.getItem('pinOn'),pinSalt:localStorage.getItem('pinSalt'),pinHash:localStorage.getItem('pinHash')};
+    const keepPinDb=await idbAll('settings').then(a=>a.filter(x=>/^(pin|phrase)/.test(x.key)));
+  const keepPinLs={
+    pinOn:localStorage.getItem('pinOn'),
+    pinSalt:localStorage.getItem('pinSalt'),
+    pinHash:localStorage.getItem('pinHash'),
+    pinLen:localStorage.getItem('pinLen'),
+    phraseSalt:localStorage.getItem('phraseSalt'),
+    phraseHash:localStorage.getItem('phraseHash')
+  };
   const db=await openDB();
   await new Promise((res,rej)=>{const t=db.transaction(STORES,'readwrite');STORES.forEach(s=>{const st=t.objectStore(s);st.clear();data[s].forEach(it=>st.put(it));});keepPinDb.forEach(p=>t.objectStore('settings').put(p));t.oncomplete=res;t.onerror=()=>rej(t.error);});
-  if(keepPinLs.pinOn==='1'&&keepPinLs.pinSalt&&keepPinLs.pinHash){localStorage.setItem('pinOn','1');localStorage.setItem('pinSalt',keepPinLs.pinSalt);localStorage.setItem('pinHash',keepPinLs.pinHash);await setSetting('pinEnabled',true);await setSetting('pinSalt',keepPinLs.pinSalt);await setSetting('pinHash',keepPinLs.pinHash);}
+  if(keepPinLs.pinOn==='1'&&keepPinLs.pinSalt&&keepPinLs.pinHash){
+    localStorage.setItem('pinOn','1');
+    localStorage.setItem('pinSalt',keepPinLs.pinSalt);
+    localStorage.setItem('pinHash',keepPinLs.pinHash);
+    if(keepPinLs.pinLen)localStorage.setItem('pinLen',keepPinLs.pinLen);
+    await setSetting('pinEnabled',true);
+    await setSetting('pinSalt',keepPinLs.pinSalt);
+    await setSetting('pinHash',keepPinLs.pinHash);
+    if(keepPinLs.pinLen)await setSetting('pinLen',keepPinLs.pinLen);
+  }
+  if(keepPinLs.phraseSalt&&keepPinLs.phraseHash){
+    localStorage.setItem('phraseSalt',keepPinLs.phraseSalt);
+    localStorage.setItem('phraseHash',keepPinLs.phraseHash);
+    await setSetting('phraseSalt',keepPinLs.phraseSalt);
+    await setSetting('phraseHash',keepPinLs.phraseHash);
+  }
   return true;
 };
 
