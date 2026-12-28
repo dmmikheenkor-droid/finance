@@ -2718,7 +2718,7 @@ function calculateForecast(state, goal, params) {
       let taxRefund = 0;
       if (mo === 3) {
         const iisPrev = iisDepositsByYear[y - 1] || 0;
-        const refund = Math.min(5200000, Math.round(iisPrev * 0.13));
+                const refund = Math.min(5200000, Math.round(iisPrev * ndfl));
         if (refund > 0) taxRefund = refund;
       }
 
