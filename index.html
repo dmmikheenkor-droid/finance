@@ -2652,11 +2652,29 @@ function calculateForecast(state, goal, params) {
     const ym = y + '-' + pad2(mo + 1);
 
     const fact = factsMap[ym];
-        if (fact) {
+            if (fact) {
+      // income нормализуем к net — как в computeIncomeByYears (на капитал не влияет: факт-месяц = capital из факта)
+      let _normIncome = 0;
+      const _ymStart = ym + '-01';
+      const _ymEnd = ym + '-31';
+      const _ndfl = ((params && params.ndflRate) || 13) / 100;
+      for (const c of cfs) {
+        if (c.deletedAt || !c.date) continue;
+        if (c.date < _ymStart || c.date > _ymEnd) continue;
+        if (c.type === 'coupon') {
+          const acc = accounts.find(a => a.id === c.accountId);
+          const isIISA = acc && acc.type === 'iis' && acc.iisType !== '3';
+          _normIncome += isIISA
+            ? Math.abs(+c.amount || 0)
+            : Math.round(Math.abs(+c.amount || 0) * (1 - _ndfl));
+        } else if (c.type === 'dividend' || c.type === 'interest' || c.type === 'taxRefund') {
+          _normIncome += Math.abs(+c.amount || 0);
+        }
+      }
       monthly.push({
         ym: ym,
         capital: fact.totalCapital,
-        income: fact.incomeMonth,
+        income: _normIncome,
         amortization: 0,
         deposits: fact.depositsMonth,
         taxRefund: fact.taxRefundMonth || 0,
