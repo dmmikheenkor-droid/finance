@@ -2450,7 +2450,7 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
   });
   return result;
 }
-async function computeIncomeByYears(){
+async function computeIncomeByYears(fcExternal){
      const [cfs, accounts, positions, schedules, facts, goal, dividendEvents] = await Promise.all([
     listCashflows(), listAccounts(), listPositions(), listSchedules(),
     idbAll('monthlyFacts'), ensureRetirement(), idbAll('dividendEvents')
