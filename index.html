@@ -2533,7 +2533,7 @@ function calculateForecast(state, goal, params) {
   const nowM = now.getMonth();
   const targetY = +goal.targetYear || 2040;
   const totalMonths = (targetY - nowY) * 12 + (12 - nowM);
-  const accounts = state.accounts || [];
+    const accounts = (state.accounts || []).filter(a => a.goalId === RET_ID);
   const positions = state.positions || [];
   const cfs = state.cashflows || [];
   const schedules = state.schedules || [];
