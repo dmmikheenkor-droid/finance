@@ -1781,9 +1781,7 @@ const renderCashflows=async()=>{
     const n=Number.isInteger(q)?q:String(q).replace('.',',');
     return `${n} ${plural(q,forms)}`;
   };
-  const posByTicker={},posByIsin={};
-  positions.filter(p=>!p.deletedAt).forEach(p=>{if(p.ticker)posByTicker[p.ticker]=p;if(p.isin)posByIsin[p.isin]=p;});
-  const fmtDateFull=d=>{if(!d)return '';const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;const dt=new Date(+m[1],+m[2]-1,+m[3]);return dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});};
+   const fmtDateFull=d=>{if(!d)return '';const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;const dt=new Date(+m[1],+m[2]-1,+m[3]);return dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});};
 
   const groups=new Map();
   cfs.forEach(c=>{const d=c.date||'';if(!groups.has(d))groups.set(d,[]);groups.get(d).push(c);});
