@@ -2600,7 +2600,6 @@ const savingsRate = computeSavingsRate(accounts, cfs, positions);
   const factsMap = {};
   facts.forEach(function(f){ factsMap[f.id] = f; });
 
-     const ndfl = ((params && params.ndflRate) || 13) / 100;
   const accIds = new Set(accounts.map(a => a.id));
   const factIncomeMap = {}, factDepositsMap = {}, factTaxRefundMap = {};
   facts.forEach(function(f){
