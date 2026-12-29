@@ -2628,8 +2628,6 @@ const savingsRate = computeSavingsRate(accounts, cfs, positions);
     factTaxRefundMap[ym] = _taxRefund;
   });
 
-  const savingsRate = computeSavingsRate(accounts, cfs, positions);
-
   function findSchedulesForMonth(ym) {
     const deps = { broker: 0, iis: 0, savings: 0 };
     schedules.forEach(function(s){
