@@ -2311,7 +2311,7 @@ function buildLayer1Payments(positions, accounts, fromY, fromM, toY, params) {
   const result = {};
   const accMap = {};
   accounts.forEach(function(a){ accMap[a.id] = a; });
- 
+ const ndfl = ((params && params.ndflRate) || 13) / 100;
   const fx = (params && params.fxRates) || defaultFxRates();
   const startIdx = fromY * 12 + fromM;
   const endIdx = toY * 12 + 11;
