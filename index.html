@@ -1723,12 +1723,14 @@ const renderCashflows=async()=>{
   const accMap=Object.fromEntries(accounts.map(a=>[a.id,a]));
   const nameByTicker={};
   const nameByIsin={};
-  positions.filter(p=>!p.deletedAt).forEach(p=>{
+    positions.filter(p=>!p.deletedAt).forEach(p=>{
     const nm=p.name||p.ticker||'';
     if(p.ticker&&nm)nameByTicker[p.ticker]=nm;
     if(p.isin&&nm)nameByIsin[p.isin]=nm;
   });
-      
+  const posByTicker={},posByIsin={};
+  positions.filter(p=>!p.deletedAt).forEach(p=>{if(p.ticker)posByTicker[p.ticker]=p;if(p.isin)posByIsin[p.isin]=p;});
+  const findPosByText=txt=>{
     const s=String(txt||'').toLowerCase();
     if(!s)return null;
     const im=String(txt).match(/\b[A-Z]{2}[A-Z0-9]{9}\d\b/i);
