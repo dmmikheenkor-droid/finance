@@ -1926,7 +1926,7 @@ function monthlyFactRefresh(){
 // Чистые функции. Суммы — в копейках.
 
 function computeEffectiveYield(acc, positions, params) {
- 
+ const ndfl = ((params && params.ndflRate) || 13) / 100;
   const pos = positions.filter(function(p){
     return p.accountId === acc.id && !p.deletedAt && (+p.qty || 0) > 0;
   });
