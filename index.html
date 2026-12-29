@@ -2581,7 +2581,8 @@ function calculateForecast(state, goal, params) {
   
   const reinvestRate = computeReinvestRate(params);
   const reinvestMonthly = reinvestRate / 12;
-
+const ndfl = ((params && params.ndflRate) || 13) / 100;
+const savingsRate = computeSavingsRate(accounts, cfs, positions);
   // K_цель — через withdrawalRate (норма изъятия), а не через текущую доходность.
   // yieldPortfolio оставляем для информации (отображение Y_портф), но не для K_цель.
     const swr = ((+goal.withdrawalRate || 5) / 100) || 0.05;
